@@ -276,6 +276,50 @@ async function rpc(id,name,params=[]){
  const mobileGuest=await context({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
  const mg=await page(mobileGuest);
  assert.equal(await mg.locator('#leaderboardPanel').isVisible(),false);
+ await mg.tap('#account');
+ assert.equal(await mg.locator('#stage').evaluate(el=>getComputedStyle(el).transform),'none');
+ assert.equal(await mg.locator('#authEmail').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)),16);
+ assert.ok(await mg.locator('#authPassword').evaluate(el=>el.getBoundingClientRect().height>=44));
+ await mg.locator('#authPassword').focus();
+ const keyboard=await mg.evaluate(()=>{
+  const descriptor=Object.getOwnPropertyDescriptor(window,'visualViewport');
+  Object.defineProperty(window,'visualViewport',{configurable:true,value:{height:288,offsetTop:24,scale:1}});
+  updateDialogViewport();
+  const stage=$('stage').getBoundingClientRect(), footer=$('back').getBoundingClientRect();
+  const field=$('authPassword').getBoundingClientRect(), info=$('info').getBoundingClientRect();
+  const shortened={height:stage.height,footerVisible:footer.bottom<=stage.bottom,
+    passwordVisible:field.bottom<=info.bottom&&field.top>=info.top};
+  if(descriptor)Object.defineProperty(window,'visualViewport',descriptor);else delete window.visualViewport;
+  document.activeElement.blur();updateDialogViewport();
+  return shortened;
+ });
+ assert.deepEqual(keyboard,{height:288,footerVisible:true,passwordVisible:true});
+ await mg.tap('#back');
+ if(await mg.locator('#full').isVisible()){
+  await mg.tap('#full');
+  await mg.waitForFunction(()=>document.fullscreenElement!==null);
+ }
+ await mg.tap('#armory');
+ await mg.tap('[data-armory-tab=cosmetics]');
+ const shopScroller=await mg.locator('#info').boundingBox();
+ const driver=await mobileGuest.newCDPSession(mg);
+ const x=Math.round(shopScroller.x+shopScroller.width*.48);
+ const y=Math.round(shopScroller.y+shopScroller.height*.78);
+ await driver.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+ for(let i=1;i<=5;i++)await driver.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*32}]});
+ await driver.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await mg.waitForFunction(()=>$('info').scrollTop>10);
+ await driver.detach();
+ const shop=await mg.evaluate(()=>{
+  const info=$('info');info.scrollTop=info.scrollHeight;
+  const screen=$('stage').getBoundingClientRect(),back=$('back').getBoundingClientRect();
+  const select=document.querySelector('[data-cosmetic-category]');
+  return {scrolled:info.scrollTop>0,mainMenuVisible:back.bottom<=screen.bottom&&back.top>=screen.top,
+    fieldSize:parseFloat(getComputedStyle(select).fontSize)};
+ });
+ assert.deepEqual(shop,{scrolled:true,mainMenuVisible:true,fieldSize:16});
+ await mg.tap('#back');
+ if(await mg.evaluate(()=>document.fullscreenElement!==null))await mg.evaluate(()=>document.exitFullscreen());
  await mg.tap('[data-mode="0"]');
  await mg.tap('#mapPicker');
  assert.equal(await mg.locator('[data-map="0"]').isDisabled(),true);
