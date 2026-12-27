@@ -142,3 +142,5 @@ rankings. To show explicit guest labels and equipped cosmetic indicators on
 those boards, apply `supabase-leaderboards.sql` once in the Supabase SQL Editor
 after the account migration. This adds a read RPC and a ranking index without
 changing existing scores or score submission.
+
+Play multiplayer through the **Multiplayer** link. [Oracle room relay setup](multiplayer/README.md)

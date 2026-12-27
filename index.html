@@ -31,7 +31,7 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .action svg{width:2cqw;height:2cqw}
 #links{display:flex;gap:2cqw;margin-top:1.55cqw;flex-wrap:wrap}
 .minor{font-size:1.02cqw;letter-spacing:.09em;padding:.4cqw 0;display:flex;align-items:center;gap:.6cqw;color:#d0d9d6}
-.minor:hover{color:#ffce57}
+a.minor{text-decoration:none}.minor:hover{color:#ffce57}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:2.1;width:1.56cqw;height:1.56cqw}
 #tools{position:absolute;right:2.4%;top:4%;display:flex;gap:.6cqw}
 #tools button{padding:.7cqw;background:#081116cd;border:1px solid #bcd3cf55}
@@ -202,7 +202,7 @@ main{width:min(100vw,177.7778dvh)}
 <div id="sub">Two minutes. One last flight.<br>Outrun the horde. Hold the landing zone for 3 seconds.</div>
 <div id="setup-actions"><button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button><button class="minor" id="setupBack" type="button">Change mode</button></div>
 </div>
-<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
+<div id="links"><button class="minor" id="continue" hidden>Continue</button><a class="minor" href="multiplayer/">Multiplayer</a><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
 </div>
 <div id="credit">BLACKWATER &nbsp; / &nbsp; EVACUATION</div>
 </div>
@@ -1087,11 +1087,12 @@ if(id==='frag'||id==='cluster')hazards=hazards.filter(o=>D(o,blast)>radius);
 fx(id==='emp'?620:id==='freeze'?900:160,id==='emp'?70:24,.4,.7,id==='freeze'?'sine':'triangle')}
 function toss(){
 if(mode!=='play'||p.frag>0||grenade)return;
-let id=throwableSelection;
-if(!(throwableInventory[id]>0)){cycleThrowable();id=throwableSelection;if(!(throwableInventory[id]>0))return}
+const id=throwableSelection;
+const selected=throwableDefinitions.find(item=>item.id===id);
+if(!selected||!(throwableInventory[id]>0)){note('NO '+(selected?.name.toUpperCase()||'THROWABLE')+' LEFT / CYCLE THROWABLE');return}
 let x=clamp(mouse.x+cam.x,16,W-16),y=clamp(mouse.y+cam.y,16,H-16),def=throwableDefinitions.find(o=>o.id===id);
 let sounds={frag:[470,1200,'noise'],freeze:[1100,240,'sine'],blackhole:[250,45,'sawtooth'],sticky:[650,900,'square'],emp:[120,2400,'triangle'],molotov:[320,80,'noise'],decoy:[900,520,'sine'],cluster:[720,1350,'noise']};
-throwableInventory[id]--;grenade={x,y,u:p.x,v:p.y,t:0,type:id};p.frag=def.cooldown;let sound=sounds[id];fx(sound[0],sound[1],.22,.3,sound[2]);fx(sound[1],sound[0],.17,.16,'triangle',.08)}
+throwableInventory[id]--;grenade={x,y,u:p.x,v:p.y,t:0,type:id};p.frag=def.cooldown;note('THREW / '+def.name.toUpperCase());let sound=sounds[id];fx(sound[0],sound[1],.22,.3,sound[2]);fx(sound[1],sound[0],.17,.16,'triangle',.08)}
 function combatUpdate(dt){
 p.frag=Math.max(0,p.frag-dt);comboClock=Math.max(0,comboClock-dt);updatePowerups(dt);
 pops=pops.filter(q=>(q.life-=dt)>0);
@@ -2386,12 +2387,14 @@ if(mapWarning>0)tag('OBSTACLES SHIFTING  /  '+Math.ceil(mapWarning)+'s',320,47,r
 function powerupHud(){
 let active=powerupDefinitions.filter(def=>powerupActive(def.id)),rows=active.length+(powerBalanceStacks?2:0);
 if(!rows)return;
-let x=402,y=111,w=128,row=11;panel(x,y,w,rows*row+5,'#071116dc');
+const x=mobile?7:402,y=mobile?78:111,w=mobile?147:128,row=11;
+panel(x,y,w,rows*row+7,'#071116ee');
+if(mobile)panel(x,y,2,rows*row+7,gold);
 let i=0;
 for(let def of active){
-let top=y+4+i++*row,state=powerups[def.id],label=def.short+' '+Math.ceil(state.remaining)+'s ×'+state.stacks;
+let top=y+4+i++*row,state=powerups[def.id],label=(mobile?def.name.toUpperCase():def.short)+' '+Math.ceil(state.remaining)+'s ×'+state.stacks;
 if(def.id==='shield')label+=' '+Math.ceil(shieldDurability);
-h.fillStyle=def.color;h.beginPath();h.arc(x+8,top,3.2,0,tau);h.fill();text(def.icon,x+8,top,ink,5.5,'center');text(label,x+15,top,def.color,6.6)}
+h.fillStyle=def.color;h.beginPath();h.arc(x+8,top,3.2,0,tau);h.fill();text(def.icon,x+8,top,ink,5.5,'center');text(label,x+15,top,def.color,mobile?8.2:6.6)}
 if(powerBalanceStacks){
 let mag=powerupMultiplier('magazine'),damage=powerupMultiplier('damage');
 text('BALANCE ×'+powerBalanceStacks+'  MAG ×'+mag,x+4,y+4+i++*row,gold,6.5);
@@ -2447,7 +2450,7 @@ if(boss&&boss.hp>0){panel(237,33,166,15);text('WARDEN',243,40.5,red,7);bar(276,3
 text('HP '+Math.max(0,p.hp),9,336,p.hp<=30?red:ivory,11);bar(9,346,69,p.hp/100,red);
 text('ARMOR '+p.armor,89,336,blue,9);bar(89,346,64,p.armor/100,blue);
 text('SPACE  DASH',166,334,ivory,7);bar(166,340,55,1-p.cd/2.15,ivory);
-let throwable=throwableDefinitions.find(v=>v.id===throwableSelection);text(p.frag>0?'G  '+p.frag.toFixed(1)+'s':'G  '+(throwable?.name.toUpperCase()||'FRAG')+' ×'+(throwableInventory[throwableSelection]||0),166,351,p.frag>0?'#adc3c8':gold,7.2);
+let throwable=throwableDefinitions.find(v=>v.id===throwableSelection);text('G '+(throwable?.name.toUpperCase()||'THROW')+' '+(p.frag>0?p.frag.toFixed(1)+'s':'×'+(throwableInventory[throwableSelection]||0)),166,351,p.frag>0?'#adc3c8':gold,7.2);
 text('Q  SHOCKWAVE',235,335,p.wave?blue:ivory,8);text(p.wave?'READY • 1':isEndless()?'IN '+Math.ceil(60-elapsed%60)+'s':level<2?'AT 01:00':'USED',235,348,p.wave?blue:'#adc3c8',8.6);
 guns.forEach((v,i)=>{let x=314+i*46,k=i===p.gun?gold:p.ammo[i]+p.stock[i]?'#b2c4c7':red;text(i+1,x,334,k,8);text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase(),x,346,k,7.6);text('LV'+weaponLevel(i),x+38,327,k,5.8,'right');if(i===p.gun)bar(x,354,38,1,k)});
 let n=p.gun,noCost=powerupActive('chaingun')||powerupActive('infiniteAmmo'),stats=gunStats(n);text(powerupActive('chaingun')?'CHAIN GUN':p.reload?'RELOAD':!p.ammo[n]?'EMPTY':noCost?'INFINITE':'AMMO',508,341,p.reload?gold:ivory,7.2);
@@ -2606,7 +2609,7 @@ if(!active)text(i?'FIRE':'MOVE',s.x,s.y,k,9,'center')}
 actions.forEach(([x,y,name],i)=>{
 let cd=[p.cd,p.frag,0,p.reload,0][i],item=throwableDefinitions.find(v=>v.id===throwableSelection),label=i===1?(item?.name.toUpperCase()||'THROW')+' '+(throwableInventory[throwableSelection]||0):name,k=i===2?(p.wave?blue:'#9ba6b1'):cd?'#bac8cd':gold;
 h.beginPath();h.arc(x,y,20,0,tau);h.fillStyle='#061017bc';h.fill();h.strokeStyle=k+'c0';h.stroke();
-text(cd>0?cd.toFixed(1):label,x,y,k,i===1?6.6:9,'center')});
+text(cd>0?(i===1?(item?.name.toUpperCase()||'THROW')+' '+cd.toFixed(1):cd.toFixed(1)):label,x,y,k,i===1?6.6:9,'center')});
 panel(423,0,217,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
 panel(158,323,482,37,'#081318');
 guns.forEach((v,i)=>{let x=171+78*i,k=i===p.gun?gold:ivory;panel(x+1,325,76,34,i===p.gun?'#433a23':'#13222a');text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase()+' LV'+weaponLevel(i),x+39,338,k,8,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[i])+' / '+(i?p.stock[i]:'∞'),x+39,350,k,8,'center')});
