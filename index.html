@@ -38,18 +38,19 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.1;width:1.56cqw;h
 #tools button:hover{background:#2c4247}
 #credit{position:absolute;bottom:4.1%;right:2.7%;letter-spacing:.12em;font-size:.93cqw;color:#ccdad7;text-shadow:0 1px 3px black;display:flex;align-items:center;gap:.75cqw}
 #credit:before{content:"";background:#ff5745;width:.55cqw;height:.55cqw;box-shadow:0 0 .65cqw red}
-#modal{display:grid;place-content:center;background:#03090ddc;backdrop-filter:blur(4px)}
-#panel{width:44cqw;border-top:.32cqw solid #ffce57;background:#101b20;box-shadow:0 1cqw 6cqw #0009;padding:2.5cqw 3.2cqw}
+#modal{display:flex;align-items:center;justify-content:center;padding:1.1cqw;background:#03090ddc;backdrop-filter:blur(4px)}
+#panel{width:44cqw;max-width:100%;max-height:100%;min-height:0;display:flex;flex-direction:column;border-top:.32cqw solid #ffce57;background:#101b20;box-shadow:0 1cqw 6cqw #0009;padding:2.5cqw 3.2cqw}
 h1{font:normal 4.3cqw/1 Impact,'Arial Black',sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:1.1cqw 0}
 #info{font:500 1.22cqw/1.6 'Segoe UI',sans-serif;color:#d2dfde;margin:1.3cqw 0 2cqw}
 b{color:#ffce57}
 .row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff22;padding:.46cqw 0}
 .row b{font:bold 1.15cqw Consolas,monospace}
-#opts{display:flex;align-items:center;justify-content:space-between}
+#panel>.tag,#panel>h1,#opts{flex:none}
+#opts{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
 [hidden]{display:none!important}
 #hud{pointer-events:none;image-rendering:auto}
 
-#stage{touch-action:none} #hud{z-index:1} #menu,#modal{z-index:2} #tools{z-index:3}
+#stage.game-active{touch-action:none} #hud{z-index:1} #menu,#modal{z-index:2} #tools{z-index:3}
 #sub{font:600 1.08cqw/1.5 'Segoe UI',Arial;margin:.9cqw 0 1.4cqw;width:40cqw}
 .choices{display:flex;align-items:center;gap:.4cqw;margin:.45cqw 0;width:100%}
 .choices span{font:bold .99cqw Consolas,monospace;color:#c2cecc;letter-spacing:.09em;width:7.4cqw}
@@ -62,14 +63,16 @@ b{color:#ffce57}
 #submitScore{color:#6bf4da}
 #scoreName{width:100%;padding:.55cqw;border:1px solid #384b53;background:#0d1c23;color:#fff6db;font:600 1.05cqw 'Segoe UI',Arial;user-select:text;touch-action:auto}
 #scoreName:focus{outline:2px solid #ffce57}
+#info input:not([type=checkbox]):not([type=range]),#info select{font-size:max(16px,1.05cqw)}
 .score-submit{display:grid;gap:.45cqw;margin-top:1cqw}
 .score-submit label,.score-submit p{font:500 1cqw/1.4 'Segoe UI',Arial;color:#c2cecc;margin:0}
 #scoreStatus{color:#ffce57}
 #opts{gap:1cqw}
 #opts .action{width:17cqw}
+#go[hidden]~#back{border:1px solid #ffce57;color:#ffce57;padding:.55em .9em}
 #save{color:#72ecdd}
 #info{line-height:1.43}
-#info{max-height:62vh;overflow-y:auto;overscroll-behavior:contain}
+#info{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#66767a #15232a}
 .armory-tabs{display:flex;gap:.45cqw;flex-wrap:wrap;margin:.4cqw 0 1cqw}
 .armory-tabs button,.armory-action{border:1px solid #53656a;padding:.4cqw .65cqw;color:#e5efeb;background:#142329;font:600 1cqw 'Segoe UI',Arial}
 .armory-tabs button[aria-current=true],.armory-action:hover{border-color:#ffce57;color:#ffce57}
@@ -134,10 +137,41 @@ b{color:#ffce57}
 .account-message{color:#ffce57;min-height:1.4em}
 .account-private{color:#91a9ad;font-size:.94em}
 
-html,body{overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 main{width:min(100vw,177.7778dvh)}
 @media(orientation:portrait){main{width:min(100dvh,177.7778vw);transform:translate(-50%,-50%) rotate(90deg)}}
 @media(pointer:coarse){.choices button{height:3.9cqw;font-size:1.28cqw}#splash{top:8.5%}#links .minor,#opts .minor{font-size:1.32cqw;padding:.85cqw}#scoreName{font-size:1.35cqw}#scoreStatus,.score-submit label,.score-submit p{font-size:1.2cqw}#tools button{padding:1.3cqw}.action{height:5.1cqw}#opts .action{width:14cqw}#panel{width:53cqw}#info{font-size:1.4cqw}}
+
+/* Menus with form fields stay upright, even when the arena is rotated for play. */
+@media (pointer:coarse), (max-width:600px){
+  #stage.dialog-open{position:fixed;inset:var(--dialog-top,0px) 0 auto;width:100%;height:var(--dialog-height,100dvh);aspect-ratio:auto;transform:none;overflow:hidden}
+  #stage.dialog-open #world,#stage.dialog-open #hud,#stage.dialog-open #film,#stage.dialog-open #tools{visibility:hidden}
+  .dialog-open #modal{padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));backdrop-filter:none;background:#080f14}
+  .dialog-open #panel{width:min(100%,580px);max-height:100%;padding:clamp(10px,2.5vmin,18px);border-top:3px solid #ffce57}
+  .dialog-open #panel>.tag{font-size:11px;gap:8px;letter-spacing:.17em}
+  .dialog-open #panel>.tag .stripes{width:24px;height:6px}
+  .dialog-open #title{font-size:clamp(25px,7vw,41px);margin:7px 0 5px}
+  .dialog-open #info{font-size:15px;margin:4px 0 8px;padding:0 2px 6px;touch-action:pan-y pinch-zoom;overflow-wrap:anywhere}
+  .dialog-open #info p{margin:.55em 0}
+  .dialog-open #opts{justify-content:flex-start;gap:6px;padding-top:7px;border-top:1px solid #ffffff2e}
+  .dialog-open #opts .action{width:auto;min-height:44px;height:auto;padding:8px 13px;font-size:13px;gap:9px}
+  .dialog-open #opts .minor{font-size:12px;min-height:44px;padding:8px 9px}
+  .dialog-open #back{margin-left:auto}
+  .dialog-open .row,.dialog-open .armory-row{gap:8px;padding:7px 0}
+  .dialog-open .row b{font-size:13px;text-align:right}
+  .dialog-open .armory-tabs,.dialog-open .account-actions{gap:6px;margin:6px 0 9px}
+  .dialog-open .armory-tabs button,.dialog-open .armory-action,.dialog-open .account-actions button,.dialog-open .account-danger,.dialog-open .map-choice{min-height:44px;padding:7px 9px;font-size:13px}
+  .dialog-open .account-form{gap:9px;margin:8px 0}
+  .dialog-open .account-field,.dialog-open .score-submit label,.dialog-open .score-submit p{font-size:14px;gap:4px}
+  .dialog-open .account-field input,.dialog-open #scoreName,.dialog-open #info select{min-height:44px;padding:8px;font-size:16px;user-select:text;-webkit-user-select:text}
+  .dialog-open .audio-setting{grid-template-columns:minmax(90px,1fr) 1fr 42px;gap:8px;min-height:40px}
+  .dialog-open .audio-setting input[type=range]{min-height:30px}
+  .dialog-open.keyboard-compact #panel>.tag{display:none}
+  .dialog-open.keyboard-compact #title{font-size:23px;margin-top:0}
+  .dialog-open.keyboard-short #title{display:none}
+  .dialog-open.keyboard-short #panel{padding:6px}
+  .dialog-open.keyboard-short #opts{padding-top:2px}
+}
 </style></head>
 <body>
 <main id="stage">
@@ -1732,11 +1766,14 @@ function bar(x,y,w,v,k){h.fillStyle='#314049';h.fillRect(x,y,w,3);h.fillStyle=k;
 function pad(n){return String(n).padStart(2,'0')}
 function time(s){return pad(Math.floor(s/60))+':'+pad(Math.floor(s%60))}
 function dialog(m,label,title,info,go,fn){
-setMode(m);$('label').textContent=label;$('title').textContent=title;$('info').innerHTML=info;$('go').innerHTML=go+'<span>»</span>';$('go').onclick=fn;$('back').hidden=m==='help';$('back').textContent=m==='map-picker'?'Back to setup':'Main menu'}
+setMode(m);$('label').textContent=label;$('title').textContent=title;
+$('info').innerHTML=info;$('info').scrollTop=0;
+$('go').innerHTML=go+'<span>»</span>';$('go').onclick=fn;$('go').hidden=go==='Back to menu'&&(m==='armory'||m==='account');$('back').hidden=m==='help';$('back').textContent=m==='map-picker'?'Back to setup':'Main menu'}
 function rows(list){return list.map(([x,y])=>'<div class="row"><span>'+x+'</span><b>'+y+'</b></div>').join('')}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function armoryTabs(tab){return '<div class="armory-tabs">'+[['loadout','Loadout'],['weapons','Weapons & Perks'],['cosmetics','Cosmetics Shop'],['progress','Progress']].map(([id,label])=>'<button data-armory-tab="'+id+'" aria-current="'+(tab===id)+'">'+label+'</button>').join('')+'</div>'}
 function showArmory(tab=armoryTab){
+const scrollTop=mode==='armory'&&tab===armoryTab?$('info').scrollTop:0;
 armoryTab=tab;
 const accountLevel=playerLevel();
 let content='';
@@ -1760,6 +1797,7 @@ return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+' •
 content='<p>'+progressionLabel()+' • <b>'+profile.coins+'</b> coins</p><p>Progress is cached on this device'+(authSession?' and synchronized to your account.':' and remains guest-only until you sign in.')+' It is not used to verify leaderboard scores; browser gameplay is not cheat-proof.</p><p class="account-private">'+(authSession?'Cloud: '+escapeHtml(cloudStatus):'Guest mode • no account required')+'</p><h2>Lifetime statistics</h2>'+rows([['Runs / Survival',profile.stats.runs+' / '+time(profile.stats.survivalSeconds)],['Infected / Wardens',profile.stats.kills+' / '+profile.stats.wardenKills],['Waves / Raider kills',profile.stats.waves+' / '+profile.stats.raiderKills],['Rescues',profile.stats.rescues]])+'<h2>Achievements</h2>'+rows([['First Blood',profile.achievements.includes('first_blood')?'Unlocked':'—'],['Warden Slayer',profile.achievements.includes('warden_slayer')?'Unlocked':'—'],['Wave 10',profile.achievements.includes('wave_10')?'Unlocked':'—'],['Survivor',profile.achievements.includes('survivor')?'Unlocked':'—']])+'<h2>Run challenges</h2>'+[['infected25','Kill 25 infected','+100 coins / 80 XP'],['warden','Defeat a Warden','+250 coins / 200 XP'],['survive','Survive 2 minutes','+150 coins / 120 XP']].map(([id,name,reward])=>'<div class="armory-row"><span>'+name+'<small>'+reward+' per run</small></span><b>'+ (profile.claimedChallenges.includes(id)?'Completed':'Available')+'</b></div>').join('')+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser. Check storage permissions.</p>':'');
 }
 dialog('armory','Blackwater / Armory','Progression & customization',armoryTabs(tab)+content,'Back to menu',()=>setMode('menu'));
+$('info').scrollTop=scrollTop;
 if(tab==='loadout')for(let [i,id] of (profile.loadout.throwables||[]).entries()){let select=$('info').querySelector('[data-throw-slot="'+i+'"]');if(select)select.value=id}
 }
 $('info').addEventListener('click',async e=>{
@@ -2106,7 +2144,7 @@ return '<p>Signed in as <b>'+escapeHtml(authProfile?.username||'Choose a gaming 
 let returnToMatchResults=null;
 function showAccount(message='',confirmDelete=false){
 if(message)accountMessage=message;if(confirmDelete)accountDeleteConfirm=true;
-let html=accountFormHtml()+(accountMessage?'<p class="account-message" role="status">'+escapeHtml(accountMessage)+'</p>':'');
+let html=(accountMessage?'<p class="account-message" role="status">'+escapeHtml(accountMessage)+'</p>':'')+accountFormHtml();
 dialog('account','Blackwater / Account',authSession?'Account & cloud progression':'Guest / Account',html,returnToMatchResults?'Back to results':'Back to menu',()=>{
 accountDeleteConfirm=false;
 if(returnToMatchResults)returnToMatchResults();else setMode('menu')
@@ -2215,7 +2253,54 @@ if(authRecoveryMode||accountMessage)showAccount(accountMessage)}
 addEventListener('online',()=>{if(authSession&&readPendingCloud(authSession.user.id))requestCloudSave()});
 initializeAuth();
 function toggleSound(){silent=!silent;profile.settings.sound=!silent;saveProfile();requestCloudSave();applyAudioMix();$('waves').setAttribute('d',silent?'M16 9l6 6m0-6l-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14');$('sound').title=silent?'Unmute (M)':'Mute (M)';if(!silent){unlock();chime()}}
-function fullscreen(){if(!document.documentElement.requestFullscreen){$('full').hidden=true;return}if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
+const pageRoot=document.documentElement;
+const canFullscreen=()=>Boolean(
+  (document.fullscreenEnabled&&pageRoot.requestFullscreen)||
+  (document.webkitFullscreenEnabled&&pageRoot.webkitRequestFullscreen)
+);
+function updateFullscreenControl(){
+  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  $('full').hidden=!canFullscreen()&&!active;
+  $('full').setAttribute('aria-pressed',String(active));
+  $('full').title=active?'Exit fullscreen (F)':'Fullscreen (F)';
+}
+async function fullscreen(){
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else if(document.webkitFullscreenElement)await document.webkitExitFullscreen?.();
+    else if(document.fullscreenEnabled&&pageRoot.requestFullscreen)await pageRoot.requestFullscreen();
+    else if(document.webkitFullscreenEnabled)await pageRoot.webkitRequestFullscreen?.();
+  }catch{}
+  updateFullscreenControl();
+}
+for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,updateFullscreenControl);
+updateFullscreenControl();
+
+const compactDialogs=matchMedia('(pointer:coarse), (max-width:600px)');
+let dialogResizeFrame=0;
+function updateDialogViewport(){
+  const stage=$('stage'), viewport=window.visualViewport;
+  if(!compactDialogs.matches||!stage.classList.contains('dialog-open')||(viewport&&Math.abs(viewport.scale-1)>.04))return;
+  const height=Math.round(viewport?.height||window.innerHeight);
+  stage.style.setProperty('--dialog-height',height+'px');
+  stage.style.setProperty('--dialog-top',Math.round(viewport?.offsetTop||0)+'px');
+  stage.classList.toggle('keyboard-compact',height<340);
+  stage.classList.toggle('keyboard-short',height<210);
+  const field=document.activeElement,info=$('info');
+  if(info.contains(field)&&field.matches('input:not([type=checkbox]):not([type=range]),textarea,select')){
+    const bounds=field.getBoundingClientRect(), visible=info.getBoundingClientRect();
+    if(bounds.bottom>visible.bottom-6)info.scrollTop+=bounds.bottom-visible.bottom+6;
+    else if(bounds.top<visible.top+6)info.scrollTop+=bounds.top-visible.top-6;
+  }
+}
+function scheduleDialogViewport(){
+  if(dialogResizeFrame)return;
+  dialogResizeFrame=requestAnimationFrame(()=>{dialogResizeFrame=0;updateDialogViewport()});
+}
+window.visualViewport?.addEventListener('resize',scheduleDialogViewport);
+window.visualViewport?.addEventListener('scroll',scheduleDialogViewport);
+window.addEventListener('resize',scheduleDialogViewport);
+document.addEventListener('focusin',scheduleDialogViewport);
 
 const duties=['Clear a path • watch the edges','Dodge acid • collect supplies','Survive the brutes','Hold the green pad for 3s'];
 const stages=['OUTBREAK','ACID RAIN','HEAVY WAVE','EXTRACTION'];
@@ -2365,6 +2450,10 @@ function setMode(m){
 if(m!=='account')returnToMatchResults=null;
 resetPads();mode=m;held=false;keys={};shotBuffer=0;
 const menuVisible=m==='menu'||m==='setup';
+const gameActive=m==='play'||m==='map';
+$('stage').classList.toggle('game-active',gameActive);
+$('stage').classList.toggle('dialog-open',!menuVisible&&!gameActive);
+scheduleDialogViewport();
 $('audioSettings').hidden=!menuVisible&&m!=='pause';
 $('menu').hidden=!menuVisible;$('menu').classList.toggle('setup',m==='setup');
 $('leaderboardPanel').hidden=m!=='setup';$('setupControls').hidden=m!=='setup';
