@@ -51,6 +51,12 @@ b{color:#ffce57}
 #links{margin-top:.85cqw;align-items:center}
 #continue{color:#6bf4da;border:1px solid #6bf4da66;padding:.65cqw .84cqw;letter-spacing:.02em}
 #continue:hover{background:#6bf4da22}
+#submitScore{color:#6bf4da}
+#scoreName{width:100%;padding:.55cqw;border:1px solid #384b53;background:#0d1c23;color:#fff6db;font:600 1.05cqw 'Segoe UI',Arial;user-select:text;touch-action:auto}
+#scoreName:focus{outline:2px solid #ffce57}
+.score-submit{display:grid;gap:.45cqw;margin-top:1cqw}
+.score-submit label,.score-submit p{font:500 1cqw/1.4 'Segoe UI',Arial;color:#c2cecc;margin:0}
+#scoreStatus{color:#ffce57}
 #opts{gap:1cqw}
 #opts .action{width:17cqw}
 #save{color:#72ecdd}
@@ -59,7 +65,7 @@ b{color:#ffce57}
 html,body{overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
 main{width:min(100vw,177.7778dvh)}
 @media(orientation:portrait){main{width:min(100dvh,177.7778vw);transform:translate(-50%,-50%) rotate(90deg)}}
-@media(pointer:coarse){.choices button{height:3.9cqw;font-size:1.28cqw}#splash{top:4%}#links .minor,#opts .minor{font-size:1.32cqw;padding:.85cqw}#tools button{padding:1.3cqw}.action{height:5.1cqw}#opts .action{width:14cqw}#panel{width:53cqw}#info{font-size:1.4cqw}}
+@media(pointer:coarse){.choices button{height:3.9cqw;font-size:1.28cqw}#splash{top:4%}#links .minor,#opts .minor{font-size:1.32cqw;padding:.85cqw}#scoreName{font-size:1.35cqw}#scoreStatus,.score-submit label,.score-submit p{font-size:1.2cqw}#tools button{padding:1.3cqw}.action{height:5.1cqw}#opts .action{width:14cqw}#panel{width:53cqw}#info{font-size:1.4cqw}}
 </style></head>
 <body>
 <main id="stage">
@@ -73,13 +79,13 @@ main{width:min(100vw,177.7778dvh)}
 <div class="choices" role="group" aria-label="Difficulty"><span>DIFFICULTY</span><button data-diff="0">Easy</button><button data-diff="1">Normal</button><button data-diff="2">Nightmare</button></div>
 <div id="sub">Two minutes. One last flight.<br>Outrun the horde. Hold the landing zone for 3 seconds.</div>
 <button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button>
-<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
+<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="leaderboard" class="minor">Leaderboard</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
 </div>
 <div id="credit">BLACKWATER &nbsp; / &nbsp; EVACUATION</div>
 </div>
 <div id="modal" class="layer" hidden><div id="panel">
 <div class="tag"><span class="stripes"></span><span id="label"></span></div>
-<h1 id="title"></h1><div id="info"></div><div id="opts"><button class="action" id="go"></button><button id="save" class="minor" hidden>Save &amp; quit</button><button class="minor" id="back">Main menu</button></div>
+<h1 id="title"></h1><div id="info"></div><div id="opts"><button class="action" id="go"></button><button id="submitScore" class="minor" hidden>Submit score</button><button id="save" class="minor" hidden>Save &amp; quit</button><button class="minor" id="back">Main menu</button></div>
 </div></div>
 <div id="tools">
 <button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z" fill="currentColor"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -419,6 +425,9 @@ if(loot.length>28)loot.splice(0,loot.length-28)}
 
 
 function scoreKey(){return variant===0&&difficulty===1?'deadshift-120':'deadshift-120-'+variant+'-'+difficulty}
+const supabaseUrl='https://aodbyqjnybolvpjuytkf.supabase.co';
+const supabasePublishableKey='sb_publishable_2PGQqKKtaQyGLmlnmDY76g_RNdYtj47';
+const leaderboardUrl=supabaseUrl+'/rest/v1/leaderboard_scores';
 function selectRun(group,index){
 if(group===0)variant=index;else difficulty=index;
 document.querySelectorAll('.choices button').forEach((el,i)=>el.setAttribute('aria-pressed',String(el.dataset.mode!==undefined?+el.dataset.mode===variant:+el.dataset.diff===difficulty)));
@@ -848,6 +857,28 @@ function time(s){return pad(Math.floor(s/60))+':'+pad(Math.floor(s%60))}
 function dialog(m,label,title,info,go,fn){
 setMode(m);$('label').textContent=label;$('title').textContent=title;$('info').innerHTML=info;$('go').innerHTML=go+'<span>»</span>';$('go').onclick=fn;$('back').hidden=m==='help'}
 function rows(list){return list.map(([x,y])=>'<div class="row"><span>'+x+'</span><b>'+y+'</b></div>').join('')}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
+async function showLeaderboard(){
+dialog('leaderboard','Global / Top 10','Leaderboard','Loading scores…','Refresh',showLeaderboard);
+try{
+let response=await fetch(leaderboardUrl+'?select=player_name,score,mode,difficulty,kills&order=score.desc,created_at.asc&limit=10',{headers:{apikey:supabasePublishableKey}});
+if(!response.ok)throw new Error('Leaderboard request failed (HTTP '+response.status+').');
+let scores=await response.json();
+$('info').innerHTML=scores.length?scores.map((entry,i)=>'<div class="row"><span>#'+(i+1)+'  '+escapeHtml(entry.player_name)+' <small>• '+escapeHtml(entry.mode)+' / '+escapeHtml(entry.difficulty)+' • '+Number(entry.kills)+' kills</small></span><b>'+Number(entry.score).toLocaleString()+'</b></div>').join(''):'<p>No scores yet. Finish a run and submit your score!</p>';
+}catch(error){$('info').textContent='Could not load scores. Make sure supabase-setup.sql has been run. '+error.message}
+}
+async function submitScore(){
+let button=$('submitScore'),status=$('scoreStatus'),name=$('scoreName').value.trim().replace(/\s+/g,' ');
+if(button.disabled)return;
+if(!name||name.length>16){status.textContent='Enter a name between 1 and 16 characters.';return}
+button.disabled=true;status.textContent='Submitting score…';
+try{
+let response=await fetch(leaderboardUrl,{method:'POST',headers:{apikey:supabasePublishableKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({player_name:name,score:Math.max(0,Math.floor(points)),mode:variants[variant],difficulty:difficulties[difficulty],kills:Math.max(0,Math.floor(kills))})});
+if(!response.ok)throw new Error('Supabase rejected the score (HTTP '+response.status+'). Check the SQL setup and table permissions.');
+status.textContent='Score submitted to the global leaderboard.';
+button.textContent='Submitted';
+}catch(error){status.textContent='Score was not submitted: '+error.message;button.disabled=false}
+}
 function toggleSound(){silent=!silent;if(master)master.gain.value=silent?0:.26;$('waves').setAttribute('d',silent?'M16 9l6 6m0-6l-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14');$('sound').title=silent?'Unmute (M)':'Mute (M)';if(!silent){unlock();chime()}}
 function fullscreen(){if(!document.documentElement.requestFullscreen){$('full').hidden=true;return}if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
 
@@ -972,7 +1003,7 @@ function setMode(m){
 resetPads();mode=m;held=false;keys={};shotBuffer=0;
 $('menu').hidden=m!=='menu';$('modal').hidden=['menu','play','map'].includes(m);$('tools').hidden=m==='play'||m==='map';
 $('stage').style.cursor=m==='play'?'none':m==='map'?'pointer':'default';
-$('save').hidden=m!=='pause';if(m==='menu'){refreshSave();level=0;$('credit').textContent=highlight();terrain();h.clearRect(0,0,640,360);preview()}
+$('save').hidden=m!=='pause';$('submitScore').hidden=m!=='end';if(m==='menu'){refreshSave();level=0;$('credit').textContent=highlight();terrain();h.clearRect(0,0,640,360);preview()}
 if(m==='play'){last=performance.now();p.a=aimAngle();draw()}
 if(m==='map')mapView(true)}
 function help(){
@@ -987,8 +1018,9 @@ if(win)points+=2500;
 if(isEndless()){try{localStorage.setItem(scoreKey()+'-time',String(Math.max(elapsed,readLongest())))}catch{}}
 record=Math.max(points,record);try{localStorage.setItem(scoreKey(),String(record))}catch{}
 let line=title==='Survived'?'You held out for the full two minutes.':win?(boss.hp<=0?'You took down the Warden and made the last flight.':'You slipped past the Warden and made the last flight.'):title==='Flight missed'?'The last flight left. Stay on the green pad for 3 seconds before the clock expires.':'Dash through danger with Space. The pistol has unlimited spare magazines.';
-dialog('end',variants[variant]+' / '+difficulties[difficulty]+' / '+(isEndless()?'Wave '+waveNumber():phaseName()),title,rows([...(isEndless()?[['Best survival time',time(readLongest())]]:[]),['Kills',kills],['Survival time',time(elapsed)],['Raiders down / Rescues',raiderKills+' / '+saves],['Best kill chain',streak],['Score / Best',points+' / '+record]])+'<p>'+line+'</p>'+(mobile?'Tap Restart for a new run.':'Press Enter for an instant restart.'),'Restart',begin)}
-$('start').onclick=()=>{unlock();begin()};$('back').onclick=()=>setMode('menu');$('help').onclick=help;$('sound').onclick=toggleSound;$('full').onclick=fullscreen;
+dialog('end',variants[variant]+' / '+difficulties[difficulty]+' / '+(isEndless()?'Wave '+waveNumber():phaseName()),title,rows([...(isEndless()?[['Best survival time',time(readLongest())]]:[]),['Kills',kills],['Survival time',time(elapsed)],['Raiders down / Rescues',raiderKills+' / '+saves],['Best kill chain',streak],['Score / Best',points+' / '+record]])+'<p>'+line+'</p>'+(mobile?'Tap Restart for a new run.':'Press Enter for an instant restart.')+'<div class="score-submit"><label for="scoreName">Leaderboard name (1–16 characters)</label><input id="scoreName" maxlength="16" autocomplete="nickname" placeholder="Choose a name"><p id="scoreStatus">Optional: submit this run to the global leaderboard.</p></div>','Restart',begin);
+$('submitScore').disabled=false;$('submitScore').textContent='Submit score';$('submitScore').onclick=submitScore}
+$('start').onclick=()=>{unlock();begin()};$('back').onclick=()=>setMode('menu');$('help').onclick=help;$('leaderboard').onclick=showLeaderboard;$('sound').onclick=toggleSound;$('full').onclick=fullscreen;
 function aim(e){Object.assign(mouse,phonePoint(e));if(mode==='play')p.a=aimAngle()}
 function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=true,facing=0;
