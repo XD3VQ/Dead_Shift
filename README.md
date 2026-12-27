@@ -129,10 +129,12 @@ modes. Guests can still earn XP locally for later account transfer. Player
 levels and map unlocks become available after account sync. Endless keeps its
 automatic rotation.
 
-Choose a mode and difficulty, then open **Leaderboard** next to the map
-controls. Desktop players can also press **L** from the main menu. The board
-opens to that mode and difficulty, and both filters can be changed in the
-board. Scores rank against the same mode and difficulty across all maps.
+The main menu shows the selected mode’s leaderboard on the left and run setup
+on the right. **Easy** is selected on load. Choose **Easy**, **Normal**, or
+**Nightmare** on either side to update both the board and the next run.
+**Refresh** reloads the current board. On desktop, **L** focuses and refreshes
+the leaderboard. Scores rank against the same mode and difficulty across all
+maps.
 
 The current Supabase leaderboard table works immediately for filtered
 rankings. To show explicit guest labels and equipped cosmetic indicators on

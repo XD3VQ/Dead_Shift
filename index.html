@@ -9,11 +9,11 @@ body{margin:0;overflow:hidden;background:#060c10;color:#fff6db;font: bold 1.05vw
 main{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.7778vh);aspect-ratio:16/9;container-type:inline-size;isolation:isolate;overflow:hidden;background:#152126}
 canvas,.layer{position:absolute;inset:0;width:100%;height:100%}canvas{image-rendering:pixelated}
 #film{background:radial-gradient(ellipse,#07151d00 45%,#040a1059 100%);pointer-events:none}
-#menu{background:linear-gradient(90deg,#050b10f9 0%,#050d13e8 22%,#060d13bb 34%,transparent 62%),linear-gradient(0deg,#050d15a1,transparent 23%,transparent 82%,#050c1160)}
-#splash{position:absolute;left:7.3%;top:13%;width:45%}
+#menu{background:linear-gradient(90deg,#050b10e8 0%,#050d13ab 42%,#050d13cb 62%,#050b10f0 100%),linear-gradient(0deg,#050d157b,transparent 65%)}
+#splash{position:absolute;left:52%;right:5%;top:8.2%}
 .tag{font-size:1.02cqw;letter-spacing:.24em;display:flex;align-items:center;gap:1cqw;color:#ffce57;text-transform:uppercase}
 .stripes{width:3.2cqw;height:.88cqw;transform:skewX(-28deg);background:repeating-linear-gradient(90deg,currentColor 0 .54cqw,transparent .54cqw .82cqw)}
-#logo{position:relative;display:block;width:36cqw;height:23cqw;margin:1.25cqw 0 1.6cqw;filter:drop-shadow(.28cqw .35cqw #090d10);image-rendering:auto}
+#logo{position:relative;display:block;width:24cqw;height:15.33cqw;margin:.7cqw 0 1cqw;filter:drop-shadow(.28cqw .35cqw #090d10);image-rendering:auto}
 #sub{color:#d4dfdc;font:600 1.17cqw/1.55 'Segoe UI',Arial;margin-bottom:2cqw}
 button{border:none;cursor:pointer;text-transform:uppercase;color:inherit;font:inherit;background:none;transition:color .13s,background .13s,transform .13s}
 button:focus-visible{outline:2px solid white;outline-offset:4px}
@@ -40,10 +40,9 @@ b{color:#ffce57}
 [hidden]{display:none!important}
 #hud{pointer-events:none;image-rendering:auto}
 
-#stage{touch-action:none} #hud{z-index:1} #menu,#modal{z-index:2} #tools{z-index:3}#splash{top:6.5%}
-#logo{width:30cqw;height:19.2cqw;margin:1cqw 0 1.45cqw}
+#stage{touch-action:none} #hud{z-index:1} #menu,#modal{z-index:2} #tools{z-index:3}
 #sub{font:600 1.08cqw/1.5 'Segoe UI',Arial;margin:.9cqw 0 1.4cqw;width:40cqw}
-.choices{display:flex;align-items:center;gap:.4cqw;margin:.45cqw 0;width:37.5cqw}
+.choices{display:flex;align-items:center;gap:.4cqw;margin:.45cqw 0;width:100%}
 .choices span{font:bold .99cqw Consolas,monospace;color:#c2cecc;letter-spacing:.09em;width:7.4cqw}
 .choices button{font:bold 1.07cqw Consolas,monospace;letter-spacing:.03em;flex:1;height:2.8cqw;border:1px solid #384b53;color:#bcd0d4;background:#0d1c23e6}
 .choices button[aria-pressed=true]{background:#ffce5722;border-color:#ffce57;color:#ffce57;box-shadow:inset 0 -.2cqw #ffce57}
@@ -77,20 +76,38 @@ b{color:#ffce57}
 .account-actions button:hover{border-color:#ffce57;color:#ffce57}
 .account-actions button:disabled{opacity:.5}
 #run-tools{display:flex;gap:.55cqw;align-items:center;margin:.55cqw 0 1cqw;min-height:2.6cqw}
-#run-tools button,.ranking-filters button,.map-choice{padding:.48cqw .72cqw;border:1px solid #53656a;background:#142329;color:#e5efeb;font:600 1em 'Segoe UI',Arial}
-#run-tools button:hover,.ranking-filters button:hover,.map-choice:hover{border-color:#ffce57;color:#ffce57}
-#run-tools kbd{margin-left:.55cqw;color:#ffce57}
+#run-tools button,.map-choice{padding:.48cqw .72cqw;border:1px solid #53656a;background:#142329;color:#e5efeb;font:600 1em 'Segoe UI',Arial}
+#run-tools button:hover,.map-choice:hover{border-color:#ffce57;color:#ffce57}
 #rotation-label{color:#b7ccce;font-size:.92em}
-.ranking-filters{display:flex;flex-wrap:wrap;gap:.4cqw;margin:.55cqw 0}
-.ranking-filters button[aria-pressed=true],.map-choice[aria-pressed=true]{border-color:#ffce57;background:#342b21;color:#ffce57}
-.ranking-filters .filter-label{flex-basis:100%;color:#acc1ca;font-size:.82em}
-#rankingResults{min-height:2.6em;margin-top:1cqw}
+#leaderboardPanel{position:absolute;left:5%;top:10.5%;width:40%;height:75%;display:flex;flex-direction:column;padding:1.65cqw 1.75cqw;border:1px solid #526568;border-top:.28cqw solid #ffce57;background:#0e1a20ed;box-shadow:0 .75cqw 3.4cqw #0007}
+.rank-header{display:flex;align-items:center;justify-content:space-between;gap:.75cqw}
+.rank-header h2{margin:0;font:normal 2.95cqw/1 Impact,'Arial Black',sans-serif;letter-spacing:.04em;text-transform:uppercase}
+#leaderboard{color:#d1dfdf;font-size:.95cqw}
+#leaderboard:hover{color:#ffce57}
+#leaderboard kbd{color:#ffce57;margin-left:.25cqw}
+#rankingMode{margin:.55cqw 0 .75cqw;color:#ffce57;font-size:1.05cqw;letter-spacing:.12em;text-transform:uppercase}
+.rank-difficulties{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4cqw}
+.rank-difficulties button{min-height:2.65cqw;padding:.35cqw .22cqw;border:1px solid #465c63;background:#172831;color:#dbe8e9;font:bold 1.05cqw Consolas,monospace}
+.rank-difficulties button:hover,.rank-difficulties button[aria-pressed=true]{border-color:#ffce57;color:#ffce57}
+.rank-difficulties button[aria-pressed=true]{background:#4a3b22;box-shadow:inset 0 -.18cqw #ffce57}
+.rank-columns,.rank-row{display:grid;grid-template-columns:2.9cqw minmax(0,1fr) auto;align-items:center;gap:.45cqw}
+.rank-columns{color:#a4bbbe;font-size:.88cqw;letter-spacing:.09em;margin:.9cqw 0 .3cqw}
+.rank-columns span:last-child{text-align:right}
+#rankingResults{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#66767a #15232a}
+.rank-row{font:600 1.12cqw/1.2 'Segoe UI',Arial;min-height:2.73cqw;border-bottom:1px solid #ffffff1e}
+.rank-row .rank-position{color:#a4bbbe;font:bold 1.02cqw Consolas,monospace}
+.rank-row:first-child .rank-position{color:#ffce57}
+.rank-row .rank-player{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-row small{font-size:.79em;color:#acc1ca;font-weight:400}
+.rank-row b{padding-left:.35cqw;font:bold 1.14cqw Consolas,monospace}
+#rankingResults>p{margin:.85cqw 0;color:#bed0d0;font:500 1.15cqw/1.45 'Segoe UI',Arial}
+.map-choice[aria-pressed=true]{border-color:#ffce57;background:#342b21;color:#ffce57}
 .map-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55cqw;margin:.65cqw 0}
 .map-choice{display:flex;align-items:flex-start;gap:.6cqw;text-align:left;text-transform:none;min-height:3.9cqw}
 .map-choice:disabled{opacity:.58;cursor:default}
 .map-choice .map-color{flex:none;width:.85em;height:1.25em;border-radius:.14em}
 .map-choice small{display:block;color:#bbcccf}
-@media(pointer:coarse){#run-tools button{padding:.85cqw;font-size:1.34cqw}#run-tools kbd{display:none}.ranking-filters button,.map-choice{padding:.85cqw}}
+@media(pointer:coarse){#run-tools button{padding:.7cqw;font-size:1.28cqw}.map-choice{padding:.85cqw}#leaderboardPanel{top:9.3%;height:79%}#leaderboard{font-size:1.25cqw;padding:.6cqw}#leaderboard kbd{display:none}.rank-difficulties button{min-height:3.5cqw;font-size:1.2cqw}.rank-row{font-size:1.31cqw;min-height:2.85cqw}.rank-row b{font-size:1.27cqw}#rankingResults>p{font-size:1.38cqw}}
 .audio-settings{display:grid;gap:.5cqw}
 .audio-setting{display:grid;grid-template-columns:minmax(10cqw,1fr) 1.2fr 4.1cqw;gap:1cqw;align-items:center;min-height:2.9cqw;border-bottom:1px solid #ffffff22}
 .audio-setting output{text-align:right;color:#ffce57}
@@ -111,19 +128,33 @@ b{color:#ffce57}
 html,body{overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
 main{width:min(100vw,177.7778dvh)}
 @media(orientation:portrait){main{width:min(100dvh,177.7778vw);transform:translate(-50%,-50%) rotate(90deg)}}
-@media(pointer:coarse){.choices button{height:3.9cqw;font-size:1.28cqw}#splash{top:4%}#links .minor,#opts .minor{font-size:1.32cqw;padding:.85cqw}#scoreName{font-size:1.35cqw}#scoreStatus,.score-submit label,.score-submit p{font-size:1.2cqw}#tools button{padding:1.3cqw}.action{height:5.1cqw}#opts .action{width:14cqw}#panel{width:53cqw}#info{font-size:1.4cqw}}
+@media(pointer:coarse){.choices button{height:3.9cqw;font-size:1.28cqw}#splash{top:8.5%}#links .minor,#opts .minor{font-size:1.32cqw;padding:.85cqw}#scoreName{font-size:1.35cqw}#scoreStatus,.score-submit label,.score-submit p{font-size:1.2cqw}#tools button{padding:1.3cqw}.action{height:5.1cqw}#opts .action{width:14cqw}#panel{width:53cqw}#info{font-size:1.4cqw}}
 </style></head>
 <body>
 <main id="stage">
 <canvas id="world" width="640" height="360"></canvas>
 <div id="film" class="layer"></div><canvas id="hud" width="1920" height="1080"></canvas>
 <div class="layer" id="menu">
+<section id="leaderboardPanel" aria-labelledby="leaderboardHeading" tabindex="-1">
+  <div class="rank-header">
+    <h2 id="leaderboardHeading">Leaderboard</h2>
+    <button type="button" class="minor" id="leaderboard" aria-label="Refresh leaderboard" aria-keyshortcuts="L">Refresh <kbd aria-hidden="true">L</kbd></button>
+  </div>
+  <div id="rankingMode">Regular / Top 10</div>
+  <div class="rank-difficulties" role="group" aria-label="Leaderboard difficulty">
+    <button type="button" data-rank-diff="0" aria-pressed="true">Easy</button>
+    <button type="button" data-rank-diff="1" aria-pressed="false">Normal</button>
+    <button type="button" data-rank-diff="2" aria-pressed="false">Nightmare</button>
+  </div>
+  <div class="rank-columns" aria-hidden="true"><span>RANK</span><span>PLAYER</span><span>SCORE</span></div>
+  <div id="rankingResults" tabindex="0" aria-label="Ranked scores" aria-live="polite" aria-busy="true"></div>
+</section>
 <div id="splash">
 <div class="tag"><span class="stripes"></span>Zombie Survival</div>
 <canvas id="logo" width="1008" height="644" aria-label="Dead Shift"></canvas>
 <div class="choices" role="group" aria-label="Game mode"><span>MODE</span><button data-mode="0">Regular</button><button data-mode="3">Endless</button><button data-mode="1">Holdout</button><button data-mode="2">Mayhem</button></div>
 <div class="choices" role="group" aria-label="Difficulty"><span>DIFFICULTY</span><button data-diff="0">Easy</button><button data-diff="1">Normal</button><button data-diff="2">Nightmare</button></div>
-<div id="run-tools"><button type="button" id="mapPicker">Map: Blackwater</button><span id="rotation-label" hidden>Automatic map rotation</span><button type="button" id="leaderboard" aria-keyshortcuts="L">Leaderboard <kbd aria-hidden="true">L</kbd></button></div>
+<div id="run-tools"><button type="button" id="mapPicker">Map: Blackwater</button><span id="rotation-label" hidden>Automatic map rotation</span></div>
 <div id="sub">Two minutes. One last flight.<br>Outrun the horde. Hold the landing zone for 3 seconds.</div>
 <button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button>
 <div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
@@ -1160,7 +1191,7 @@ function unlockAchievement(id){if(!profile.achievements.includes(id))profile.ach
 const variants=['Regular','Holdout','Mayhem','Endless'],difficulties=['Easy','Normal','Nightmare'];
 const descriptions=['Two-minute run. Hold the pad for 3s in the final 30 seconds.','No extraction. Survive the Warden and the full two minutes.','Extra ambushes and airstrikes. Catch the last chopper.','No time limit. Survive rising waves and a boss every fourth wave.'];
 const pink='#ff739f',aqua='#43f1e4';
-let variant=0,difficulty=1,humans=[],schedule=[],cache=null,flight=null,strikes=[],dark=0,radio=null,raiderKills=0,saves=0,rotorBeat=0,smoke=[],raidSerial=0;
+let variant=0,difficulty=0,humans=[],schedule=[],cache=null,flight=null,strikes=[],dark=0,radio=null,raiderKills=0,saves=0,rotorBeat=0,smoke=[],raidSerial=0;
 // Endless shares the opening ninety seconds with Regular. From wave four
 // onward a fresh pair of encounters and a reinforcement group roll each wave.
 const isEndless=()=>variant===3;
@@ -1210,8 +1241,12 @@ if(group===0)variant=index;else difficulty=index;
 document.querySelectorAll('.choices button').forEach((el,i)=>el.setAttribute('aria-pressed',String(el.dataset.mode!==undefined?+el.dataset.mode===variant:+el.dataset.diff===difficulty)));
 $('sub').textContent=descriptions[variant];
 record=0;try{record=+localStorage.getItem(scoreKey())||0}catch{}
-$('credit').textContent=highlight();updateMapPicker()}
-document.querySelectorAll('.choices button').forEach((el,i)=>el.onclick=()=>el.dataset.mode!==undefined?selectRun(0,+el.dataset.mode):selectRun(1,+el.dataset.diff));
+$('credit').textContent=highlight();updateMapPicker();
+for(const button of document.querySelectorAll('[data-rank-diff]'))button.setAttribute('aria-pressed',String(Number(button.dataset.rankDiff)===difficulty));
+if(mode==='menu')loadLeaderboard()
+}
+document.querySelectorAll('.choices button').forEach(el=>el.onclick=()=>el.dataset.mode!==undefined?selectRun(0,+el.dataset.mode):selectRun(1,+el.dataset.diff));
+document.querySelectorAll('[data-rank-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.rankDiff)));
 function objective(){if(isEndless())return (boss&&boss.hp>0?'Evade the Warden':'Keep moving')+' • Wave '+(waveNumber()+1)+' in '+Math.max(1,Math.ceil(30-waveProgress()*30))+'s';return variant===1&&level===3?'Stay alive until 00:00':duties[level]}
 function phaseName(){if(isEndless()&&waveNumber()>=4)return endlessNames[waveNumber()%4];return variant===1&&level===3?'LAST STAND':stages[level]}
 function broadcast(title,detail,color=gold,seconds=3.7){
@@ -1743,43 +1778,56 @@ let category=e.target.dataset.cosmeticCategory,id=e.target.value,item=cosmeticCa
 if(id&&(!item||item.category!==category||!profile.ownedCosmetics.includes(id)))return;
 profile.equipped[category]=id;saveProfile();requestCloudSave()}
 });
-function showLeaderboard(){
-const buttons=(names,key,active)=>names.map((name,i)=>'<button type="button" data-ranking-'+key+'="'+i+'" aria-pressed="'+(i===active)+'">'+name+'</button>').join('');
-const filters='<div class="ranking-filters" role="group" aria-label="Leaderboard mode"><span class="filter-label">Game mode</span>'+buttons(variants,'mode',variant)+'</div><div class="ranking-filters" role="group" aria-label="Leaderboard difficulty"><span class="filter-label">Difficulty</span>'+buttons(difficulties,'difficulty',difficulty)+'</div>';
-dialog('leaderboard',variants[variant]+' / '+difficulties[difficulty]+' / Top 10','Leaderboard',filters+'<div id="rankingResults" aria-live="polite" aria-busy="true"></div>','Refresh',()=>loadScores());
-const container=$('rankingResults');
-let request=0;
-async function loadScores(){
-  const current=++request, gameMode=variants[variant], gameDifficulty=difficulties[difficulty];
-  $('label').textContent=gameMode+' / '+gameDifficulty+' / Top 10';
+const leaderboardCache=new Map();
+let leaderboardSelection='', leaderboardRequest=0;
+let leaderboardPending='';
+function renderLeaderboard(container,scores,gameMode,gameDifficulty){
+  container.innerHTML=scores.length?scores.map((entry,i)=>{
+    const player=escapeHtml(entry.player_name);
+    const kills=Number(entry.kills);
+    const cosmetic=entry.equipped_cosmetic?' <small title="Equipped cosmetic">◈ '+escapeHtml(entry.equipped_cosmetic)+'</small>':'';
+    return '<div class="rank-row"><span class="rank-position">#'+(i+1)+'</span><span class="rank-player" title="'+player+'">'+player+cosmetic+' <small>· '+kills+' '+(kills===1?'kill':'kills')+'</small></span><b>'+Number(entry.score).toLocaleString()+'</b></div>';
+  }).join(''):'<p>No scores yet for '+gameMode+' on '+gameDifficulty+'. Play a run to set the first score.</p>';
+  container.scrollTop=0;
+  container.setAttribute('aria-busy','false');
+}
+async function loadLeaderboard(force=false){
+  const gameMode=variants[variant],gameDifficulty=difficulties[difficulty];
+  const key=gameMode+'/'+gameDifficulty,container=$('rankingResults');
+  $('rankingMode').textContent=gameMode+' / Top 10';
+  if(leaderboardPending===key)return;
+  const cached=leaderboardCache.get(key);
+  if(!force&&cached&&Date.now()-cached.time<60000){
+    ++leaderboardRequest;
+    leaderboardPending='';
+    if(leaderboardSelection!==key)renderLeaderboard(container,cached.scores,gameMode,gameDifficulty);
+    leaderboardSelection=key;
+    return;
+  }
+  const request=++leaderboardRequest;
+  leaderboardPending=key;
+  leaderboardSelection='';
   container.setAttribute('aria-busy','true');
-  container.textContent='Loading scores…';
+  container.innerHTML='<p>Loading '+gameDifficulty.toLowerCase()+' scores…</p>';
   try{
     const scores=await publicLeaderboard(gameMode,gameDifficulty);
-    if(!container.isConnected||current!==request)return;
-    container.innerHTML=scores.length?scores.map((entry,i)=>'<div class="row"><span>#'+(i+1)+'  '+escapeHtml(entry.player_name)+(entry.equipped_cosmetic?' <small>◈ '+escapeHtml(entry.equipped_cosmetic)+'</small>':'')+' <small>• '+Number(entry.kills)+' kills</small></span><b>'+Number(entry.score).toLocaleString()+'</b></div>').join(''):'<p>No scores yet for '+gameMode+' on '+gameDifficulty+'.</p>';
-  }catch(error){
-    if(container.isConnected&&current===request)container.textContent='Could not load scores. '+error.message;
+    if(request!==leaderboardRequest)return;
+    leaderboardCache.set(key,{scores,time:Date.now()});
+    renderLeaderboard(container,scores,gameMode,gameDifficulty);
+    leaderboardSelection=key;
+  }catch{
+    if(request===leaderboardRequest){
+      container.innerHTML='<p>Could not load scores. Use Refresh to try again.</p>';
+      container.setAttribute('aria-busy','false');
+    }
   }finally{
-    if(container.isConnected&&current===request)container.setAttribute('aria-busy','false');
+    if(request===leaderboardRequest)leaderboardPending='';
   }
-}
-for(const button of $('info').querySelectorAll('[data-ranking-mode],[data-ranking-difficulty]')){
-  button.onclick=()=>{
-    const isMode=button.dataset.rankingMode!==undefined;
-    const index=Number(isMode?button.dataset.rankingMode:button.dataset.rankingDifficulty);
-    if(index===(isMode?variant:difficulty))return;
-    selectRun(isMode?0:1,index);
-    for(const sibling of button.parentElement.querySelectorAll('button'))sibling.setAttribute('aria-pressed',String(sibling===button));
-    loadScores();
-  };
-}
-$('info').scrollTop=0;
-loadScores();
 }
 async function submitScore(){
 let button=$('submitScore'),status=$('scoreStatus'),name=authSession?'':$('scoreName')?.value.trim().replace(/\s+/g,' ');
 if(button.disabled)return;
+const scoreBoardKey=variants[variant]+'/'+difficulties[difficulty];
 if(authSession&&!authProfile?.username){status.textContent='Choose a gaming username in Account before submitting.';return}
 if(!authSession&&!/^[A-Za-z0-9_]{3,16}$/.test(name)){status.textContent='Use a gaming username with 3–16 letters, numbers, or underscores.';return}
 $('saveProgressPrompt')?.remove();
@@ -1789,9 +1837,10 @@ if(authSession)await supabaseRpc('submit_my_score',{p_score:Math.max(0,Math.floo
 else{
 let response=await fetch(leaderboardUrl,{method:'POST',headers:{apikey:supabasePublishableKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({player_name:name,score:Math.max(0,Math.floor(points)),mode:variants[variant],difficulty:difficulties[difficulty],kills:Math.max(0,Math.floor(kills))})});
 if(!response.ok){let error=await response.json().catch(()=>null);throw new Error(error?.code==='54000'?'The guest leaderboard submission limit was reached. Please wait before trying again.':'Supabase rejected the score (HTTP '+response.status+'). Check the account SQL setup and table permissions.')}}
-status.textContent='Score submitted to the global leaderboard.';
-button.textContent='Submitted';
-}catch(error){status.textContent='Score was not submitted: '+error.message;button.disabled=false}
+leaderboardCache.delete(scoreBoardKey);
+if(mode==='menu')loadLeaderboard(true);
+if(status.isConnected){status.textContent='Score submitted to the global leaderboard.';button.textContent='Submitted';}
+}catch(error){if(status.isConnected){status.textContent='Score was not submitted: '+error.message;button.disabled=false}}
 }
 const authBase=supabaseUrl+'/auth/v1',restBase=supabaseUrl+'/rest/v1',oauthVerifierKey='deadshift-google-pkce-verifier-1';
 let authSession=null,authProfile=null,authIdentity=null,cloudRevision=0,cloudRewardSequence=0,cloudSnapshot=null,cloudReady=false,cloudBusy=false,cloudSaveQueued=false,cloudConflict=null,cloudStatus='Guest progress is stored on this device.',accountMessage='',accountDeleteConfirm=false,authRecoveryMode=false;
@@ -2303,7 +2352,7 @@ resetPads();mode=m;held=false;keys={};shotBuffer=0;
 $('audioSettings').hidden=m!=='menu'&&m!=='pause';
 $('menu').hidden=m!=='menu';$('modal').hidden=['menu','play','map'].includes(m);$('tools').hidden=m==='play'||m==='map';
 $('stage').style.cursor=m==='play'?'none':m==='map'?'pointer':'default';
-$('save').hidden=m!=='pause';$('submitScore').hidden=m!=='end';if(m==='menu'){refreshSave();updateMapPicker();level=0;$('credit').textContent=highlight();terrain();h.clearRect(0,0,640,360);preview()}
+$('save').hidden=m!=='pause';$('submitScore').hidden=m!=='end';if(m==='menu'){refreshSave();updateMapPicker();loadLeaderboard();level=0;$('credit').textContent=highlight();terrain();h.clearRect(0,0,640,360);preview()}
 if(m==='play'){last=performance.now();p.a=aimAngle();draw()}
 if(m==='map')mapView(true)}
 function help(){
@@ -2388,7 +2437,7 @@ $('saveProgressAccount').focus({preventScroll:true})
 }
 }
 
-$('start').onclick=()=>{unlock();begin()};$('armory').onclick=()=>showArmory();$('back').onclick=()=>setMode('menu');$('help').onclick=help;$('leaderboard').onclick=()=>showLeaderboard();$('mapPicker').onclick=showMapPicker;$('sound').onclick=toggleSound;$('audioSettings').onclick=showAudioSettings;$('full').onclick=fullscreen;
+$('start').onclick=()=>{unlock();begin()};$('armory').onclick=()=>showArmory();$('back').onclick=()=>setMode('menu');$('help').onclick=help;$('leaderboard').onclick=()=>loadLeaderboard(true);$('mapPicker').onclick=showMapPicker;$('sound').onclick=toggleSound;$('audioSettings').onclick=showAudioSettings;$('full').onclick=fullscreen;
 function aim(e){Object.assign(mouse,phonePoint(e));if(mode==='play')p.a=aimAngle()}
 function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=profile.settings.aimAssist,facing=0;
@@ -2470,9 +2519,9 @@ let k=e.code;
 if(mode!=='play'&&e.target instanceof HTMLElement&&e.target.matches('input,textarea,select')&&k!=='Escape')return;
 if(k==='Tab'&&(mode==='play'||mode==='map')){e.preventDefault();if(!e.repeat)setMode(mode==='map'?'play':'map');return}
 if(e.repeat)return;
-if(k==='KeyL'&&mode==='menu'){showLeaderboard();return}
+if(k==='KeyL'&&mode==='menu'){$('leaderboardPanel').focus();loadLeaderboard(true);return}
 if(k==='KeyM')toggleSound();if(k==='KeyF')fullscreen();
-if(k==='Escape'||k==='KeyP'){if(mode==='audio'&&k==='Escape')$('go').click();else if(['help','map-picker','leaderboard'].includes(mode))setMode('menu');else if(mode==='map')setMode('play');else pause();return}
+if(k==='Escape'||k==='KeyP'){if(mode==='audio'&&k==='Escape')$('go').click();else if(['help','map-picker'].includes(mode))setMode('menu');else if(mode==='map')setMode('play');else pause();return}
 if(mode!=='play'){
 if(k==='Enter'&&!document.activeElement.matches('button,input,textarea,select,a[href]')){e.preventDefault();if(mode==='menu')$('start').click();else if(mode==='map')setMode('play');else $('go').click()}return}
 if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();keys[k]=true;
