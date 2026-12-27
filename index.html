@@ -61,6 +61,13 @@ b{color:#ffce57}
 #opts .action{width:17cqw}
 #save{color:#72ecdd}
 #info{line-height:1.43}
+#info{max-height:62vh;overflow-y:auto;overscroll-behavior:contain}
+.armory-tabs{display:flex;gap:.45cqw;flex-wrap:wrap;margin:.4cqw 0 1cqw}
+.armory-tabs button,.armory-action{border:1px solid #53656a;padding:.4cqw .65cqw;color:#e5efeb;background:#142329;font:600 1cqw 'Segoe UI',Arial}
+.armory-tabs button[aria-current=true],.armory-action:hover{border-color:#ffce57;color:#ffce57}
+.armory-row{display:flex;justify-content:space-between;align-items:center;gap:1cqw;border-bottom:1px solid #ffffff22;padding:.55cqw 0}
+.armory-row small{display:block;color:#9eb0b6;font-size:.92em}
+.armory-action:disabled{opacity:.55}
 
 html,body{overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
 main{width:min(100vw,177.7778dvh)}
@@ -79,7 +86,7 @@ main{width:min(100vw,177.7778dvh)}
 <div class="choices" role="group" aria-label="Difficulty"><span>DIFFICULTY</span><button data-diff="0">Easy</button><button data-diff="1">Normal</button><button data-diff="2">Nightmare</button></div>
 <div id="sub">Two minutes. One last flight.<br>Outrun the horde. Hold the landing zone for 3 seconds.</div>
 <button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button>
-<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="leaderboard" class="minor">Leaderboard</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
+<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="armory" class="minor">Armory / Shop</button><button id="leaderboard" class="minor">Leaderboard</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
 </div>
 <div id="credit">BLACKWATER &nbsp; / &nbsp; EVACUATION</div>
 </div>
@@ -119,6 +126,75 @@ const gold='#ffcf57',ivory='#fff5db',red='#ff5544',blue='#54d3ff',green='#9cff70
 const W=1280,H=720,cam={x:0,y:0},mint='#68ffbd',purple='#b8a2ff';
 let walls=[],lamps=[],level=0,mode='menu',p,foes=[],loot=[],shots=[],sparks=[],hazards=[],clock=120,elapsed=0,kills=0,spawn=0,shake=0,hurt=0,tick=0,held=false,keys={},mouse={x:475,y:143},msg='',mt=0,boss=null,extracted=0;
 let grenade=null,blast=null,points=0,chain=0,streak=0,record=0,comboClock=0,pops=[],padZone=null,shock=null,nextEvent=0,shotBuffer=0;
+let powerups={},powerBalanceStacks=0,shieldDurability=0,chaingunPreviousGun=0;
+let throwableInventory={},throwableSelection='frag',blackHoles=[],decoys=[],molotovs=[],mapLayout=null,mapThemeIndex=0,mapWarning=0,wardenDeaths=0,lastWaveReward=0,lastMapThemeWave=0,lastSurvivalReward=0,runChallenges=[];
+const progressionKey='deadshift-progression-1';
+const cosmeticCatalog=[
+{id:'survivor',name:'Survivor',category:'Skin',price:0,color:'#ec8a29'},
+{id:'arctic',name:'Arctic',category:'Skin',price:240,color:'#9ed8e8'},
+{id:'hazmat',name:'Hazmat',category:'Skin',price:360,color:'#b7e842'},
+{id:'crimson',name:'Crimson',category:'Outfit',price:260,color:'#cf4052'},
+{id:'desert',name:'Desert Ops',category:'Outfit',price:320,color:'#bd9954'},
+{id:'cap',name:'Field Cap',category:'Hat',price:120,color:'#d19b54'},
+{id:'helmet',name:'Combat Helmet',category:'Helmet',price:180,color:'#829698'},
+{id:'chrome',name:'Chrome',category:'Weapon Skin',price:220,color:'#a8e4ed'},
+{id:'ember',name:'Ember',category:'Weapon Skin',price:280,color:'#ff6938'},
+{id:'cyan-trail',name:'Ion Trail',category:'Bullet Trail',price:200,color:'#4feaff'},
+{id:'ember-trail',name:'Ember Trail',category:'Bullet Trail',price:200,color:'#ff963b'},
+{id:'neon-burst',name:'Neon Burst',category:'Kill Effect',price:260,color:'#b77dff'},
+{id:'frost-burst',name:'Frost Burst',category:'Kill Effect',price:280,color:'#75e8ff'},
+{id:'aqua-aura',name:'Aqua Aura',category:'Player Aura',price:300,color:'#52e9e0'},
+{id:'ember-aura',name:'Ember Aura',category:'Player Aura',price:300,color:'#ff713c'}];
+const cosmeticDefaults={Skin:'survivor',Outfit:'',Hat:'',Helmet:'','Weapon Skin':'','Bullet Trail':'','Kill Effect':'','Player Aura':''};
+const throwableIds=['frag','freeze','blackhole','sticky','emp','molotov','decoy','cluster'];
+let profileLoadFailed=false;
+const perkDefinitions=[
+{id:'burst',name:'Burst Fire',description:'Pistol fires a controlled two-round burst.',weaponLevel:5,playerLevel:2,families:[0]},
+{id:'automatic',name:'Automatic Fire',description:'Faster sustained fire with slightly reduced damage.',weaponLevel:10,playerLevel:3},
+{id:'magazine',name:'Extended Magazine',description:'Magazine capacity +20%.',weaponLevel:3,playerLevel:2},
+{id:'reserve',name:'Reserve Ammo',description:'Reserve ammunition +25%.',weaponLevel:4,playerLevel:2},
+{id:'reload',name:'Fast Reload',description:'Reload time -15%.',weaponLevel:6,playerLevel:3},
+{id:'fireRate',name:'Fire Rate',description:'Fire delay -10%.',weaponLevel:7,playerLevel:4},
+{id:'accuracy',name:'Improved Accuracy',description:'Bullet spread -20%.',weaponLevel:8,playerLevel:4},
+{id:'penetration',name:'Penetration',description:'Rounds can pass through one additional enemy.',weaponLevel:11,playerLevel:5},
+{id:'critical',name:'Critical Hits',description:'8% chance to deal double damage.',weaponLevel:13,playerLevel:6},
+{id:'recoil',name:'Reduced Recoil',description:'Less recoil while firing.',weaponLevel:15,playerLevel:7},
+{id:'switch',name:'Quick Switch',description:'Weapon switching is faster.',weaponLevel:18,playerLevel:8}];
+function emptyProfile(){return {coins:0,xp:0,weaponXp:[0,0,0,0],perks:[[],[],[],[]],loadout:{gun:0,throwables:['frag','freeze','blackhole','sticky']},ownedCosmetics:cosmeticCatalog.filter(x=>x.price===0).map(x=>x.id),equipped:{...cosmeticDefaults},claimedChallenges:[]}}
+function loadProfile(){
+try{
+let stored=localStorage.getItem(progressionKey);if(stored===null)return emptyProfile();
+let saved=JSON.parse(stored);
+if(!saved||!Number.isFinite(saved.coins)||!Number.isFinite(saved.xp)){profileLoadFailed=true;return emptyProfile()}
+let base=emptyProfile();
+let owned=Array.isArray(saved.ownedCosmetics)?[...new Set(saved.ownedCosmetics.filter(id=>cosmeticCatalog.some(x=>x.id===id)))]:base.ownedCosmetics;
+if(!owned.includes('survivor'))owned.push('survivor');
+let equipped={...cosmeticDefaults};
+for(let [category,id] of Object.entries(saved.equipped||{})){
+let item=cosmeticCatalog.find(x=>x.id===id);
+if(id===''||item&&item.category===category&&owned.includes(id))equipped[category]=id}
+let selected=Array.isArray(saved.loadout?.throwables)?[...new Set(saved.loadout.throwables.filter(id=>throwableIds.includes(id)))].slice(0,4):base.loadout.throwables;
+selected=[...selected,...base.loadout.throwables.filter(id=>!selected.includes(id))].slice(0,4);
+return {...base,coins:Math.max(0,Math.floor(Math.min(1e9,saved.coins))),xp:Math.max(0,Math.floor(Math.min(1e9,saved.xp))),weaponXp:Array.isArray(saved.weaponXp)?gunsafe(saved.weaponXp):base.weaponXp,perks:Array.isArray(saved.perks)?base.perks.map((v,i)=>Array.isArray(saved.perks[i])?[...new Set(saved.perks[i].filter(k=>perkDefinitions.some(p=>p.id===k)))].slice(0,3):v):base.perks,loadout:{gun:Number.isInteger(saved.loadout?.gun)&&saved.loadout.gun>=0&&saved.loadout.gun<4?saved.loadout.gun:0,throwables:selected},equipped,ownedCosmetics:owned,claimedChallenges:Array.isArray(saved.claimedChallenges)?saved.claimedChallenges.filter(id=>['infected25','warden','survive'].includes(id)):[]}
+}catch{profileLoadFailed=true;return emptyProfile()}}
+function gunsafe(values){return Array.from({length:4},(_,i)=>Number.isFinite(values[i])?Math.max(0,values[i]):0)}
+let profile=loadProfile(),profileSaveFailed=false,profileDirty=false,profileSaveTimer=0,armoryTab='loadout';
+function saveProfile(){
+try{localStorage.setItem(progressionKey,JSON.stringify(profile));profileSaveFailed=false}
+catch{profileSaveFailed=true}}
+function playerLevel(){return 1+Math.floor(profile.xp/400)}
+function awardPoints(n){let earned=Math.floor(n*(powerups.doublePoints&&powerups.doublePoints.remaining>0?2:1));points+=earned;return earned}
+function awardCoins(n){profile.coins=Math.max(0,profile.coins+Math.floor(n));profileDirty=true}
+function awardPlayerXp(n){profile.xp=Math.max(0,profile.xp+Math.floor(n));profileDirty=true}
+function weaponLevel(i){return Math.min(20,1+Math.floor((profile.weaponXp[i]||0)/100))}
+function unlockedPerk(i,id){
+let perk=perkDefinitions.find(x=>x.id===id);
+return !!perk&&(!perk.families||perk.families.includes(i))&&weaponLevel(i)>=perk.weaponLevel&&playerLevel()>=perk.playerLevel}
+function awardWeaponXp(i,n){
+if(!Number.isInteger(i)||i<0||i>3||n<=0)return;
+let previous=weaponLevel(i);profile.weaponXp[i]+=n;profileDirty=true;
+if(weaponLevel(i)>previous&&p&&mode==='play'){
+p.ammo[i]=Math.min(p.ammo[i],magazineCapacity(i));note(guns[i].name.toUpperCase()+'  /  WEAPON LEVEL '+weaponLevel(i))}}
 const pads=[{x:240,y:360},{x:1040,y:360}];
 try{record=+localStorage.getItem('deadshift-120')||0}catch{}
 const layout=[
@@ -128,8 +204,17 @@ const layout=[
 [121,506,81,36,1],[253,467,66,29,2],[409,514,43,33,3],[517,447,83,35,0],[691,485,46,32,3],[886,496,87,37,1],[1049,452,63,28,2],[1159,542,42,33,3],
 [67,615,65,28,2],[303,593,82,37,0],[470,604,65,29,2],[660,589,87,37,1],[835,631,42,32,3],[967,578,82,35,0],[1101,623,63,28,2]];
 let concrete=null;
+let mapThemes=[
+{name:'Abandoned City',tint:'#23333d22',detail:'#97b2b455',kind:'city'},
+{name:'Frozen Wasteland',tint:'#70bfe52a',detail:'#e5f7ff99',kind:'snow'},
+{name:'Desert Ruins',tint:'#d5a04d2a',detail:'#e7bb7188',kind:'sand'},
+{name:'Toxic Laboratory',tint:'#69e34b2b',detail:'#a9ff4f99',kind:'toxic'},
+{name:'Military Bunker',tint:'#4e665f38',detail:'#b4c6a188',kind:'bunker'},
+{name:'Dark Forest',tint:'#0d351c55',detail:'#4da05c99',kind:'forest'},
+{name:'Volcanic Wasteland',tint:'#92291d38',detail:'#ff693a99',kind:'volcanic'},
+{name:'Neon Cyberpunk City',tint:'#4d29a33d',detail:'#37eaffaa',kind:'neon'}];
 function city(){
-walls=layout;bg.width=W;bg.height=H;
+walls=mapLayout||layout;bg.width=W;bg.height=H;
 if(concrete){b.drawImage(concrete,0,0);return}
 seed=977;g=b;box(0,0,W,H,'#293b42');
 for(let y=0;y<H;y+=40)for(let x=0;x<W;x+=64){box(x,y,63,39,pick(['#0e253531','#111f2833','#121e211c']))}
@@ -155,7 +240,36 @@ for(let x of [0,W-16])for(let y=0;y<H;y+=24){box(x,y,16,24,ink);box(x+2,y+1,12,2
 for(let y of [0,H-16])for(let x=0;x<W;x+=32){box(x,y,32,16,ink);box(x+1,y+2,30,12,'#3c494c');for(let j=0;j<32;j+=8)line(x+j,y+12,x+j+5,y+4,'#c9a455',3)}
 for(let o of walls){obstacle(o);if(o[4]<2){let x=o[0]+o[2]-7,y=o[1]+o[3];box(x-5,y,10,2,'#ffcf75');glow(x,y+4,36,'#ff9b335e');glow(x,y,11,'#ffa132ad')}}
 for(let x of [60,307,550,803,1040,1220])for(let y of [15,H-16]){box(x-7,y,14,2,'#fff4ae');glow(x,y,65,'#ff922d88')}
+let theme=mapThemes[mapThemeIndex%mapThemes.length];
+g.save();g.fillStyle=theme.tint;g.fillRect(0,0,W,H);
+if(theme.kind==='snow')for(let i=0;i<900;i++)box(R(0,W),R(0,H),R(1,3),R(1,3),theme.detail);
+else if(theme.kind==='sand')for(let i=0;i<180;i++)line(R(0,W),R(0,H),R(0,W),R(0,H),theme.detail,1);
+else if(theme.kind==='toxic')for(let i=0;i<38;i++){let x=R(30,W-30),y=R(30,H-30);disk(x,y,R(4,17),theme.detail);glow(x,y,20,'#84ff3b55')}
+else if(theme.kind==='bunker')for(let x=20;x<W;x+=48)line(x,0,x,H,theme.detail,.7);
+else if(theme.kind==='forest')for(let i=0;i<75;i++){let x=R(24,W-24),y=R(24,H-24);disk(x,y,R(5,14),theme.detail);line(x,y+5,x,y+17,'#16281c',3)}
+else if(theme.kind==='volcanic')for(let i=0;i<55;i++){let x=R(0,W),y=R(0,H);line(x,y,x+R(-18,18),y+R(-12,12),theme.detail,R(1,3));glow(x,y,10,'#ff4c2255')}
+else if(theme.kind==='neon')for(let i=0;i<42;i++){let x=R(20,W-20),y=R(20,H-20);box(x,y,R(8,30),2,i%2?'#ff3ed799':theme.detail);glow(x,y,13,i%2?'#ff3ed755':theme.detail)}
+g.restore();
 concrete=document.createElement('canvas');concrete.width=W;concrete.height=H;concrete.getContext('2d').drawImage(bg,0,0);g=c}
+function regenerateObstacles(){
+if(!p)return;
+let layoutCandidates=[],oldSeed=seed;
+walls=[];
+for(let row=0;row<5;row++)for(let col=0;col<8;col++){
+if(rand()>.54||Math.abs(80+col*154-640)<118||Math.abs(82+row*132-360)<92)continue;
+let w=R(48,88),d=R(25,39),x=52+col*154+R(-12,12),y=55+row*132+R(-10,10),candidate=[x,y,w,d,I(0,3)];
+let rectDistance=(q)=>Math.hypot(Math.max(x-q.x,0,q.x-(x+w)),Math.max(y-q.y,0,q.y-(y+d)));
+if(rectDistance(p)<58||pads.some(q=>rectDistance(q)<68)||foes.some(q=>q.hp>0&&rectDistance(q)<q.r+36))continue;
+if(layoutCandidates.some(([a,b,c,e])=>x<a+c+22&&x+w>a-22&&y<b+e+22&&y+d>b-22))continue;
+layoutCandidates.push(candidate)}
+mapLayout=layoutCandidates;concrete=null;city();seed=oldSeed;
+grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);pathTimer=0;
+for(let q of [p,...foes])if(q.hp>0&&!valid(q.x,q.y,q.r)){let spot=free(q.x,q.y,q.r+2);q.x=spot.x;q.y=spot.y}
+note('OBSTACLES RECONFIGURED  /  PATHS OPEN');mapWarning=0}
+function changeMapTheme(index){
+mapThemeIndex=(index+mapThemes.length)%mapThemes.length;let oldSeed=seed;concrete=null;city();seed=oldSeed;
+grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);pathTimer=0;
+note('ENVIRONMENT SHIFT  /  '+mapThemes[mapThemeIndex].name.toUpperCase())}
 function camera(){
 cam.x=Math.round(clamp(p.x-320,-40,W-600));
 cam.y=Math.round(clamp(p.y-180,-76,H-284))}
@@ -250,16 +364,18 @@ out();
 if(z.hp<z.max&&z.t!==4){box(z.x-7,z.y-z.r-6,14,2,ink);box(z.x-7,z.y-z.r-6,14*z.hp/z.max,1,red)}
 }
 function hero(q,scale=1){
-let w=Math.sin(q.step)*3;
+let w=Math.sin(q.step)*3,player=q===p,uniform=player?cosmeticColor('Outfit',cosmeticColor('Skin','#ec8a29')):'#ec8a29',weapon=player?cosmeticColor('Weapon Skin','#849398'):'#849398';
 local(q.x,q.y,q.a);g.scale(scale,scale);
 disk(-1,1,12,'#000910a8',10);
 for(let j of [-1,1]){box(-7+j*w,j*4-2,8,5,'#070e14');box(-6+j*w,j*4-1,5,3,'#354a52')}
-box(-7,-8,12,17,ink);box(-6,-7,10,15,q.role?(q.ally?'#207d85':'#8f214b'):'#995021');box(-5,-7,8,14,q.role?(q.ally?aqua:pink):'#ec8a29');
+box(-7,-8,12,17,ink);box(-6,-7,10,15,q.role?(q.ally?'#207d85':'#8f214b'):uniform);box(-5,-7,8,14,q.role?(q.ally?aqua:pink):uniform);
 box(-9,-5,5,11,ink);box(-8,-4,3,8,'#465863');box(-8,-3,2,5,'#73817c');
-for(let j of [-1,1]){box(-3,j*7-2,8,5,ink);box(-3,j*7-2,7,4,q.role?(q.ally?aqua:pink):'#fb992e');box(-2,j*7-2,5,1,q.role?(q.ally?aqua:pink):'#ffda6d');box(4,j*6-2,5,4,q.role?(q.ally?'#207d85':'#8f214b'):'#9f4f1d');box(4,j*6-2,4,2,q.role?(q.ally?aqua:pink):'#ffbf48');box(8,j*4-2,4,5,ink);box(8,j*4-1,3,2,'#627078')}
-let len=[9,13,15,16][q.gun],end=len+7-q.recoil;
-box(6-q.recoil,-2,len,5,'#040b10');box(7-q.recoil,-2,len-3,2,'#849398');box(8-q.recoil,-1,len-5,2,'#36454c');box(end-2,-1,3,3,ink);box(7,-2,2,1,gold);
+for(let j of [-1,1]){box(-3,j*7-2,8,5,ink);box(-3,j*7-2,7,4,q.role?(q.ally?aqua:pink):uniform);box(-2,j*7-2,5,1,q.role?(q.ally?aqua:pink):'#ffda6d');box(4,j*6-2,5,4,q.role?(q.ally?'#207d85':'#8f214b'):uniform);box(4,j*6-2,4,2,q.role?(q.ally?aqua:pink):'#ffbf48');box(8,j*4-2,4,5,ink);box(8,j*4-1,3,2,'#627078')}
+let len=[9,13,15,16][q.gun]+(player&&powerupActive('chaingun')?8:0),end=len+7-q.recoil;
+box(6-q.recoil,-2,len,5,'#040b10');box(7-q.recoil,-2,len-3,2,weapon);box(8-q.recoil,-1,len-5,2,'#36454c');box(end-2,-1,3,3,ink);box(7,-2,2,1,gold);
 if(q.gun===2)box(12,-1,5,3,'#a36d3a');
+if(player&&profile.equipped.Hat){let hat=profile.equipped.Hat==='helmet';box(-5,-11,11,4,hat?'#798b8d':'#765235');box(-6,-8,13,2,hat?'#b9cbca':'#d19b54')}
+if(player&&profile.equipped.Helmet){box(-6,-11,13,5,'#819698');box(-7,-8,15,2,'#d0d5c6')}
 box(-4,-5,9,11,ink);box(-5,-3,11,7,ink);box(-4,-4,8,8,'#314552');box(-3,-4,5,1,'#829497');box(-3,-3,2,6,'#4c6268');box(3,-4,2,8,'#101a24');box(5,-3,1,6,'#6fffff');box(4,-2,2,2,'#d4ffff');box(-2,-6,3,2,'#788585');box(-2,4,3,2,'#788585');
 if(q.flash>0){
 glow(end+4,0,27,'#ffa02790');for(let i=0;i<5;i++){local(end+2,0,(i-2)*.56);box(0,-1,i===2?12:6,2,'#ff9823');out()}disk(end+3,0,4,'#ffe552');box(end,-1,10,2,'#fffbd0')}
@@ -269,9 +385,11 @@ local(q.x,q.y,q.a);
 g.save();g.globalCompositeOperation='lighter';
 let f=g.createRadialGradient(0,0,0,0,0,len);f.addColorStop(0,'#ffc57536');f.addColorStop(.5,'#ffe6ab1e');f.addColorStop(1,'#ffe8c100');
 g.beginPath();g.moveTo(0,0);g.arc(0,0,len,-.48,.48);g.fillStyle=f;g.fill();g.restore();out()}
+function lootColorFor(o){return o.kind==='powerup'?(powerupDefinitions.find(x=>x.id===o.power)?.color||gold):lootColor[o.t]}
 function drop(o){
-let {x,y,t}=o,k=t===0?'#69ffac':t===1?blue:gold;
-glow(x,y,18,k+'44');local(x,y+Math.sin(tick*3+x));box(-7,-6,15,13,ink);box(-6,-5,13,11,k);box(-5,-4,11,9,'#14262b');
+let {x,y,t}=o,k=lootColorFor(o);
+glow(x,y,18,k+'55');local(x,y+Math.sin(tick*3+x));box(-7,-6,15,13,ink);box(-6,-5,13,11,k);box(-5,-4,11,9,'#14262b');
+if(o.kind==='powerup'){ring(0,0,4,k,1.5);box(-1,-1,3,3,k);out();return}
 if(t===0){box(-1,-3,3,7,k);box(-3,-1,7,3,k)}
 else if(t===1){box(-3,-3,7,5,k);box(-2,2,5,1,k);box(0,3,1,1,k);box(-2,-2,5,3,'#34789b')}
 else {for(let x of [-3,0,3]){box(x-1,-2,2,5,k);box(x-1,-3,1,1,ivory)}}
@@ -321,58 +439,95 @@ let near=Math.max(Math.min(x1,x2),Math.min(y1,y2)),far=Math.min(Math.max(x1,x2),
 return len}
 function clearPath(z,q,r=0){let d=D(z,q),dx=(q.x-z.x)/(d||1),dy=(q.y-z.y)/(d||1);
 for(let j of r?[-r,r]:[0])if(wallDist(z.x-dy*j,z.y+dx*j,dx,dy,d)<d)return false;return true}
-let grids=[],pathTimer=0;
+let grids=[],teamGrids=[],pathTimer=0;
 function mapGrid(radius){
 let validCells=new Uint8Array(14400);for(let i=0;i<14400;i++)validCells[i]=valid((i%160)*8+4,Math.floor(i/160)*8+4,radius);
 return {validCells,dist:new Int16Array(14400),queue:new Int16Array(14400)}}
-function route({validCells,dist,queue}){
+function route({validCells,dist,queue},target=p){
 let end=0,min=1e9,origin=0;dist.fill(9999);
-for(let i=0;i<14400;i++)if(validCells[i]){let a=((i%160)*8+4-p.x)**2+(Math.floor(i/160)*8+4-p.y)**2;if(a<min){min=a;origin=i}}
+for(let i=0;i<14400;i++)if(validCells[i]){let a=((i%160)*8+4-target.x)**2+(Math.floor(i/160)*8+4-target.y)**2;if(a<min){min=a;origin=i}}
 queue[end++]=origin;dist[origin]=0;
 for(let j=0;j<end;j++){let v=queue[j];for(let k of [v+1,v-1,v+160,v-160])if(validCells[k]&&dist[k]===9999){queue[end++]=k;dist[k]=dist[v]+1}}}
-function steer(z){
-if(clearPath(z,p,z.r*.97))return ang(z,p);
-let grid=grids[z.r>12?2:z.r>8?1:0],i=Math.floor(z.x/8)+160*Math.floor(z.y/8),best=9999,a=ang(z,p);
+function steer(z,target=p,targetGrids=grids){
+if(clearPath(z,target,z.r*.97))return ang(z,target);
+let grid=targetGrids[z.r>12?2:z.r>8?1:0],i=Math.floor(z.x/8)+160*Math.floor(z.y/8),best=9999,a=ang(z,target);
 for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){
 let k=i+u+v*160;if(grid.dist[k]>=best)continue;
 let q={x:k%160*8+4,y:Math.floor(k/160)*8+4},d=D(q,z),score=grid.dist[k]+d*.054;
 if(d>1&&score<best&&clearPath(z,q,z.r*.8)){best=score;a=ang(z,q)}}
 return a}
 
+function cycleThrowable(){
+let selected=profile.loadout.throwables||['frag','freeze','blackhole','sticky'];
+let index=selected.indexOf(throwableSelection);
+for(let step=1;step<=selected.length;step++){
+let id=selected[(index+step)%selected.length];
+if((throwableInventory[id]||0)>0){throwableSelection=id;note('EQUIPPED  /  '+throwableDefinitions.find(x=>x.id===id).name);return}}
+note('NO THROWABLES READY')}
+function throwableTotal(){return Object.values(throwableInventory).reduce((sum,count)=>sum+Math.max(0,count||0),0)}
+function throwableEffect(id,x,y){
+let cfg=throwableDefinitions.find(o=>o.id===id),radius={frag:56,freeze:78,blackhole:120,sticky:64,emp:112,molotov:76,decoy:56,cluster:48}[id];
+if(id==='blackhole'){blackHoles.push({x,y,time:3,radius:150,tick:0});return}
+if(id==='decoy'){decoys.push({x,y,time:4});return}
+if(id==='molotov'){molotovs.push({x,y,time:4,radius,tick:0});return}
+blast={x,y,r:radius,t:0,type:id};shake=id==='frag'?2.8:1.6;
+for(let z of hostileTargets()){
+let d=D(z,blast);if(z.hp<=0||d>radius+z.r)continue;
+if(id==='frag')z.hp-=Math.round(325-145*d/radius);
+else if(id==='cluster')z.hp-=Math.round(95-40*d/radius);
+else if(id==='freeze'){z.freezeSlow=Math.max(z.freezeSlow||0,4);z.stun=Math.max(z.stun,1.5)}
+else if(id==='sticky'){z.hp-=Math.round(135-60*d/radius);z.freezeSlow=Math.max(z.freezeSlow||0,2.4)}
+else if(id==='emp'){z.hp-=55;z.freezeSlow=Math.max(z.freezeSlow||0,2.5);z.stun=Math.max(z.stun,1.1)}
+if(z.hp<=0)kill(z);else{z.flash=.16;burst(z.x,z.y,cfg.color,10,89)}}
+if(id==='frag'||id==='cluster')hazards=hazards.filter(o=>D(o,blast)>radius);
+fx(id==='emp'?620:id==='freeze'?900:160,id==='emp'?70:24,.4,.7,id==='freeze'?'sine':'triangle')}
 function toss(){
 if(mode!=='play'||p.frag>0||grenade)return;
-let x=clamp(mouse.x+cam.x,16,W-16),y=clamp(mouse.y+cam.y,16,H-16);
-grenade={x,y,u:p.x,v:p.y,t:0};p.frag=8;fx(470,1200,.12,.3,'noise')}
+let id=throwableSelection;
+if(!(throwableInventory[id]>0)){cycleThrowable();id=throwableSelection;if(!(throwableInventory[id]>0))return}
+let x=clamp(mouse.x+cam.x,16,W-16),y=clamp(mouse.y+cam.y,16,H-16),def=throwableDefinitions.find(o=>o.id===id);
+let sounds={frag:[470,1200,'noise'],freeze:[1100,240,'sine'],blackhole:[250,45,'sawtooth'],sticky:[650,900,'square'],emp:[120,2400,'triangle'],molotov:[320,80,'noise'],decoy:[900,520,'sine'],cluster:[720,1350,'noise']};
+throwableInventory[id]--;grenade={x,y,u:p.x,v:p.y,t:0,type:id};p.frag=def.cooldown;let sound=sounds[id];fx(sound[0],sound[1],.22,.3,sound[2]);fx(sound[1],sound[0],.17,.16,'triangle',.08)}
 function combatUpdate(dt){
-p.frag=Math.max(0,p.frag-dt);comboClock=Math.max(0,comboClock-dt);
+p.frag=Math.max(0,p.frag-dt);comboClock=Math.max(0,comboClock-dt);updatePowerups(dt);
 pops=pops.filter(q=>(q.life-=dt)>0);
 if(blast&&(blast.t+=dt)>.48)blast=null;
-if(grenade&&(grenade.t+=dt)>=.56){
-let {x,y}=grenade,r=56;grenade=null;blast={x,y,r,t:0};shake=2.8;
-fx(160,24,.55,1.2,'triangle');fx(1800,110,.48,.92,'noise');fx(90,17,.75,.95,'sine');
-burst(x,y,'#ff8833',64,213);burst(x,y,'#fffabc',33,170);
-g=b;disk(x,y,r*.66,'#0b0a0a77');for(let i=0;i<45;i++){let a=R(0,tau),d=R(9,r);line(x+Math.cos(a)*d*.62,y+Math.sin(a)*d*.62,x+Math.cos(a)*d,y+Math.sin(a)*d,'#14171a66',R(1,4))}g=c;
-for(let z of hostileTargets()){
-let d=D(z,blast);if(z.hp<=0||d>r+z.r)continue;
-z.hp-=Math.round(325-145*d/r);z.flash=.16;burst(z.x,z.y,red,10,89);
-if(z.hp<=0)kill(z)}
-hazards=hazards.filter(o=>D(o,blast)>r)}
+if(grenade&&(grenade.t+=dt)>=(grenade.type==='sticky'?1.02:.56)){
+let {x,y,type}=grenade;grenade=null;
+if(type==='sticky'){
+let target=foes.filter(z=>z.hp>0).sort((a,b)=>D(a,{x,y})-D(b,{x,y}))[0];
+if(target&&D(target,{x,y})<24){x=target.x;y=target.y}}
+if(type==='cluster'){
+for(let i=0;i<3;i++)throwableEffect('cluster',x+Math.cos(i*tau/3)*40,y+Math.sin(i*tau/3)*40)}
+else throwableEffect(type,x,y);
+let color=throwableDefinitions.find(o=>o.id===type)?.color||gold;
+burst(x,y,color,type==='frag'?64:28,type==='frag'?213:120);
+if(type==='frag'){g=b;disk(x,y,34,'#0b0a0a77');for(let i=0;i<45;i++){let a=R(0,tau),d=R(9,56);line(x+Math.cos(a)*d*.62,y+Math.sin(a)*d*.62,x+Math.cos(a)*d,y+Math.sin(a)*d,'#14171a66',R(1,4))}g=c}}
 }
 function drawCombat(){
 if(grenade){
-let {x,y,u,v,t}=grenade,f=Math.min(1,t/.51);
-ring(x,y,56,'#ffca6788');ring(x,y,Math.max(1,55*(1-f)),gold);disk(x,y,3,'#ff9733');
-let X=u+(x-u)*f,Y=v+(y-v)*f;disk(X,Y,4,'#05090b88',2);Y-=Math.sin(f*Math.PI)*41;glow(X,Y,15,'#ffb33399');disk(X,Y,4,ink);box(X-2,Y-3,5,6,'#6a8455');box(X-2,Y-3,5,2,gold);box(X,Y-5,2,2,ivory)}
+let {x,y,u,v,t,type}=grenade,f=Math.min(1,t/(type==='sticky'?1.02:.51)),color=throwableDefinitions.find(o=>o.id===type)?.color||gold;
+ring(x,y,type==='blackhole'?120:type==='freeze'?78:56,color+'88');ring(x,y,Math.max(1,55*(1-f)),color);disk(x,y,3,ink);
+let X=u+(x-u)*f,Y=v+(y-v)*f;disk(X,Y,4,'#05090b88',2);Y-=Math.sin(f*Math.PI)*41;glow(X,Y,15,color+'99');disk(X,Y,4,ink);box(X-2,Y-3,5,6,'#6a8455');box(X-2,Y-3,5,2,color)}
+for(let o of blackHoles){glow(o.x,o.y,o.radius,'#8f51ff4a');ring(o.x,o.y,o.radius,'#ba8dff88',2);ring(o.x,o.y,24+Math.sin(tick*9)*6,'#e6d5ff',2);disk(o.x,o.y,14,'#170c2c')}
+for(let o of decoys){glow(o.x,o.y,30,'#ffcf5755');ring(o.x,o.y,14,gold,2);g.save();g.font='bold 8px Consolas,monospace';g.textAlign='center';g.fillStyle=gold;g.fillText('DECOY',o.x,o.y-19);g.restore()}
+for(let o of molotovs){glow(o.x,o.y,o.radius,'#ff5a2666');ring(o.x,o.y,o.radius,'#ff9b48aa',2);disk(o.x,o.y,10,'#ff572b')}
 if(blast){
-let {x,y,t,r}=blast,f=t/.48,s=Math.pow(f,.42);
-g.save();g.globalAlpha=1-f;glow(x,y,r*1.85,'#ff8c32ed');ring(x,y,s*r,ivory,4*(1-f));ring(x,y,s*r*.84,'#ff7e22',6*(1-f));
-for(let i=0;i<16;i++){let a=i*2.4,d=s*r*(.38+(i%4)*.14);disk(x+Math.cos(a)*d,y+Math.sin(a)*d,17*(1-f),i%2?'#ffad33':'#ff592c')}
+let {x,y,t,r,type}=blast,f=t/.48,s=Math.pow(f,.42),color=throwableDefinitions.find(o=>o.id===type)?.color||'#ff8c32';
+g.save();g.globalAlpha=1-f;glow(x,y,r*1.85,color+'ed');ring(x,y,s*r,ivory,4*(1-f));ring(x,y,s*r*.84,color,6*(1-f));
+for(let i=0;i<16;i++){let a=i*2.4,d=s*r*(.38+(i%4)*.14);disk(x+Math.cos(a)*d,y+Math.sin(a)*d,17*(1-f),i%2?'#ffad33':color)}
 disk(x,y,31*(1-f),ivory);g.restore()}
 }
 
 function burst(x,y,k,n=8,power=55){for(let i=0;i<n;i++){let a=R(0,tau),v=R(12,power);sparks.push({x,y,k,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:R(.1,.33)})}}
+function enemyDamage(z){return Math.round(z.damage*1.5**powerBalanceStacks)}
+function enemySlowFactor(z){return (z.freezeSlow>0 ? .25 : 1)*(z.electricSlow>0 ? .7 : 1)}
 function wound(n){n=Math.round(n*[.65,1,1.38][difficulty]);
 if(p.inv>0||p.dash>0)return;
+if(powerupActive('shield')&&shieldDurability>0){
+let blocked=Math.min(shieldDurability,n);shieldDurability-=blocked;n-=blocked;
+if(shieldDurability<=0){shieldDurability=0;delete powerups.shield;note('SHIELD DEPLETED')}
+if(n<=0){p.inv=.22;fx(780,112,.12,.32,'triangle');return}}
 let absorbed=Math.min(p.armor,n);p.armor-=absorbed;p.hp-=n-absorbed;p.inv=.63;hurt=.36;shake=2.3;fx(170,32,.36,.65,'triangle');fx(620,80,.29,.32,'noise')}
 
 const guns=[
@@ -380,6 +535,99 @@ const guns=[
 {name:'SMG',mag:36,delay:.068,dmg:17,spread:.092,reload:1.22,n:1,range:270,stock:108},
 {name:'Shotgun',mag:8,delay:.56,dmg:23,spread:.255,reload:1.44,n:9,range:151,stock:24},
 {name:'Rifle',mag:30,delay:.135,dmg:45,spread:.021,reload:1.39,n:1,range:495,stock:90}];
+const weaponEvolutions=[
+['Standard Pistol','Glock-style Pistol','Burst Pistol','Automatic Pistol','Hand Cannon'],
+['Compact SMG','Tactical SMG','Vector SMG','PDW','Viper SMG'],
+['Pump Shotgun','Combat Shotgun','Auto Shotgun','Breacher','Thunder Shotgun'],
+['Service Rifle','Carbine','Battle Rifle','Marksman Rifle','Longshot Rifle']];
+const weaponEvolutionStats=[
+[{dmg:1,delay:1,mag:1,spread:1},{dmg:1.02,delay:.95,mag:1.1,spread:.9},{dmg:.94,delay:.94,mag:1.08,spread:.84},{dmg:.78,delay:.72,mag:1.12,spread:1.12},{dmg:1.72,delay:1.4,mag:.62,spread:.72}],
+[{dmg:1,delay:1,mag:1,spread:1},{dmg:.98,delay:.93,mag:1.12,spread:.94},{dmg:.92,delay:.82,mag:1.2,spread:1.12},{dmg:.9,delay:.78,mag:1.16,spread:1.18},{dmg:1.03,delay:.9,mag:1.08,spread:.86}],
+[{dmg:1,delay:1,mag:1,spread:1},{dmg:1.04,delay:.96,mag:1.13,spread:.93},{dmg:.92,delay:.72,mag:1.18,spread:1.08},{dmg:1.12,delay:1.08,mag:.88,spread:.76},{dmg:1.22,delay:1.14,mag:.75,spread:.7}],
+[{dmg:1,delay:1,mag:1,spread:1},{dmg:1,delay:.96,mag:1.1,spread:.9},{dmg:1.1,delay:1.05,mag:.92,spread:.82},{dmg:1.2,delay:1.12,mag:.8,spread:.62},{dmg:1.35,delay:1.22,mag:.7,spread:.55}]];
+const weaponEvolutionNotes=[
+['Reliable sidearm; balanced handling.','More rounds and quicker follow-up shots.','Tight two-round bursts; compact magazine.','Fast sustained fire; lower damage per bullet.','High damage and precision; slow fire and small magazine.'],
+['Mobile close-range fire.','Larger magazine; steadier aim.','Fast fire; wider spread.','Very high volume; reduced per-shot damage.','Balanced power and accuracy.'],
+['Heavy close-range burst.','Larger capacity with steady cycling.','Faster cycling; broader pellet spread.','Tighter pattern; smaller magazine.','Maximum close-range damage; slow reload.'],
+['General-purpose accuracy.','Faster handling; moderate magazine.','Higher damage; slower cycling.','Long-range precision; reduced capacity.','Excellent precision and damage; slow fire.']];
+const throwableDefinitions=[
+{id:'frag',name:'Frag',cooldown:1.2,color:'#ff9a42',description:'Deals heavy blast damage.'},
+{id:'freeze',name:'Freeze',cooldown:1.5,color:'#75e8ff',description:'Freezes nearby infected for 4 seconds.'},
+{id:'blackhole',name:'Black Hole',cooldown:2,color:'#b17cff',description:'Pulls nearby enemies into a vortex.'},
+{id:'sticky',name:'Sticky',cooldown:1.5,color:'#9cff70',description:'Sticks then explodes, slowing nearby enemies.'},
+{id:'emp',name:'EMP',cooldown:1.5,color:'#54d3ff',description:'Disrupts and slows enemies in its radius.'},
+{id:'molotov',name:'Molotov',cooldown:1.6,color:'#ff6a32',description:'Creates a burning area that damages enemies.'},
+{id:'decoy',name:'Decoy',cooldown:1.3,color:'#ffcf57',description:'Draws infected away for 4 seconds.'},
+{id:'cluster',name:'Cluster',cooldown:2.2,color:'#ff6b5c',description:'Splits into multiple damaging blasts.'}];
+const powerupDefinitions=[
+{id:'electric',name:'Electric Bullets',short:'ELEC',duration:60,color:'#54d3ff',icon:'⚡'},
+{id:'freezeBullets',name:'Freeze Bullets',short:'FROST',duration:60,color:'#75e8ff',icon:'❄'},
+{id:'infiniteAmmo',name:'Infinite Ammo',short:'AMMO',duration:45,color:'#9cff70',icon:'∞'},
+{id:'chaingun',name:'Chain Gun',short:'CHAIN',duration:60,color:'#ff9c4a',icon:'⛓'},
+{id:'shield',name:'Shield',short:'SHIELD',duration:60,color:'#61c9ff',icon:'◆'},
+{id:'doublePoints',name:'Double Points',short:'2X PTS',duration:60,color:'#ffcf57',icon:'×2'},
+{id:'doubleDamage',name:'Double Damage',short:'2X DMG',duration:60,color:'#ff5544',icon:'✦'},
+{id:'changingTeams',name:'Changing Teams',short:'ALLIES',duration:5,color:'#68ffbd',icon:'⇄'}];
+function hasPerk(gun,id){let perk=perkDefinitions.find(x=>x.id===id);return (profile.perks[gun]||[]).includes(id)&&unlockedPerk(gun,id)&&(!perk.families||perk.families.includes(gun))}
+function cosmeticColor(category,fallback){
+let id=profile.equipped[category],item=cosmeticCatalog.find(x=>x.id===id);
+return item&&profile.ownedCosmetics.includes(id)?item.color:fallback}
+function magazineCapacity(gun){let tier=Math.min(4,Math.floor(weaponLevel(gun)/5)),evolution=weaponEvolutionStats[gun][tier];return Math.max(1,Math.floor(guns[gun].mag*evolution.mag*(hasPerk(gun,'magazine')?1.2:1)*2**powerBalanceStacks))}
+function reserveCapacity(gun){return Number.isFinite(guns[gun].stock)?Math.floor(guns[gun].stock*(hasPerk(gun,'reserve')?1.25:1)):Infinity}
+function gunStats(gun){
+let v=guns[gun],level=weaponLevel(gun),tier=Math.min(4,Math.floor(level/5)),evolution=weaponEvolutionStats[gun][tier],automatic=hasPerk(gun,'automatic')||gun===0&&tier>=3;
+return {...v,name:weaponEvolutions[gun][tier],mag:magazineCapacity(gun),stock:reserveCapacity(gun),dmg:v.dmg*(1+Math.min(.2,(level-1)*.012))*evolution.dmg*(automatic ? .88 : 1),delay:v.delay*evolution.delay*(hasPerk(gun,'fireRate') ? .9 : 1)*(automatic ? .82 : 1),spread:v.spread*evolution.spread*(hasPerk(gun,'accuracy') ? .8 : 1)*(hasPerk(gun,'recoil') ? .9 : 1),reload:v.reload*(hasPerk(gun,'reload') ? .85 : 1),n:gun===0&&(tier===2||hasPerk(gun,'burst'))?2:v.n}}
+function powerupActive(id){return !!powerups[id]&&powerups[id].remaining>0}
+function powerupMultiplier(id){return Math.pow(id==='magazine'?2:1.5,powerBalanceStacks)}
+function clearPowerups(){
+if(powerupActive('chaingun')&&p)p.gun=chaingunPreviousGun;
+powerups={};powerBalanceStacks=0;shieldDurability=0;chaingunPreviousGun=0}
+function grantPowerup(id){
+if(id==='powerBalance'){
+powerBalanceStacks++;for(let i=0;i<4;i++)p.ammo[i]=Math.min(magazineCapacity(i),Math.round(p.ammo[i]*2));
+note('POWER BALANCE  /  MAGAZINES ×'+powerupMultiplier('magazine'));fx(260,188,.42,.4,'sawtooth');return}
+let def=powerupDefinitions.find(x=>x.id===id);if(!def)return;
+let current=powerups[id];
+if(!current)powerups[id]={remaining:def.duration,stacks:1};
+else{current.remaining+=def.duration;current.stacks++}
+if(id==='shield')shieldDurability=300;
+if(id==='infiniteAmmo')p.reload=0;
+if(id==='chaingun'&&!current){chaingunPreviousGun=p.gun;p.reload=0}
+if(id==='changingTeams'){pathTimer=0;for(let z of foes)if(z.t!==4){z.wind=0;z.rush=0;z.victim=0}}
+note(def.name.toUpperCase()+'  /  '+def.duration+'s');fx(560,144,.3,.34,'triangle')}
+function addPowerupDrop(x,y,id){loot.push({x,y,kind:'powerup',power:id,born:elapsed})}
+function powerupDrop(z){
+if(z.t!==4&&boss&&boss.hp>0&&rand()<.004){addPowerupDrop(z.x,z.y,'changingTeams');return}
+if(rand()<.09){let choices=powerupDefinitions.slice(0,7);addPowerupDrop(z.x,z.y,pick(choices).id)}
+if(z.t===4&&rand()<.025)addPowerupDrop(z.x+R(-15,15),z.y+R(-15,15),'powerBalance')}
+function updatePowerups(dt){
+for(let [id,state] of Object.entries(powerups)){
+state.remaining-=dt;
+if(state.remaining<=0){
+delete powerups[id];
+if(id==='shield')shieldDurability=0;
+if(id==='chaingun'){p.gun=chaingunPreviousGun;if(!p.ammo[p.gun])reload()}
+if(id==='changingTeams'){pathTimer=0;note('CHANGING TEAMS  /  EFFECT ENDED')}}
+}
+for(let o of blackHoles){
+o.time-=dt;o.tick-=dt;
+if(o.tick<=0){o.tick=.35;for(let z of foes)if(z.hp>0&&D(o,z)<o.radius){z.hp-=65;z.flash=.12;if(z.hp<=0)kill(z)}}
+for(let z of foes)if(z.hp>0&&D(o,z)<o.radius){let a=ang(z,o);move(z,Math.cos(a)*dt*90,Math.sin(a)*dt*90)}}
+blackHoles=blackHoles.filter(o=>o.time>0);
+for(let o of decoys)o.time-=dt;decoys=decoys.filter(o=>o.time>0);
+for(let o of molotovs){o.time-=dt;o.tick-=dt;if(o.tick<=0){o.tick=.45;for(let z of foes)if(z.hp>0&&D(o,z)<o.radius){z.hp-=24;z.flash=.1;if(z.hp<=0)kill(z)}}}
+molotovs=molotovs.filter(o=>o.time>0);
+if(mapWarning>0){mapWarning-=dt;if(mapWarning<=0)regenerateObstacles()}
+}
+function awardRunChallenge(id){
+let challenge=runChallenges.find(x=>x.id===id);
+if(!challenge||challenge.done)return;
+challenge.done=true;if(!profile.claimedChallenges.includes(id))profile.claimedChallenges.push(id);
+awardCoins(challenge.coins);awardPlayerXp(challenge.xp);note('CHALLENGE COMPLETE  /  +'+challenge.coins+' COINS')}
+function updateChallenges(){
+if(kills>=25)awardRunChallenge('infected25');
+if(wardenDeaths>=1)awardRunChallenge('warden');
+if(elapsed>=120)awardRunChallenge('survive')}
 const variants=['Regular','Holdout','Mayhem','Endless'],difficulties=['Easy','Normal','Nightmare'];
 const descriptions=['Two-minute run. Hold the pad for 3s in the final 30 seconds.','No extraction. Survive the Warden and the full two minutes.','Extra ambushes and airstrikes. Catch the last chopper.','No time limit. Survive rising waves and a boss every fourth wave.'];
 const pink='#ff739f',aqua='#43f1e4';
@@ -495,7 +743,7 @@ function hostileTargets(){return humans.length?foes.concat(humans.filter(v=>!v.a
 function downHuman(u,credited){
 if(u.dead)return;u.dead=true;u.hp=0;
 burst(u.x,u.y,u.ally?aqua:pink,12,62);
-if(!u.ally){if(credited){points+=650;raiderKills++;pops.push({x:u.x,y:u.y-16,n:650,life:.57})}
+if(!u.ally){if(credited){let earned=awardPoints(650);awardCoins(2);awardPlayerXp(4);raiderKills++;pops.push({x:u.x,y:u.y-16,n:earned,life:.57})}
 loot.push({x:u.x,y:u.y,t:pick([1,2]),born:elapsed})}
 else note(u.role.toUpperCase()+' LOST')}
 function crossfire(v,amount){
@@ -524,7 +772,7 @@ u.flash-=dt;u.hurt-=dt;u.recoil=Math.max(0,u.recoil-dt*25);u.cool-=dt;u.stun-=dt
 if(u.stun>0)continue;
 let d=D(p,u),a=ang(u,p),see=clearPath(u,p);
 if(u.ally&&!u.joined&&d<26&&see){
-u.joined=true;u.until=elapsed+18;saves++;points+=500;chime();
+u.joined=true;u.until=elapsed+18;saves++;awardPoints(500);awardCoins(10);awardPlayerXp(12);chime();
 if(u.role==='medic')p.hp=Math.min(100,p.hp+45);
 else p.armor=Math.min(100,p.armor+30);
 broadcast(u.role==='medic'?'MEDIC JOINED':'RANGER JOINED','Cover fire for 18 seconds  /  +500',aqua,2.5)}
@@ -564,7 +812,7 @@ fx(111,38,.115,.19,'triangle');fx(315,63,.108,.19,'noise');rotorBeat=elapsed+.11
 if(cache&&elapsed>=cache.until)cache=null;
 if(cache&&D(p,cache)<19){
 cache=null;p.hp=Math.min(100,p.hp+30);p.armor=Math.min(100,p.armor+40);
-p.stock=guns.map(v=>v.stock);if(!p.ammo[p.gun])reload();points+=400;chime();broadcast('CACHE SECURED','Health, armor and full reserves',gold,2.6)}
+p.stock=guns.map((v,i)=>reserveCapacity(i));if(!p.ammo[p.gun])reload();awardPoints(400);awardCoins(15);awardPlayerXp(15);chime();broadcast('CACHE SECURED','Health, armor and full reserves',gold,2.6)}
 for(let o of strikes){
 o.wait-=dt;
 if(!o.hit&&o.wait<=0){
@@ -668,7 +916,8 @@ button.hidden=!s;
 if(s){button.textContent='▶ Continue  /  '+variants[s.variant]+'  '+(s.variant===3?'W'+(1+Math.floor((s.elapsed+1e-7)/30))+'  '+time(s.elapsed):time(Math.ceil(120-s.elapsed)));button.title=difficulties[s.difficulty]+(s.variant===3?' • Endless':' • Phase '+(s.level+1)+' of 4')}}
 $('save').onclick=()=>{
 if(mode!=='pause')return;
-let s={version:1,variant,difficulty,level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,grenade,blast,shock,padZone,humans,cache:cache?{...cache,rival:cache.rival?.id}:null,flight,radio,schedule,dark,raiderKills,saves,raidSerial,strikes,rotorBeat};
+saveProfile();profileDirty=false;
+let s={version:1,variant,difficulty,level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,grenade,blast,shock,padZone,humans,cache:cache?{...cache,rival:cache.rival?.id}:null,flight,radio,schedule,dark,raiderKills,saves,raidSerial,strikes,rotorBeat,powerups,powerBalanceStacks,shieldDurability,chaingunPreviousGun,throwableInventory,throwableSelection,blackHoles,decoys,molotovs,mapLayout,mapThemeIndex,mapWarning,wardenDeaths,lastWaveReward,lastMapThemeWave,lastSurvivalReward,runChallenges};
 try{
 localStorage.setItem(slot,JSON.stringify(s));
 if(!readSave())throw Error();
@@ -676,8 +925,13 @@ if(!readSave())throw Error();
 setMode('menu');$('continue').focus();chime()};
 $('continue').onclick=()=>{
 let s=readSave();if(!s){refreshSave();return}
-unlock();selectRun(0,s.variant);selectRun(1,s.difficulty);city();if(!grids.length)grids=[8,12,17].map(mapGrid);
+unlock();selectRun(0,s.variant);selectRun(1,s.difficulty);mapLayout=Array.isArray(s.mapLayout)?s.mapLayout:layout;mapThemeIndex=Number.isInteger(s.mapThemeIndex)?s.mapThemeIndex:0;concrete=null;city();grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);
 ({level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,grenade,blast,shock,padZone,humans,cache,flight,radio,schedule,dark,raiderKills,saves,raidSerial,strikes,rotorBeat}=s);
+powerups=s.powerups||{};powerBalanceStacks=s.powerBalanceStacks||0;shieldDurability=s.shieldDurability||0;chaingunPreviousGun=s.chaingunPreviousGun||0;
+throwableInventory=s.throwableInventory||{frag:1};throwableSelection=s.throwableSelection||'frag';blackHoles=s.blackHoles||[];decoys=s.decoys||[];molotovs=s.molotovs||[];
+mapWarning=s.mapWarning||0;wardenDeaths=s.wardenDeaths||0;lastWaveReward=s.lastWaveReward||waveNumber();lastMapThemeWave=s.lastMapThemeWave||0;lastSurvivalReward=s.lastSurvivalReward||0;
+runChallenges=s.runChallenges||[{id:'infected25',coins:100,xp:80,done:false},{id:'warden',coins:250,xp:200,done:false},{id:'survive',coins:150,xp:120,done:false}];
+if(grenade&&!grenade.type)grenade.type='frag';
 p.stock[0]=Infinity;
 if(cache)cache.rival=humans.find(u=>u.id===cache.rival);
 boss=foes.find(z=>z.t===4&&z.hp>0)||(level===3?{hp:0}:null);
@@ -686,9 +940,15 @@ clock=isEndless()?elapsed:120-elapsed;pathTimer=0;camera();setMode('play');chime
 
 
 function begin(){
-city();if(!grids.length)grids=[8,12,17].map(mapGrid);
+try{localStorage.removeItem(slot)}catch{}
+clearPowerups();mapThemeIndex=0;mapLayout=layout;concrete=null;city();grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);
 seed=(Date.now()+Math.floor(Math.random()*100000))>>>0;arrange();pathTimer=0;level=elapsed=extracted=nextEvent=kills=points=chain=comboClock=streak=shake=hurt=mt=shotBuffer=0;spawn=1.2;clock=isEndless()?0:120;
-p={x:640,y:360,r:7,hp:100,armor:[70,35,15][difficulty],step:0,a:0,gun:0,ammo:guns.map(v=>v.mag),stock:guns.map(v=>v.stock),reload:0,inv:0,flash:0,recoil:0,dash:0,cd:0,cool:0,frag:0,confirm:0,wave:false};
+wardenDeaths=lastWaveReward=lastMapThemeWave=lastSurvivalReward=mapWarning=0;runChallenges=[{id:'infected25',coins:100,xp:80,done:false},{id:'warden',coins:250,xp:200,done:false},{id:'survive',coins:150,xp:120,done:false}];
+blackHoles=[];decoys=[];molotovs=[];throwableInventory={};
+let slots=(profile.loadout.throwables||[]).filter((id,i,a)=>throwableDefinitions.some(x=>x.id===id)&&a.indexOf(id)===i).slice(0,4);
+if(slots.length<4)slots=[...slots,...['frag','freeze','blackhole','sticky','emp','molotov','decoy','cluster'].filter(id=>!slots.includes(id)).slice(0,4-slots.length)];
+for(let id of slots)throwableInventory[id]=1;throwableSelection=slots[0]||'frag';
+p={x:640,y:360,r:7,hp:100,armor:[70,35,15][difficulty],step:0,a:0,gun:profile.loadout.gun,ammo:guns.map((v,i)=>gunStats(i).mag),stock:guns.map((v,i)=>reserveCapacity(i)),reload:0,inv:0,flash:0,recoil:0,dash:0,cd:0,cool:0,frag:0,confirm:0,wave:false};
 camera();p.a=aimAngle();foes=[];loot=[];shots=[];sparks=[];hazards=[];pops=[];boss=padZone=shock=grenade=blast=null;
 for(let [x,y] of [[738,342],[562,388],[463,322],[642,456],[541,228],[811,302],[691,190]])enemy(0,{x,y});
 for(let [x,y] of [[399,297],[903,438],[639,179],[642,564],[132,316],[1121,386]])loot.push({x,y,t:0});
@@ -703,41 +963,53 @@ if(!valid(q.x,q.y,r))q=free(q.x,q.y,r+1);
 if(isEndless()){let extra=Math.max(0,waveNumber()-4);hp*=1+Math.min(1.6,extra*.054);speed*=1+Math.min(.53,extra*.023)}hp=Math.round(hp*[.84,1,1.16][difficulty]);speed*=[.85,1,1.2][difficulty];let z={...q,t,hp,max:hp,speed:speed*R(.94,1.07)*(1+level*.065),r,damage,a:ang(q,p),phase:R(0,tau),cool:t===4?.65:R(.35,1.2),flash:0,wind:0,rush:0,stun:0};
 foes.push(z);return z}
 function equip(k){
-if(k===p.gun)return;p.gun=k;p.reload=0;p.cool=Math.min(.13,Math.max(.07,p.cool));fx(1100,310,.13,.25,'noise');
+if(powerupActive('chaingun')||k===p.gun)return;p.gun=k;p.reload=0;p.cool=Math.min(hasPerk(k,'switch') ? .055 : .13,Math.max(.055,p.cool));fx(1100,310,.13,.25,'noise');
 if(!p.ammo[k])reload()}
 function reload(){
-let k=p.gun,gun=guns[k];if(p.reload||p.ammo[k]===gun.mag)return;
+let k=p.gun,gun=gunStats(k);if(powerupActive('infiniteAmmo')||powerupActive('chaingun')){p.reload=0;return}
+if(p.reload||p.ammo[k]>=gun.mag)return;
 if(!p.stock[k]){note('OUT OF AMMO   /   1  PISTOL');return}
 p.reload=p.reloadMax=gun.reload;fx(1900,240,.17,.22,'noise')}
 function kill(z){if(z.role){downHuman(z,true);return}
 kills++;chain=comboClock>0?chain+1:1;streak=Math.max(streak,chain);comboClock=3;
-let bonus=[100,150,200,350,4500][z.t]*Math.min(chain,5);
-points+=bonus;
+let bonus=[100,150,200,350,4500][z.t]*Math.min(chain,5),earned=awardPoints(bonus);
 let loc=shock&&shock.t===0?shock:blast&&blast.t===0?blast:z;
 let near=pops.find(o=>Math.abs(o.x-loc.x)<38&&Math.abs(o.y-loc.y+13)<18);
-if(near){near.n+=bonus;near.life=.57}else pops.push({x:loc.x,y:loc.y-13,n:bonus,life:.57});
+if(near){near.n+=earned;near.life=.57}else pops.push({x:loc.x,y:loc.y-13,n:earned,life:.57});
 if(chain%5===0)p.armor=Math.min(100,p.armor+5);
-if(z.t===4){note(isEndless()||variant===1?'WARDEN DOWN  /  KEEP MOVING':'WARDEN DOWN  /  GET TO THE PAD');shake=3;chime()}
+awardWeaponXp(Number.isInteger(z.lastWeapon)?z.lastWeapon:p.gun,z.t===4?100:20);
+awardPlayerXp(z.t===4?50:8);awardCoins(z.t===4?60:2+z.t);
+if(z.t===4){wardenDeaths++;if(wardenDeaths%3===0)mapWarning=2.5;note(isEndless()||variant===1?'WARDEN DOWN  /  KEEP MOVING':'WARDEN DOWN  /  GET TO THE PAD');shake=3;chime()}
+burst(z.x,z.y,cosmeticColor('Kill Effect',red),12,95);
 g=b;blood(z.x,z.y,z.r*1.15);g=c;
 if(rand()<.055&&loot.length<14)loot.push({x:z.x,y:z.y,t:0});
+powerupDrop(z);updateChallenges();
 fx(330,65,.15,.29,'noise')}
 function fire(){
 if(p.reload||p.cool>0||p.dash>0)return;
-let k=p.gun,gun=guns[k];if(!p.ammo[k]){if(p.stock[k])reload();return}
-shotBuffer=0;p.cool=gun.delay;p.ammo[k]--;p.flash=.057;p.recoil=k===2?4:2;shake=Math.max(shake,[.56,.45,1.55,.83][k]);
+let k=p.gun,base=gunStats(k),chained=powerupActive('chaingun'),infinite=chained||powerupActive('infiniteAmmo');
+let gun=chained?{...base,name:'Chain Gun',delay:.055,dmg:base.dmg*2,spread:Math.max(.035,base.spread),n:1,range:Math.max(330,base.range)}:base;
+if(!infinite&&!p.ammo[k]){if(p.stock[k])reload();return}
+shotBuffer=0;p.cool=gun.delay;if(!infinite)p.ammo[k]--;p.flash=.057;p.recoil=(k===2?4:2)*(hasPerk(k,'recoil') ? .65 : 1);shake=Math.max(shake,[.56,.45,1.55,.83][k]);
 fx([2300,3200,1400,2550][k],140,[.15,.1,.36,.21][k],.64,'noise');fx([180,240,104,148][k],34,k===2?.29:.16,.8,'triangle');
 for(let j=0;j<gun.n;j++){
-let a=p.a+gun.spread*(gun.n===1?R(-1,1):((j+.5)/gun.n*2-1)+R(-.07,.07)),dx=Math.cos(a),dy=Math.sin(a),len=wallDist(p.x,p.y,dx,dy,gun.range),hit=null;
+let a=p.a+gun.spread*(gun.n===1?R(-1,1):((j+.5)/gun.n*2-1)+R(-.07,.07)),dx=Math.cos(a),dy=Math.sin(a),len=wallDist(p.x,p.y,dx,dy,gun.range),hits=[];
 for(let z of hostileTargets()){
 if(z.hp<=0)continue;
 let x=z.x-p.x,y=z.y-p.y,d=x*dx+y*dy,side=x*dy-y*dx,r=z.r+1.8;
-if(d>=0&&Math.abs(side)<r){let dist=Math.max(0,d-Math.sqrt(r*r-side*side));if(dist<len){len=dist;hit=z}}}
-let x=p.x+dx*len,y=p.y+dy*len;
-shots.push({x,y,u:p.x+dx*Math.min(len,15),v:p.y+dy*Math.min(len,15),life:.057});
-if(hit){hit.hp-=gun.dmg;if(hit.role)hit.hurt=.085;hit.flash=.082;burst(x,y,hit.t===2?green:'#dc4034',5);p.confirm=.105;
-if(hit.hp<=0)kill(hit);else if(hit.t<3)move(hit,dx*1.65,dy*1.65)}
-else if(len<gun.range)burst(x,y,gold,3)}
-if(!p.ammo[k])reload()}
+if(d>=0&&Math.abs(side)<r){let dist=Math.max(0,d-Math.sqrt(r*r-side*side));if(dist<len)hits.push({z,dist})}}
+hits.sort((a,b)=>a.dist-b.dist);let selected=hits.slice(0,hasPerk(k,'penetration')?2:1),travel=selected.length?selected[0].dist:len,x=p.x+dx*travel,y=p.y+dy*travel;
+let trail=profile.equipped['Bullet Trail'],trailItem=cosmeticCatalog.find(o=>o.id===trail);
+shots.push({x,y,u:p.x+dx*Math.min(travel,15),v:p.y+dy*Math.min(travel,15),life:.057,color:powerupActive('electric')?'#54d3ff':powerupActive('freezeBullets')?'#a9f5ff':trailItem?.color});
+if(selected.length){for(let {z} of selected){
+let damage=gun.dmg*(gun.n===2 ? .56 : 1)*(powerupActive('electric')?1.35:1)*(powerupActive('doubleDamage')?2:1);
+if(hasPerk(k,'critical')&&rand()<.08)damage*=2;
+damage=Math.max(1,Math.round(damage));z.hp-=damage;z.lastWeapon=k;awardWeaponXp(k,Math.max(1,Math.floor(damage/20)));
+if(!z.role){if(powerupActive('freezeBullets'))z.freezeSlow=Math.max(z.freezeSlow||0,1.25);if(powerupActive('electric'))z.electricSlow=Math.max(z.electricSlow||0,.65)}
+if(z.role)z.hurt=.085;z.flash=.082;burst(z.x,z.y,powerupActive('electric')?blue:powerupActive('freezeBullets')?'#a9f5ff':z.t===2?green:'#dc4034',5);if(powerupActive('electric')&&powerupActive('freezeBullets'))burst(z.x,z.y,'#a9f5ff',3,45);p.confirm=.105;
+if(z.hp<=0)kill(z);else if(z.t<3)move(z,dx*1.65,dy*1.65)}
+}else if(travel<gun.range)burst(x,y,gold,3)}
+if(!infinite&&!p.ammo[k])reload()}
 function pulse(){
 if(!p.wave||mode!=='play')return;
 p.wave=false;shock={x:p.x,y:p.y,t:0};p.inv=Math.max(.52,p.inv);shake=2.5;fx(870,55,.64,.78,'triangle');fx(4300,120,.46,.68,'noise');
@@ -782,33 +1054,42 @@ z.attack=kind;z.wind=z.total=delay;z.a=z.aim=ang(z,p);
 if(kind==='acid')fx(440,1130,.48,.115,'triangle');
 if(kind==='charge'||kind==='slam')fx(75,178,.53,.23,'sawtooth')}
 function enemies(dt){
-if(pathTimer<=0){grids.forEach(route);pathTimer=.24}
+let teamActive=powerupActive('changingTeams'),decoy=decoys[0];
+if(pathTimer<=0){grids.forEach(g=>route(g,p));if(teamActive&&boss&&boss.hp>0)teamGrids.forEach(g=>route(g,boss));pathTimer=.24}
 for(let z of foes){
 if(z.hp<=0)continue;
-z.flash-=dt;z.cool-=dt;
+z.flash-=dt;z.cool-=dt;z.freezeSlow=Math.max(0,(z.freezeSlow||0)-dt);z.electricSlow=Math.max(0,(z.electricSlow||0)-dt);
 if(z.stun>0){z.stun-=dt;continue}
-let d=D(z,p);
+let charmed=teamActive&&z.t!==4,redirected=charmed&&boss&&boss.hp>0,target=redirected?boss:decoy||p,targetGrids=redirected?teamGrids:grids,d=D(z,target);
+if(charmed&&!redirected&&!decoy){z.wind=0;z.rush=0;z.victim=0;continue}
+if(redirected||decoy){
+z.wind=0;z.rush=0;z.victim=0;z.a=ang(z,target);
+if(redirected&&d<z.r+target.r+7){
+if(z.cool<=0){target.hp-=enemyDamage(z);target.flash=.12;z.cool=.82;burst(target.x,target.y,red,4,36);if(target.hp<=0)kill(target)}
+continue}
+let a=steer(z,target,targetGrids),slow=enemySlowFactor(z);
+move(z,Math.cos(a)*z.speed*slow*dt,Math.sin(a)*z.speed*slow*dt);continue}
 if(z.wind>0){
 z.wind=Math.max(0,z.wind-dt);
 if(!z.wind){
 let kind=z.attack;
-if(kind==='acid'){hazards.push({x:z.x,y:z.y,vx:Math.cos(z.aim)*132,vy:Math.sin(z.aim)*132,l:2});z.cool=2.8}
+if(kind==='acid'){hazards.push({x:z.x,y:z.y,vx:Math.cos(z.aim)*132,vy:Math.sin(z.aim)*132,l:2,damage:Math.round(13*1.5**powerBalanceStacks)});z.cool=2.8}
 else if(kind==='charge'){z.rush=.77;z.cool=3.1}
 else{let slam=kind==='slam',reach=slam?(z.t===4?53:39):z.r+13;
-if((slam||!z.victim)&&d<reach&&clearPath(z,p))wound(z.damage);for(let u of humans)if((slam||z.victim===u.id)&&D(z,u)<reach&&clearPath(z,u))crossfire(u,z.damage);z.victim=0;
+if((slam||!z.victim)&&d<reach&&clearPath(z,p))wound(enemyDamage(z));for(let u of humans)if((slam||z.victim===u.id)&&D(z,u)<reach&&clearPath(z,u))crossfire(u,enemyDamage(z));z.victim=0;
 if(slam){burst(z.x,z.y,'#ff8d52',36,145);fx(115,34,.35,.4);z.stun=.52}
 z.cool=slam?1.55:.75}}
 continue}
 if(z.rush>0){
-z.rush-=dt;let x=z.x,y=z.y;move(z,dt*235*Math.cos(z.aim),dt*235*Math.sin(z.aim));
-if(D(z,p)<z.r+8)wound(z.damage);
+z.rush-=dt;let slow=enemySlowFactor(z),x=z.x,y=z.y;move(z,dt*235*slow*Math.cos(z.aim),dt*235*slow*Math.sin(z.aim));
+if(D(z,p)<z.r+8)wound(enemyDamage(z));
 if(z.rush<=0||Math.hypot(z.x-x,z.y-y)<dt*147){z.rush=0;z.stun=.74;burst(z.x,z.y,gold,14)}continue}
 let victim=null,closest=Math.min(d,88);
 if(z.t<2)for(let u of humans){let v=D(u,z);if(v<closest&&u.hp>0&&clearPath(z,u,z.r)){closest=v;victim=u}}
 if(victim){
 z.a=ang(z,victim);if(closest<z.r+10){if(z.cool<=0){windUp(z,'bite',.28);z.a=ang(z,victim);z.victim=victim.id}continue}
 move(z,Math.cos(z.a)*dt*z.speed,Math.sin(z.a)*dt*z.speed);continue}
-let v=z.speed,a=steer(z),sight=d<230&&clearPath(z,p);
+let slow=enemySlowFactor(z),v=z.speed*slow,a=steer(z),sight=d<230&&clearPath(z,p);
 if(z.cool<=0&&sight){
 if(z.t===4&&d<198){if(d<42)windUp(z,'slam',.67);else windUp(z,'charge',.92);continue}
 if(z.t===3&&d<31){windUp(z,'slam',.6);continue}
@@ -819,9 +1100,13 @@ if(d<z.r+6&&v>0)v=0;
 z.a=a;let sx=0,sy=0;
 for(let e of foes){let dx=z.x-e.x,dy=z.y-e.y,gap=e.r+z.r+1;if(Math.abs(dx)>gap||Math.abs(dy)>gap)continue;let dist=Math.hypot(dx,dy);if(dist>0&&dist<gap){sx+=dx*(gap-dist)/dist;sy+=dy*(gap-dist)/dist}}
 move(z,(Math.cos(a)*v+sx*4)*dt,(Math.sin(a)*v+sy*4)*dt)}
-hazards=hazards.filter(o=>{o.l-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.l<=0||!valid(o.x,o.y,2))return false;if(D(o,p)<11){wound(13);burst(o.x,o.y,green,11);return false}return true})}
+hazards=hazards.filter(o=>{o.l-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.l<=0||!valid(o.x,o.y,2))return false;if(D(o,p)<11){wound(o.damage||13);burst(o.x,o.y,green,11);return false}return true})}
 function update(dt){
 if(isEndless()){elapsed+=dt;clock=elapsed}else{elapsed=Math.min(120,elapsed+dt);if(elapsed>119.999999)elapsed=120;clock=120-elapsed}pathTimer-=dt;mt-=dt;shake=Math.max(0,shake-dt*13);hurt-=dt;
+let wave=waveNumber();if(wave>lastWaveReward){if(lastWaveReward>0){awardCoins(20);awardPlayerXp(40);note('WAVE COMPLETE  /  +20 COINS')}lastWaveReward=wave}
+if(isEndless()&&wave>=10&&wave%10===0&&wave!==lastMapThemeWave){lastMapThemeWave=wave;changeMapTheme(Math.floor(wave/10)-1)}
+let milestone=Math.floor(elapsed/60);if(milestone>lastSurvivalReward){lastSurvivalReward=milestone;awardCoins(25);awardPlayerXp(50);note('SURVIVAL MILESTONE  /  +25 COINS')}
+updateChallenges();profileSaveTimer-=dt;if(profileDirty&&profileSaveTimer<=0){saveProfile();profileDirty=false;profileSaveTimer=1.5}
 director(dt);
 p.cool-=dt;p.inv-=dt;p.flash-=dt;p.confirm-=dt;p.cd-=dt;p.dash-=dt;p.recoil=Math.max(0,p.recoil-dt*32);
 let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),dy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0),d=Math.hypot(dx,dy);
@@ -831,16 +1116,18 @@ if(keys.Space&&p.cd<=0){p.dash=.16;p.cd=2.15;p.inv=Math.max(.25,p.inv);p.vx=d?dx
 if(p.dash>0){move(p,p.vx*dt*341,p.vy*dt*341);burst(p.x,p.y,'#a6c4bd',1,22)}
 else if(d){move(p,dx*dt*98,dy*dt*98);p.step+=dt*16}
 camera();p.a=aimAngle();
-if(p.reload>0){p.reload-=dt;if(p.reload<=0){let k=p.gun,take=Math.min(p.stock[k],guns[k].mag-p.ammo[k]);p.stock[k]-=take;p.ammo[k]+=take;p.reload=0;fx(1390,420,.1,.28,'noise')}}
+if(p.reload>0){if(powerupActive('infiniteAmmo')||powerupActive('chaingun'))p.reload=0;else{p.reload-=dt;if(p.reload<=0){let k=p.gun,gun=gunStats(k),take=Math.min(p.stock[k],gun.mag-p.ammo[k]);p.stock[k]-=take;p.ammo[k]+=take;p.reload=0;fx(1390,420,.1,.28,'noise')}}}
 airUpdate(dt);if(p.hp<=0){finish('Overrun');return}
 combatUpdate(dt);if(held||shotBuffer>0)fire();shotBuffer-=dt;
 if(shock&&(shock.t+=dt)>.55)shock=null;
 loot=loot.filter(o=>{
 if(D(p,o)>16)return true;
+if(o.kind==='powerup'){grantPowerup(o.power);return false}
 if(o.t===0){if(p.hp>=100)return true;p.hp=Math.min(100,p.hp+35);note('HEALTH  +35')}
 if(o.t===1){if(p.armor>=100)return true;p.armor=Math.min(100,p.armor+45);note('ARMOR  +45')}
-if(o.t===2){if(p.stock.every((a,i)=>a===guns[i].stock))return true;
-for(let i=1;i<4;i++)p.stock[i]=Math.min(guns[i].stock,p.stock[i]+guns[i].mag*2);
+if(o.t===2){if(p.stock.every((a,i)=>a===reserveCapacity(i))&&throwableTotal()>=4)return true;
+for(let i=1;i<4;i++)p.stock[i]=Math.min(reserveCapacity(i),p.stock[i]+guns[i].mag*2);
+if(throwableTotal()<4)throwableInventory[throwableSelection]=(throwableInventory[throwableSelection]||0)+1;
 if(!p.ammo[p.gun])reload();note('AMMO  /  +2 MAGAZINES PER GUN')}
 fx(760,1320,.19);return false});
 enemies(dt);
@@ -858,6 +1145,56 @@ function dialog(m,label,title,info,go,fn){
 setMode(m);$('label').textContent=label;$('title').textContent=title;$('info').innerHTML=info;$('go').innerHTML=go+'<span>»</span>';$('go').onclick=fn;$('back').hidden=m==='help'}
 function rows(list){return list.map(([x,y])=>'<div class="row"><span>'+x+'</span><b>'+y+'</b></div>').join('')}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
+function armoryTabs(tab){return '<div class="armory-tabs">'+[['loadout','Loadout'],['weapons','Weapons & Perks'],['cosmetics','Cosmetics Shop'],['progress','Progress']].map(([id,label])=>'<button data-armory-tab="'+id+'" aria-current="'+(tab===id)+'">'+label+'</button>').join('')+'</div>'}
+function showArmory(tab=armoryTab){
+armoryTab=tab;
+let level=playerLevel(),content='';
+if(tab==='loadout'){
+let throwableOptions=throwableDefinitions.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('');
+content='<p><b>Starting weapon</b> • select the weapon equipped when the run begins.</p><div class="armory-tabs">'+guns.map((x,i)=>'<button data-start-gun="'+i+'" aria-current="'+(profile.loadout.gun===i)+'">'+weaponEvolutions[i][Math.min(4,Math.floor(weaponLevel(i)/5))]+'</button>').join('')+'</div><p><b>Throwable slots</b> • four carried items maximum.</p>'+[0,1,2,3].map(i=>'<div class="armory-row"><span>Slot '+(i+1)+'</span><select data-throw-slot="'+i+'">'+throwableOptions+'</select></div>').join('')+'<p>Keyboard: <b>G</b> throw, <b>T</b> cycle. Touch players can tap THROW to use the selected item or NEXT to cycle.</p>';
+}else if(tab==='weapons'){
+content='<p>Player level '+level+' • '+profile.xp+' XP • equip up to 3 unlocked perks per weapon.</p>'+guns.map((gun,i)=>{
+let lv=weaponLevel(i),xp=profile.weaponXp[i],next=lv<20?lv*100:'MAX',tier=Math.min(4,Math.floor(lv/5)),evolutionAt=lv<20?(Math.floor(lv/5)+1)*5:0,nextPerk=perkDefinitions.find(perk=>(!perk.families||perk.families.includes(i))&&(perk.weaponLevel>lv||perk.playerLevel>level)),equippedPerks=profile.perks[i]||[];
+return '<section><h2>'+gun.name+' — Lv. '+lv+'</h2><p>'+weaponEvolutions[i][tier]+' • '+xp+' / '+next+' XP</p><p>'+weaponEvolutionNotes[i][tier]+'</p><p>'+(evolutionAt?'Next evolution at weapon Lv. '+evolutionAt:'Evolution complete')+' • '+(nextPerk?'Next perk: '+nextPerk.name:'All perks unlocked')+'</p>'+perkDefinitions.filter(perk=>!perk.families||perk.families.includes(i)).map(perk=>{
+let unlocked=unlockedPerk(i,perk.id),equipped=equippedPerks.includes(perk.id),full=equippedPerks.length>=3&&!equipped,label=equipped?'Equipped':full?'Loadout full':unlocked?'Equip':'Unlocks at weapon Lv.'+perk.weaponLevel+' / player Lv.'+perk.playerLevel;
+return '<div class="armory-row"><span>'+perk.name+'<small>'+perk.description+'</small></span><button class="armory-action" data-perk="'+perk.id+'" data-gun="'+i+'" '+(!unlocked||full?'disabled':'')+'>'+label+'</button></div>'}).join('')+'</section>'}).join('');
+}else if(tab==='cosmetics'){
+content='<p>Coins: <b>'+profile.coins+'</b> • cosmetics are visual only.</p>'+['Skin','Outfit','Hat','Helmet','Weapon Skin','Bullet Trail','Kill Effect','Player Aura'].map(category=>{
+let options=cosmeticCatalog.filter(x=>x.category===category&&profile.ownedCosmetics.includes(x.id));
+return '<div class="armory-row"><span>'+category+'</span><select data-cosmetic-category="'+category+'"><option value="">None / Default</option>'+options.map(x=>'<option value="'+x.id+'" '+(profile.equipped[category]===x.id?'selected':'')+'>'+x.name+'</option>').join('')+'</select></div>'
+}).join('')+'<h2>Shop</h2>'+cosmeticCatalog.filter(x=>x.price>0).map(item=>{
+let owned=profile.ownedCosmetics.includes(item.id),affordable=profile.coins>=item.price;
+return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+' • visual only</small></span><button class="armory-action" data-buy="'+item.id+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Buy • '+item.price+' coins':'Need '+item.price+' coins')+'</button></div>'}).join('');
+}else{
+content='<p>Level <b>'+level+'</b> • '+profile.xp+' player XP • <b>'+profile.coins+'</b> coins</p><p>Coins, player XP, weapon XP and leaderboard scores are separate. Progress is saved in this browser; it is not used to verify leaderboard submissions.</p><h2>Run challenges</h2>'+[['infected25','Kill 25 infected','+100 coins / 80 XP'],['warden','Defeat a Warden','+250 coins / 200 XP'],['survive','Survive 2 minutes','+150 coins / 120 XP']].map(([id,name,reward])=>'<div class="armory-row"><span>'+name+'<small>'+reward+' per run</small></span><b>'+ (profile.claimedChallenges.includes(id)?'Completed':'Available')+'</b></div>').join('')+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser. Check storage permissions.</p>':'');
+}
+dialog('armory','Blackwater / Armory','Progression & customization',armoryTabs(tab)+content,'Back to menu',()=>setMode('menu'));
+if(tab==='loadout')for(let [i,id] of (profile.loadout.throwables||[]).entries()){let select=$('info').querySelector('[data-throw-slot="'+i+'"]');if(select)select.value=id}
+}
+$('info').addEventListener('click',e=>{
+let button=e.target.closest('button');if(!button)return;
+if(button.dataset.armoryTab){showArmory(button.dataset.armoryTab);return}
+if(button.dataset.startGun!==undefined){profile.loadout.gun=Number(button.dataset.startGun);saveProfile();showArmory('loadout');return}
+if(button.dataset.perk){
+let gun=Number(button.dataset.gun),id=button.dataset.perk,list=profile.perks[gun]||[];
+if(!unlockedPerk(gun,id))return;
+profile.perks[gun]=list.includes(id)?list.filter(x=>x!==id):list.length<3?[...list,id]:list;
+saveProfile();showArmory('weapons');return}
+if(button.dataset.buy){
+let item=cosmeticCatalog.find(x=>x.id===button.dataset.buy);
+if(!item||profile.ownedCosmetics.includes(item.id)||profile.coins<item.price)return;
+profile.coins-=item.price;profile.ownedCosmetics.push(item.id);saveProfile();showArmory('cosmetics')}
+});
+$('info').addEventListener('change',e=>{
+if(e.target.matches('[data-throw-slot]')){
+let index=Number(e.target.dataset.throwSlot),selected=[...$('info').querySelectorAll('[data-throw-slot]')].map(x=>x.value);
+if(new Set(selected).size!==selected.length){e.target.value=profile.loadout.throwables[index];return}
+profile.loadout.throwables=selected;saveProfile();return}
+if(e.target.matches('[data-cosmetic-category]')){
+let category=e.target.dataset.cosmeticCategory,id=e.target.value,item=cosmeticCatalog.find(x=>x.id===id);
+if(id&&(!item||item.category!==category||!profile.ownedCosmetics.includes(id)))return;
+profile.equipped[category]=id;saveProfile()}
+});
 async function showLeaderboard(){
 dialog('leaderboard','Global / Top 10','Leaderboard','Loading scores…','Refresh',showLeaderboard);
 try{
@@ -906,15 +1243,18 @@ ring(x,y,58+Math.sin(tick*3)*3,'#79ffc684');
 for(let j=0;j<8;j++){let a=j*tau/8;disk(x+56*Math.cos(a),y+56*Math.sin(a),2.6,mint)}
 ring(x,y,44,ivory,4,Math.min(1,extracted/3))}
 for(let o of loot){
-if(o.born&&elapsed-o.born<4){let f=(elapsed-o.born)%1;ring(o.x,o.y,12+8*f,lootColor[o.t]+'7e',1.2)}
+if(o.born&&elapsed-o.born<4){let f=(elapsed-o.born)%1;ring(o.x,o.y,12+8*f,lootColorFor(o)+'7e',1.2)}
 drop(o)}
 for(let z of foes)if(z.wind>0)warn(z);
 for(let z of foes){
 if(z.hp<=0||Math.abs(z.x-cam.x-320)>356||Math.abs(z.y-cam.y-180)>209)continue;
 if(z.t===4){glow(z.x,z.y,39,'#ff482c53');ring(z.x,z.y,25,'#ff513d88')}
+else if(powerupActive('changingTeams'))ring(z.x,z.y,z.r+4,mint,1.5);
 zombie(z);if(z.stun>0){for(let j=0;j<3;j++){let a=tick*6+j*tau/3;box(z.x+Math.cos(a)*9,z.y-z.r+Math.sin(a)*3-6,3,2,blue)}}}
 for(let o of hazards){line(o.x,o.y,o.x-o.vx*.085,o.y-o.vy*.085,'#adfa507d',4);glow(o.x,o.y,14,'#afff45bb');disk(o.x,o.y,4,green);disk(o.x,o.y,2,ivory)}
 fieldFX();if(p.inv>0)ring(p.x,p.y,13,p.dash>0?gold:'#bcf9ff9a');
+if(powerupActive('shield')){ring(p.x,p.y,17,'#61c9ffcc',2.2);glow(p.x,p.y,24,'#61c9ff26')}
+let aura=profile.equipped['Player Aura'];if(aura){glow(p.x,p.y,25,cosmeticColor('Player Aura','#52e9e0')+'66');ring(p.x,p.y,18,cosmeticColor('Player Aura','#52e9e0')+'aa',1.4)}
 hero(p);for(let s of shots)line(s.u,s.v,s.x,s.y,s.color||'#ffe996bf',s.color?1.4:.9);
 for(let s of sparks)box(s.x,s.y,2,1,s.k);
 drawCombat();
@@ -927,7 +1267,7 @@ function tag(s,x,y,k=ivory,size=8){
 let w=size*.62*s.length+10;x=clamp(x,w*.5+2,638-w*.5);
 panel(x-w*.5,y-size*.82,w,size*1.65);text(s,x,y,k,size,'center')}
 function worldTags(){
-for(let o of loot){let x=o.x-cam.x,y=o.y-cam.y;if(y>59&&y<316&&x>15&&x<625&&(D(p,o)<70||(o.born&&elapsed-o.born<4)))tag(['MED KIT','ARMOR','AMMO'][o.t],x,y-17,lootColor[o.t],7)}
+for(let o of loot){let x=o.x-cam.x,y=o.y-cam.y;if(y>59&&y<316&&x>15&&x<625&&(D(p,o)<70||(o.born&&elapsed-o.born<4))){let label=o.kind==='powerup'?(powerupDefinitions.find(v=>v.id===o.power)?.short||'POWER') : ['MED KIT','ARMOR','AMMO'][o.t];tag(label,x,y-17,lootColorFor(o),7)}}
 for(let z of foes)if(z.wind>0&&z.attack!=='bite'){
 let x=z.x-cam.x,y=z.y-cam.y;
 if(y>56&&y<318&&x>0&&x<640)tag(z.attack.toUpperCase(),x,y-z.r-12,z.attack==='acid'?green:gold,7.3)}
@@ -942,11 +1282,26 @@ else tag('EVAC',x,y-35,mint,9)}
 if(p.reload){let x=p.x-cam.x,y=p.y-cam.y+15;panel(x-15,y-1,30,5);bar(x-14,y,28,1-p.reload/p.reloadMax,gold)}
 if(mt>0&&!extracted)tag(msg,320,299,gold,8.3);
 if(extracted>0){tag('EXTRACTING   '+Math.max(0,3-extracted).toFixed(1)+' s',320,290,mint,10);bar(256,302,128,extracted/3,mint)}
+if(mapWarning>0)tag('OBSTACLES SHIFTING  /  '+Math.ceil(mapWarning)+'s',320,47,red,8.5);
+}
+function powerupHud(){
+let active=powerupDefinitions.filter(def=>powerupActive(def.id)),rows=active.length+(powerBalanceStacks?2:0);
+if(!rows)return;
+let x=402,y=111,w=128,row=11;panel(x,y,w,rows*row+5,'#071116dc');
+let i=0;
+for(let def of active){
+let top=y+4+i++*row,state=powerups[def.id],label=def.short+' '+Math.ceil(state.remaining)+'s ×'+state.stacks;
+if(def.id==='shield')label+=' '+Math.ceil(shieldDurability);
+h.fillStyle=def.color;h.beginPath();h.arc(x+8,top,3.2,0,tau);h.fill();text(def.icon,x+8,top,ink,5.5,'center');text(label,x+15,top,def.color,6.6)}
+if(powerBalanceStacks){
+let mag=powerupMultiplier('magazine'),damage=powerupMultiplier('damage');
+text('BALANCE ×'+powerBalanceStacks+'  MAG ×'+mag,x+4,y+4+i++*row,gold,6.5);
+text('ZOMBIE DAMAGE ×'+damage.toFixed(2),x+4,y+4+i*row,red,6.5)}
 }
 function mapView(big=false){
 let x=big?96:536,y=big?53:40,w=big?448:96,d=w*H/W,s=w/W;
 if(big){
-panel(0,0,640,360,'#030a10ee');text('BLACKWATER',96,24,ivory,17);text('TACTICAL MAP    /    PAUSED',96,41,gold,8);
+panel(0,0,640,360,'#030a10ee');text('BLACKWATER',96,24,ivory,17);text('THEME / '+mapThemes[mapThemeIndex].name.toUpperCase(),544,24,gold,8,'right');text('TACTICAL MAP    /    PAUSED',96,41,gold,8);
 text('TAB OR TAP TO CLOSE',544,33,ivory,9,'right')}
 panel(x-2,y-2,w+4,d+4,'#060d11f7');panel(x,y,w,d,'#1d323a');
 h.save();h.beginPath();h.rect(x,y,w,d);h.clip();
@@ -961,15 +1316,15 @@ for(let pad of pads){
 let open=pad===padZone,k=open?mint:'#819098';
 h.strokeStyle=k;h.lineWidth=open?2:1;h.beginPath();h.arc(X(pad.x),Y(pad.y),51*s,0,tau);h.stroke();
 if(big)text(open?'EVAC':'H',X(pad.x),Y(pad.y),k,8,'center')}
-for(let o of loot){let r=big?2.25:1.1;panel(X(o.x)-r,Y(o.y)-r,r*2,r*2,lootColor[o.t])}
-for(let z of foes)if(z.hp>0)mark(z,z.t===4?(big?5:2.5):big?2:1,z.t===4?'#ff41a1':red);
+for(let o of loot){let r=big?2.25:1.1;panel(X(o.x)-r,Y(o.y)-r,r*2,r*2,lootColorFor(o))}
+for(let z of foes)if(z.hp>0)mark(z,z.t===4?(big?5:2.5):big?2:1,z.t===4?'#ff41a1':powerupActive('changingTeams')?mint:red);
 for(let u of humans){mark(u,big?5:2.5,ink);mark(u,big?3.6:1.8,u.ally?aqua:pink)}
 if(cache)mark(cache,big?4:2,gold);
 mark(p,big?6:3,ink);mark(p,big?4:2,ivory);
 if(big){h.beginPath();h.moveTo(X(p.x),Y(p.y));h.lineTo(X(p.x)+Math.cos(p.a)*11,Y(p.y)+Math.sin(p.a)*11);h.strokeStyle=ivory;h.lineWidth=2;h.stroke()}
 h.restore();
 if(big){
-let items=[['YOU',ivory],['INFECTED',red],['WARDEN','#ff41a1'],['RAIDER',pink],['ALLY',aqua],['MED KIT',mint],['ARMOR',blue],['AMMO',gold]];
+let items=[['YOU',ivory],['INFECTED',red],['WARDEN','#ff41a1'],['RAIDER',pink],['ALLY',aqua],['MED KIT',mint],['ARMOR',blue],['AMMO',gold],['POWER-UP','#cda7ff']];
 items.forEach(([n,k],i)=>{let a=96+i*57;panel(a,317,6,6,k);text(n,a+8,320,ivory,7)});
 text(isEndless()?'Endless • a new wave every 30s. Shockwave recharges each minute.':variant===1?'Holdout • stay alive for two minutes.':padZone?'Hold the green EVAC circle for three uninterrupted seconds.':'One helipad opens with 30 seconds left.',320,341,mint,9,'center')}
 else{panel(x-2,y+d+1,w+4,12);text(mobile?'TAP FOR MAP':'TAB / TAP   MAP',x+w/2,y+d+7,ivory,7,'center')}}
@@ -989,13 +1344,13 @@ if(boss&&boss.hp>0){panel(237,33,166,15);text('WARDEN',243,40.5,red,7);bar(276,3
 text('HP '+Math.max(0,p.hp),9,336,p.hp<=30?red:ivory,11);bar(9,346,69,p.hp/100,red);
 text('ARMOR '+p.armor,89,336,blue,9);bar(89,346,64,p.armor/100,blue);
 text('SPACE  DASH',166,334,ivory,7);bar(166,340,55,1-p.cd/2.15,ivory);
-text(p.frag>0?'G  '+p.frag.toFixed(1)+'s':'G  FRAG',166,351,p.frag>0?'#adc3c8':gold,8);
+let throwable=throwableDefinitions.find(v=>v.id===throwableSelection);text(p.frag>0?'G  '+p.frag.toFixed(1)+'s':'G  '+(throwable?.name.toUpperCase()||'FRAG')+' ×'+(throwableInventory[throwableSelection]||0),166,351,p.frag>0?'#adc3c8':gold,7.2);
 text('Q  SHOCKWAVE',235,335,p.wave?blue:ivory,8);text(p.wave?'READY • 1':isEndless()?'IN '+Math.ceil(60-elapsed%60)+'s':level<2?'AT 01:00':'USED',235,348,p.wave?blue:'#adc3c8',8.6);
-guns.forEach((v,i)=>{let x=314+i*46,k=i===p.gun?gold:p.ammo[i]+p.stock[i]?'#b2c4c7':red;text(i+1,x,334,k,8);text(v.name.toUpperCase(),x,346,k,8.3);if(i===p.gun)bar(x,354,38,1,k)});
-let n=p.gun; text(p.reload?'RELOAD':!p.ammo[n]?'EMPTY':'AMMO',508,341,p.reload?gold:ivory,8);
-text(p.ammo[n],581,341,p.ammo[n]<=3?red:gold,17,'right');text('/ '+(n?p.stock[n]:'∞'),586,342,ivory,11);
-bar(554,352,76,p.reload?1-p.reload/p.reloadMax:p.ammo[n]/guns[n].mag,gold);
-radioHUD();mapView();if(mobile)phoneHUD();
+guns.forEach((v,i)=>{let x=314+i*46,k=i===p.gun?gold:p.ammo[i]+p.stock[i]?'#b2c4c7':red;text(i+1,x,334,k,8);text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase(),x,346,k,7.6);text('LV'+weaponLevel(i),x+38,327,k,5.8,'right');if(i===p.gun)bar(x,354,38,1,k)});
+let n=p.gun,noCost=powerupActive('chaingun')||powerupActive('infiniteAmmo'),stats=gunStats(n);text(powerupActive('chaingun')?'CHAIN GUN':p.reload?'RELOAD':!p.ammo[n]?'EMPTY':noCost?'INFINITE':'AMMO',508,341,p.reload?gold:ivory,7.2);
+text(noCost?'∞':p.ammo[n],581,341,!noCost&&p.ammo[n]<=3?red:gold,17,'right');text('/ '+(noCost?'∞':n?p.stock[n]:'∞'),586,342,ivory,11);
+bar(554,352,76,p.reload?1-p.reload/p.reloadMax:noCost?1:p.ammo[n]/stats.mag,gold);
+radioHUD();mapView();if(mobile)phoneHUD();powerupHud();
 let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';h.shadowBlur=4;h.strokeStyle=p.confirm>0?red:ivory;h.lineWidth=1.15;h.beginPath();for(let i of [-1,1]){h.moveTo(x+i*gap,y);h.lineTo(x+i*(gap+4),y);h.moveTo(x,y+i*gap);h.lineTo(x,y+i*(gap+4))}h.stroke();panel(x-.7,y-.7,1.4,1.4,gold);h.restore()}
 
 
@@ -1007,26 +1362,29 @@ $('save').hidden=m!=='pause';$('submitScore').hidden=m!=='end';if(m==='menu'){re
 if(m==='play'){last=performance.now();p.a=aimAngle();draw()}
 if(m==='map')mapView(true)}
 function help(){
-if(mobile){dialog('help','Touch controls','How to play',rows([['Move','LEFT STICK'],['Aim and fire','RIGHT STICK'],['Switch guns','TAP WEAPON'],['Reload','LOAD'],['Dodge / Grenade','DASH / FRAG'],['Shockwave after 1 minute','PULSE'],['Aim assist','TAP AIM ON / OFF']])+'<p>Drag the right stick toward enemies to shoot. Grenades follow your aim. Tap the minimap for the full map or pause to save.</p>Turn your phone sideways for landscape play.','Got it',()=>setMode('menu'));return}
-dialog('help','Blackwater / Field manual','How to play',rows([['Move / Dash','WASD or arrows / SPACE'],['Aim / Fire','MOUSE / LEFT CLICK'],['Weapons / Reload','1 – 4 or wheel / R'],['Grenade','G or RIGHT CLICK'],['Shockwave • ready at 01:00','Q'],['Tactical map','TAB or tap minimap'],['Pause / Sound / Fullscreen','ESC / M / F']])+'<p>Pink raiders shoot at you. Reach teal survivors for backup. Grab gold caches before looters do. Dodge red circles.</p>Regular and Mayhem require a 3s extraction. Holdout lasts 2 minutes. Endless has no timer limit and refreshes Q every minute.','Got it',()=>setMode('menu'))}
+if(mobile){dialog('help','Touch controls','How to play',rows([['Move','LEFT STICK'],['Aim and fire','RIGHT STICK'],['Switch guns','TAP WEAPON'],['Reload','LOAD'],['Dodge / Throwable','DASH / THROW'],['Cycle throwable','NEXT'],['Shockwave after 1 minute','PULSE'],['Aim assist','TAP AIM ON / OFF']])+'<p>Drag the right stick toward enemies to shoot. The throwable follows your aim. Tap the minimap for the full map or pause to save.</p>Turn your phone sideways for landscape play.','Got it',()=>setMode('menu'));return}
+dialog('help','Blackwater / Field manual','How to play',rows([['Move / Dash','WASD or arrows / SPACE'],['Aim / Fire','MOUSE / LEFT CLICK'],['Weapons / Reload','1 – 4 or wheel / R'],['Throwable / Cycle','G or RIGHT CLICK / T'],['Shockwave • ready at 01:00','Q'],['Tactical map','TAB or tap minimap'],['Pause / Sound / Fullscreen','ESC / M / F']])+'<p>Pink raiders shoot at you. Reach teal survivors for backup. Grab gold caches before looters do. Dodge red circles.</p>Regular and Mayhem require a 3s extraction. Holdout lasts 2 minutes. Endless has no timer limit and refreshes Q every minute.','Got it',()=>setMode('menu'))}
 function pause(){
-if(mode==='play')dialog('pause',variants[variant]+' • '+difficulties[difficulty]+' / '+(isEndless()?'WAVE '+waveNumber()+' • '+time(elapsed):time(Math.ceil(clock))+' LEFT'),'Run paused',objective()+'. '+(isEndless()?'No extraction. A Warden arrives every fourth wave. Shockwave recharges every minute.':variant===1?'Survive to the end of the timer.':level===3?'Leaving the pad resets the hold.':'A landing pad opens with 30 seconds left.')+'<p>Save &amp; quit keeps one run in this browser, replacing your previous save. Main menu leaves the current run without saving.</p>'+rows([['Infected killed',kills],['Time survived',time(elapsed)],mobile?['Map / Reload / Weapons','TAP MAP / LOAD / GUN']:['Map / Reload / Weapons','TAB / R / 1–4']]),'Resume',()=>setMode('play'));
+if(mode==='play'){if(profileDirty){saveProfile();profileDirty=false}dialog('pause',variants[variant]+' • '+difficulties[difficulty]+' / '+(isEndless()?'WAVE '+waveNumber()+' • '+time(elapsed):time(Math.ceil(clock))+' LEFT'),'Run paused',objective()+'. '+(isEndless()?'No extraction. A Warden arrives every fourth wave. Shockwave recharges every minute.':variant===1?'Survive to the end of the timer.':level===3?'Leaving the pad resets the hold.':'A landing pad opens with 30 seconds left.')+'<p>Save &amp; quit keeps one run in this browser, replacing your previous save. Main menu leaves the current run without saving.</p>'+rows([['Infected killed',kills],['Time survived',time(elapsed)],mobile?['Map / Reload / Weapons','TAP MAP / LOAD / GUN']:['Map / Reload / Weapons','TAB / R / 1–4']]),'Resume',()=>setMode('play'))}
 else if(mode==='pause')setMode('play')}
 function finish(title){
 let win=title==='Extracted'||title==='Survived';fx(win?550:210,win?1120:30,.68,.44,'triangle');
-if(win)points+=2500;
+try{localStorage.removeItem(slot)}catch{}
+if(win)awardPoints(2500);
+let endCoins=50+kills*2+Math.floor(elapsed/10);awardCoins(endCoins);awardPlayerXp(25+kills*5+Math.floor(elapsed/2));
+updateChallenges();saveProfile();profileDirty=false;clearPowerups();
 if(isEndless()){try{localStorage.setItem(scoreKey()+'-time',String(Math.max(elapsed,readLongest())))}catch{}}
 record=Math.max(points,record);try{localStorage.setItem(scoreKey(),String(record))}catch{}
 let line=title==='Survived'?'You held out for the full two minutes.':win?(boss.hp<=0?'You took down the Warden and made the last flight.':'You slipped past the Warden and made the last flight.'):title==='Flight missed'?'The last flight left. Stay on the green pad for 3 seconds before the clock expires.':'Dash through danger with Space. The pistol has unlimited spare magazines.';
-dialog('end',variants[variant]+' / '+difficulties[difficulty]+' / '+(isEndless()?'Wave '+waveNumber():phaseName()),title,rows([...(isEndless()?[['Best survival time',time(readLongest())]]:[]),['Kills',kills],['Survival time',time(elapsed)],['Raiders down / Rescues',raiderKills+' / '+saves],['Best kill chain',streak],['Score / Best',points+' / '+record]])+'<p>'+line+'</p>'+(mobile?'Tap Restart for a new run.':'Press Enter for an instant restart.')+'<div class="score-submit"><label for="scoreName">Leaderboard name (1–16 characters)</label><input id="scoreName" maxlength="16" autocomplete="nickname" placeholder="Choose a name"><p id="scoreStatus">Optional: submit this run to the global leaderboard.</p></div>','Restart',begin);
+dialog('end',variants[variant]+' / '+difficulties[difficulty]+' / '+(isEndless()?'Wave '+waveNumber():phaseName()),title,rows([...(isEndless()?[['Best survival time',time(readLongest())]]:[]),['Kills',kills],['Survival time',time(elapsed)],['Raiders down / Rescues',raiderKills+' / '+saves],['Best kill chain',streak],['Run reward',endCoins+' coins'],['Progression',playerLevel()+' • '+profile.xp+' XP'],['Score / Best',points+' / '+record]])+'<p>'+line+'</p>'+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser.</p>':'')+(mobile?'Tap Restart for a new run.':'Press Enter for an instant restart.')+'<div class="score-submit"><label for="scoreName">Leaderboard name (1–16 characters)</label><input id="scoreName" maxlength="16" autocomplete="nickname" placeholder="Choose a name"><p id="scoreStatus">Optional: submit this run to the global leaderboard.</p></div>','Restart',begin);
 $('submitScore').disabled=false;$('submitScore').textContent='Submit score';$('submitScore').onclick=submitScore}
-$('start').onclick=()=>{unlock();begin()};$('back').onclick=()=>setMode('menu');$('help').onclick=help;$('leaderboard').onclick=showLeaderboard;$('sound').onclick=toggleSound;$('full').onclick=fullscreen;
+$('start').onclick=()=>{unlock();begin()};$('armory').onclick=()=>showArmory();$('back').onclick=()=>setMode('menu');$('help').onclick=help;$('leaderboard').onclick=showLeaderboard;$('sound').onclick=toggleSound;$('full').onclick=fullscreen;
 function aim(e){Object.assign(mouse,phonePoint(e));if(mode==='play')p.a=aimAngle()}
 function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=true,facing=0;
 try{assist=localStorage.getItem('deadshift-aim')!=='off'}catch{}
 const sticks=[{x:76,y:245,id:null,dx:0,dy:0},{x:564,y:245,id:null,dx:0,dy:0}];
-const actions=[[471,265,'DASH'],[488,204,'FRAG'],[550,157,'PULSE'],[606,157,'LOAD']];
+const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT']];
 function phonePoint(e){
 let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
 return r.height>r.width?{x:y*640,y:(1-x)*360}:{x:x*640,y:y*360}}
@@ -1054,7 +1412,7 @@ if(y<36&&x>465){assist=!assist;try{localStorage.setItem('deadshift-aim',assist?'
 if(x>=530&&y<111){setMode('map');return}
 if(y>=320){if(x>=171&&x<482)equip(Math.floor((x-171)/78));else if(x>=482)reload();return}
 let j=actions.findIndex(([a,b])=>Math.hypot(x-a,y-b)<24);
-if(j>=0){if(j===0){keys.Space=p.cd<=0}else if(j===1){touchAim();toss()}else if(j===2)pulse();else reload();return}
+if(j>=0){if(j===0){keys.Space=p.cd<=0}else if(j===1){touchAim();toss()}else if(j===2)pulse();else if(j===3)reload();else cycleThrowable();return}
 let s=sticks[x<320?0:1];if(s.id!==null)return;
 s.id=e.pointerId;try{canvas.setPointerCapture(e.pointerId)}catch{}
 dragStick(s,q)}
@@ -1068,13 +1426,13 @@ h.beginPath();h.arc(s.x,s.y,43,0,tau);h.fillStyle='#07131b66';h.fill();h.strokeS
 h.beginPath();h.arc(s.x+28*s.dx,s.y+28*s.dy,17,0,tau);h.fillStyle=k+(active?'aa':'38');h.fill();h.stroke();
 if(!active)text(i?'FIRE':'MOVE',s.x,s.y,k,9,'center')}
 actions.forEach(([x,y,name],i)=>{
-let cd=[p.cd,p.frag,0,p.reload][i],k=i===2?(p.wave?blue:'#9ba6b1'):cd?'#bac8cd':gold;
+let cd=[p.cd,p.frag,0,p.reload,0][i],item=throwableDefinitions.find(v=>v.id===throwableSelection),label=i===1?(item?.name.toUpperCase()||'THROW')+' '+(throwableInventory[throwableSelection]||0):name,k=i===2?(p.wave?blue:'#9ba6b1'):cd?'#bac8cd':gold;
 h.beginPath();h.arc(x,y,20,0,tau);h.fillStyle='#061017bc';h.fill();h.strokeStyle=k+'c0';h.stroke();
-text(cd>0?cd.toFixed(1):name,x,y,k,9,'center')});
+text(cd>0?cd.toFixed(1):label,x,y,k,i===1?6.6:9,'center')});
 panel(423,0,217,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
 panel(158,323,482,37,'#081318');
-guns.forEach((v,i)=>{let x=171+78*i,k=i===p.gun?gold:ivory;panel(x+1,325,76,34,i===p.gun?'#433a23':'#13222a');text(v.name.toUpperCase(),x+39,338,k,10,'center');text(p.ammo[i]+' / '+(i?p.stock[i]:'∞'),x+39,350,k,8,'center')});
-text(p.reload?'RELOADING':'RELOAD',561,333,ivory,8,'center');text(p.ammo[p.gun]+' / '+(p.gun?p.stock[p.gun]:'∞'),561,348,gold,14,'center');
+guns.forEach((v,i)=>{let x=171+78*i,k=i===p.gun?gold:ivory;panel(x+1,325,76,34,i===p.gun?'#433a23':'#13222a');text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase()+' LV'+weaponLevel(i),x+39,338,k,8,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[i])+' / '+(i?p.stock[i]:'∞'),x+39,350,k,8,'center')});
+text(p.reload?'RELOADING':powerupActive('chaingun')?'CHAIN GUN':'RELOAD',561,333,ivory,7.2,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[p.gun])+' / '+(powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.gun?p.stock[p.gun]:'∞'),561,348,gold,12,'center');
 h.restore()}
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')mobile=true},true);
 addEventListener('pointermove',e=>{
@@ -1107,7 +1465,7 @@ if(k==='Escape'||k==='KeyP'){if(mode==='help')setMode('menu');else if(mode==='ma
 if(mode!=='play'){
 if(k==='Enter'&&(mode==='end'||document.activeElement.tagName!=='BUTTON')){e.preventDefault();if(mode==='menu')$('start').click();else if(mode==='map')setMode('play');else $('go').click()}return}
 if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();keys[k]=true;
-if(k==='KeyR')reload();if(k==='KeyG')toss();if(k==='KeyQ')pulse();if(/^Digit[1-4]$/.test(k))equip(+k[5]-1)});
+if(k==='KeyR')reload();if(k==='KeyG')toss();if(k==='KeyT')cycleThrowable();if(k==='KeyQ')pulse();if(/^Digit[1-4]$/.test(k))equip(+k[5]-1)});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{if(mode==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
