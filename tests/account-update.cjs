@@ -1,0 +1,193 @@
+const {PGlite}=require('@electric-sql/pglite');
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const cwd=path.resolve(__dirname,'..');
+const sql=name=>fs.readFileSync(cwd+'/'+name,'utf8');
+const db=new PGlite();
+const u='10000000-0000-4000-8000-000000000001',v='10000000-0000-4000-8000-000000000002';
+const guest='20000000-0000-4000-8000-000000000001',event='30000000-0000-4000-8000-000000000001';
+const base={coins:0,xp:0,weaponXp:[0,0,0,0],perks:[[],[],[],[]],loadout:{gun:0,throwables:['frag','freeze','blackhole','sticky']},ownedCosmetics:['survivor'],equipped:{Skin:'survivor'},claimedChallenges:[],achievements:[],stats:{kills:0,wardenKills:0,waves:0,runs:0,survivalSeconds:0,raiderKills:0,rescues:0},bestScores:{},settings:{sound:true,aimAssist:true}};
+async function as(id,query,params=[]){
+ return db.transaction(async tx=>{
+  await tx.exec('set local role '+(id?'authenticated':'anon'));
+  await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[id||'']);
+  return (await tx.query(query,params)).rows;
+ });
+}
+async function rpc(id,name,params=[]){
+ return (await as(id,'select public.'+name+'('+params.map((_,i)=>'$'+(i+1)).join(',')+') value',params))[0].value;
+}
+(async()=>{
+ await db.exec(`create role anon; create role authenticated; create schema auth;
+ create table auth.users(id uuid primary key);
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ grant usage on schema auth to anon,authenticated;
+ insert into auth.users values ('${u}');`);
+ await db.exec(sql('supabase-setup.sql'));
+ await as(null,"insert into leaderboard_scores(player_name,score,mode,difficulty,kills) values ('Runner',11,'Regular','Normal',2),(' a@b.org ',10,'Regular','Normal',1)");
+ await db.exec(sql('supabase-account-setup.sql'));
+ await db.exec(sql('supabase-account-setup.sql'));
+ await db.query('insert into auth.users values ($1)',[v]);
+ const legacy=await as(null,'select player_name,score,mode,difficulty,kills from leaderboard_scores order by score desc,created_at asc limit 10');
+ assert.deepEqual(legacy.map(x=>x.player_name),['Runner','Guest']);
+ await as(null,"insert into leaderboard_scores(player_name,score,mode,difficulty,kills) values ('Legacy',20,'Regular','Normal',2)");
+ await assert.rejects(as(null,'select user_id from leaderboard_scores'),/permission denied/);
+ await assert.rejects(rpc(null,'initialize_my_progress'),/permission denied/);
+ assert.equal(await rpc(u,'set_my_username',['Runner']),'Runner');
+ await assert.rejects(rpc(v,'set_my_username',['rUnNeR']),/duplicate key/);
+ assert.equal(await rpc(v,'set_my_username',['RunnerTwo']),'RunnerTwo');
+ assert.equal((await as(null,"select player_name from leaderboard_scores where score=11"))[0].player_name,'Guest');
+ await assert.rejects(as(null,"insert into leaderboard_scores(player_name,score,mode,difficulty,kills) values ('runner',21,'Regular','Normal',2)"),/username_reserved/);
+ assert.equal((await rpc(u,'migrate_guest_progress',[guest,{...base,coins:800,stats:{...base.stats,runs:1}}])).progress.coins,800);
+ assert.deepEqual(await rpc(v,'migrate_guest_progress',[guest,base]),{error:'guest_progress_already_transferred'});
+ assert.equal((await rpc(v,'initialize_my_progress')).progress.coins,0);
+ assert.equal((await as(v,'select count(*) n from player_progress'))[0].n,1);
+ const loaded=await rpc(u,'get_my_progress');
+ const award=[1,event,loaded.revision,100,400,[300,0,0,0],loaded.progress];
+ const earned=await rpc(u,'award_game_progress',award);
+ assert.equal(earned.progress.coins,900);
+ assert.equal((await rpc(u,'award_game_progress',award)).duplicate,true);
+ assert.deepEqual(await rpc(u,'award_game_progress',[3,event,earned.revision,100,0,[0,0,0,0],earned.progress]),{error:'progress_sequence_invalid'});
+ assert.deepEqual(await rpc(u,'award_game_progress',[2,event,earned.revision,20001,0,[0,0,0,0],earned.progress]),{error:'progress_reward_invalid'});
+ const badPerk={...earned.progress,perks:[['automatic'],[],[],[]]};
+ assert.deepEqual(await rpc(u,'save_my_progress',[badPerk,earned.revision]),{error:'progress_invalid'});
+ const saved=await rpc(u,'save_my_progress',[{...earned.progress,coins:9999,perks:[['magazine'],[],[],[]]},earned.revision]);
+ assert.equal(saved.progress.coins,900); assert.equal(saved.progress.perks[0][0],'magazine');
+ assert.deepEqual(await rpc(u,'save_my_progress',[saved.progress,earned.revision]),{error:'40001'});
+ assert.deepEqual(await rpc(v,'purchase_cosmetic',['arctic']),{error:'insufficient_coins'});
+ const purchase=await rpc(u,'purchase_cosmetic',['arctic']);
+ assert.equal(purchase.progress.coins,660);
+ assert.equal((await rpc(u,'purchase_cosmetic',['arctic'])).already_owned,true);
+ assert.deepEqual(await rpc(u,'submit_my_score',[150,'Regular','Normal',10]),{submitted:true});
+ let leaderboard=await as(null,'select * from get_public_leaderboard()');
+ assert.equal(leaderboard[0].player_name,'Runner');
+ assert.deepEqual(Object.keys(leaderboard[0]),['player_name','score','mode','difficulty','kills','created_at','equipped_cosmetic']);
+ assert.equal(await rpc(u,'delete_my_account'),true);
+ assert.equal((await as(null,'select * from get_public_leaderboard()'))[0].player_name,'Deleted Player');
+ assert.equal((await db.query('select user_id from guest_progress_migrations where guest_id=$1',[guest])).rows[0].user_id,null);
+ for(const table of ['player_profiles','player_progress','player_rpc_limits']) assert.equal((await db.query('select 1 from '+table+' where user_id=$1',[u])).rows.length,0);
+ console.log('PostgreSQL', (await db.query('show server_version')).rows[0].server_version, 'migrations, rerun, auth trigger, RLS, migration, revisioning, rewards, cosmetics, leaderboard and deletion passed');
+ const browser=await chromium.launch({executablePath:process.env.DEAD_SHIFT_CHROMIUM||'/usr/bin/chromium',headless:true});
+ const url='http://127.0.0.1:3888/Dead_Shift/';
+ const backend='https://**.supabase.co/**';
+ const testId='10000000-0000-4000-8000-000000000003';
+ let identity=null,signedOut=false,issued=0,loseRewardResponse=false,updatedPassword=false;
+ const errors=[];
+ async function context(options={}){
+  const c=await browser.newContext(options);
+  await c.route('**/*',r=>r.abort());
+  await c.route(url+'*',r=>r.fulfill({contentType:'text/html',body:sql('index.html')}));
+  await c.route(backend,async r=>{
+   const req=r.request(), target=new URL(req.url()), path=target.pathname, data=req.postDataJSON()||{};
+   const ok=value=>r.fulfill({json:value});
+   try{
+   if(path==='/auth/v1/signup'){
+    identity={id:testId,email:data.email,user_metadata:data.data};
+    await db.query('insert into auth.users values ($1)',[testId]);
+    return ok(identity);
+   }
+   if(path==='/auth/v1/token'){
+    if(target.searchParams.get('grant_type')==='pkce'){
+     assert.equal(data.auth_code,'fixture-code');
+     assert.match(data.code_verifier,/^[A-Za-z0-9_-]{43,128}$/);
+    }
+    issued++;return ok({access_token:'test-access',refresh_token:'test-refresh',expires_in:3600,user:identity});}
+   if(path==='/auth/v1/user'){
+    if(req.method()==='PUT'){assert.equal(data.password,'updated-fixture-password');updatedPassword=true;}
+    return ok(identity);
+   }
+   if(path==='/auth/v1/authorize'){
+    assert.equal(target.searchParams.get('provider'),'google');
+    assert.equal(target.searchParams.get('scopes'),'openid email profile');
+    assert.equal(target.searchParams.get('code_challenge_method'),'s256');
+    return r.fulfill({contentType:'text/html',body:'<script>location.replace('+JSON.stringify(url+'?code=fixture-code')+')</script>'});
+   }
+   if(path==='/auth/v1/logout'){signedOut=true;return ok({});}
+   if(path==='/auth/v1/recover')return ok({});
+   if(path==='/rest/v1/player_profiles')return ok(await as(testId,'select username from player_profiles'));
+   if(path==='/rest/v1/rpc/get_public_leaderboard')return ok(await as(null,'select * from get_public_leaderboard()'));
+   if(path.startsWith('/rest/v1/rpc/')){
+    const name=path.split('/').pop();
+    assert.match(name,/^[a-z_]+$/);
+    const result=await rpc(testId,name,Object.values(data));
+    if(name==='award_game_progress'&&loseRewardResponse){loseRewardResponse=false;return r.abort();}
+    return ok(result);
+   }
+   throw Error('unexpected route '+path);
+   }catch(e){errors.push(e.message);return r.fulfill({status:400,json:{code:e.code,message:e.message}});}
+  });
+  return c;
+ }
+ async function page(c){const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);return p;}
+ const desktop=await context({viewport:{width:1366,height:768}});
+ const p=await page(desktop);
+ await p.evaluate(prog=>{localStorage.setItem('deadshift-progression-1',JSON.stringify(prog))},{...base,coins:500,stats:{...base.stats,runs:1}});
+ await p.reload();
+ await p.click('#account');
+ await p.fill('#authUsername','BrowserRunner');await p.fill('#authEmail','runner@example.test');await p.fill('#authPassword','fixture-password');
+ await p.click('[data-auth-action=signup]');
+ await p.getByText(/Check your email/).waitFor();
+ await p.fill('#authEmail','runner@example.test');await p.fill('#authPassword','fixture-password');
+ await p.click('[data-account-action=recover]');await p.getByText(/a reset link has been sent/).waitFor();
+ await p.fill('#authEmail','runner@example.test');await p.fill('#authPassword','fixture-password');
+ await p.click('[data-auth-action=login]');
+ await p.locator('#accountUsername').waitFor();
+ await p.waitForFunction(()=>cloudReady);
+ assert.equal(await p.evaluate(()=>profile.coins),500);
+ await p.reload();await p.waitForFunction(()=>cloudReady);
+ await p.click('#armory');await p.click('[data-armory-tab=cosmetics]');await p.click('[data-buy=arctic]');
+ await p.waitForFunction(()=>profile.ownedCosmetics.includes('arctic'));
+ await p.click('#back');await p.click('#start');await p.keyboard.down('KeyD');
+ await p.waitForTimeout(350);await p.keyboard.up('KeyD');
+ assert.equal(await p.evaluate(()=>mode),'play');
+ await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>mode),'pause');
+ await p.click('#go');
+ loseRewardResponse=true;
+ await p.evaluate(()=>finish('Overrun'));
+ await p.waitForFunction(()=>!cloudBusy);
+ assert.ok(await p.evaluate(()=>readPendingCloud(authSession.user.id)?.rewardEvent));
+ const acknowledged=await rpc(testId,'get_my_progress');
+ await p.reload();
+ await p.waitForFunction(()=>cloudReady&&!cloudBusy);
+ assert.equal((await rpc(testId,'get_my_progress')).reward_sequence,acknowledged.reward_sequence);
+ assert.equal(await p.evaluate(()=>profile.coins),acknowledged.progress.coins);
+ await p.click('#start');
+ await p.evaluate(()=>finish('Overrun'));
+ await p.waitForFunction(()=>!cloudBusy);
+ await p.click('#submitScore');await p.getByText(/submitted/i).first().waitFor();
+ const mobile=await context({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+ const m=await page(mobile);await m.tap('#account');
+ await m.fill('#authEmail','runner@example.test');await m.fill('#authPassword','fixture-password');await m.tap('[data-auth-action=login]');
+ await m.waitForFunction(()=>cloudReady);
+ assert.equal(await m.evaluate(()=>profile.ownedCosmetics.includes('arctic')),true);
+ await m.tap('#back');await m.tap('[data-mode="3"]');await m.tap('#start');
+ assert.deepEqual(await m.evaluate(()=>[mode,variant,mobile]),['play',3,true]);
+ const screen=await m.locator('#world').boundingBox();
+ const touch=(x,y)=>m.touchscreen.tap(screen.x+(1-y/360)*screen.width,screen.y+x/640*screen.height);
+ let selected=await m.evaluate(()=>throwableSelection);
+ await touch(498,153);
+ assert.notEqual(await m.evaluate(()=>throwableSelection),selected);
+ await touch(596,16);assert.equal(await m.evaluate(()=>mode),'pause');
+ await m.tap('#go'); assert.equal(await m.evaluate(()=>mode),'play');
+ await p.click('#back');await p.click('#account');await p.click('[data-account-action=logout]');await p.locator('#authEmail').waitFor();assert.equal(signedOut,true);
+ await p.goto(url+'#access_token=fixture-access&refresh_token=fixture-refresh&type=recovery&expires_in=3600');
+ await p.reload();
+ await p.fill('#authNewPassword','updated-fixture-password');
+ await p.click('[data-auth-action=password-update]');await p.getByText(/Password updated/).waitFor();
+ assert.equal(updatedPassword,true);assert.equal(p.url(),url);
+ await p.click('[data-account-action=logout]');
+ await p.click('[data-account-action=google]');
+ await p.waitForFunction(()=>typeof cloudReady!=='undefined'&&cloudReady);
+ assert.equal(p.url(),url);
+ await p.click('#account');await p.click('[data-account-action=logout]');
+ await m.evaluate(()=>setMode('menu'));await m.tap('#account');
+ await m.tap('[data-account-action=delete-request]');await m.tap('[data-account-action=delete-confirm]');
+ await m.locator('#authEmail').waitFor();
+ assert.equal((await db.query('select 1 from auth.users where id=$1',[testId])).rows.length,0);
+ assert.equal(issued,3);
+ assert.deepEqual(errors,[]);
+ await browser.close();
+ console.log('Chromium desktop and portrait mobile, simulated Auth with real SQL RPCs, passed');
+})().catch(e=>{console.error(e);process.exit(1)});

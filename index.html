@@ -20,7 +20,7 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .action{display:flex;align-items:center;justify-content:space-between;width:22cqw;padding:0 1.5cqw;height:4.5cqw;color:#121617;background:#ffce57;clip-path:polygon(0 0,100% 0,100% 75%,95% 100%,0 100%);font:900 1.52cqw 'Arial Black',Arial;letter-spacing:.04em}
 .action:hover{background:#ffe899;transform:translateX(.3cqw)}
 .action svg{width:2cqw;height:2cqw}
-#links{display:flex;gap:2cqw;margin-top:1.55cqw}
+#links{display:flex;gap:2cqw;margin-top:1.55cqw;flex-wrap:wrap}
 .minor{font-size:1.02cqw;letter-spacing:.09em;padding:.4cqw 0;display:flex;align-items:center;gap:.6cqw;color:#d0d9d6}
 .minor:hover{color:#ffce57}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:2.1;width:1.56cqw;height:1.56cqw}
@@ -68,6 +68,18 @@ b{color:#ffce57}
 .armory-row{display:flex;justify-content:space-between;align-items:center;gap:1cqw;border-bottom:1px solid #ffffff22;padding:.55cqw 0}
 .armory-row small{display:block;color:#9eb0b6;font-size:.92em}
 .armory-action:disabled{opacity:.55}
+.account-form{display:grid;gap:.7cqw;margin:1cqw 0}
+.account-field{display:grid;gap:.25cqw;font:600 1cqw 'Segoe UI',Arial}
+.account-field input{width:100%;padding:.55cqw;border:1px solid #53656a;background:#0d1c23;color:#fff6db;font:600 1.05cqw 'Segoe UI',Arial;user-select:text;touch-action:auto}
+.account-field input:focus{outline:2px solid #ffce57}
+.account-actions{display:flex;gap:.6cqw;flex-wrap:wrap;margin:.6cqw 0}
+.account-actions button{border:1px solid #53656a;padding:.55cqw .75cqw;color:#e5efeb;background:#142329;font:600 1cqw 'Segoe UI',Arial}
+.account-actions button:hover{border-color:#ffce57;color:#ffce57}
+.account-actions button:disabled{opacity:.5}
+.account-danger{border:1px solid #ff5544;padding:.55cqw .75cqw;color:#ff8f7e;background:#28171a;font:600 1cqw 'Segoe UI',Arial}
+.account-danger:hover{background:#522222;color:#fff}
+.account-message{color:#ffce57;min-height:1.4em}
+.account-private{color:#91a9ad;font-size:.94em}
 
 html,body{overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
 main{width:min(100vw,177.7778dvh)}
@@ -86,7 +98,7 @@ main{width:min(100vw,177.7778dvh)}
 <div class="choices" role="group" aria-label="Difficulty"><span>DIFFICULTY</span><button data-diff="0">Easy</button><button data-diff="1">Normal</button><button data-diff="2">Nightmare</button></div>
 <div id="sub">Two minutes. One last flight.<br>Outrun the horde. Hold the landing zone for 3 seconds.</div>
 <button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button>
-<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="armory" class="minor">Armory / Shop</button><button id="leaderboard" class="minor">Leaderboard</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
+<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="leaderboard" class="minor">Leaderboard</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
 </div>
 <div id="credit">BLACKWATER &nbsp; / &nbsp; EVACUATION</div>
 </div>
@@ -128,7 +140,7 @@ let walls=[],lamps=[],level=0,mode='menu',p,foes=[],loot=[],shots=[],sparks=[],h
 let grenade=null,blast=null,points=0,chain=0,streak=0,record=0,comboClock=0,pops=[],padZone=null,shock=null,nextEvent=0,shotBuffer=0;
 let powerups={},powerBalanceStacks=0,shieldDurability=0,chaingunPreviousGun=0;
 let throwableInventory={},throwableSelection='frag',blackHoles=[],decoys=[],molotovs=[],mapLayout=null,mapThemeIndex=0,mapWarning=0,wardenDeaths=0,lastWaveReward=0,lastMapThemeWave=0,lastSurvivalReward=0,runChallenges=[];
-const progressionKey='deadshift-progression-1';
+const progressionKey='deadshift-progression-1',guestIdKey='deadshift-guest-id-1',authSessionKey='deadshift-auth-session-1',cloudMetaKey='deadshift-cloud-meta-1',cloudPendingKey='deadshift-cloud-pending-1',guestBackupKey='deadshift-guest-backup-1';
 const cosmeticCatalog=[
 {id:'survivor',name:'Survivor',category:'Skin',price:0,color:'#ec8a29'},
 {id:'arctic',name:'Arctic',category:'Skin',price:240,color:'#9ed8e8'},
@@ -160,25 +172,26 @@ const perkDefinitions=[
 {id:'critical',name:'Critical Hits',description:'8% chance to deal double damage.',weaponLevel:13,playerLevel:6},
 {id:'recoil',name:'Reduced Recoil',description:'Less recoil while firing.',weaponLevel:15,playerLevel:7},
 {id:'switch',name:'Quick Switch',description:'Weapon switching is faster.',weaponLevel:18,playerLevel:8}];
-function emptyProfile(){return {coins:0,xp:0,weaponXp:[0,0,0,0],perks:[[],[],[],[]],loadout:{gun:0,throwables:['frag','freeze','blackhole','sticky']},ownedCosmetics:cosmeticCatalog.filter(x=>x.price===0).map(x=>x.id),equipped:{...cosmeticDefaults},claimedChallenges:[]}}
-function loadProfile(){
-try{
-let stored=localStorage.getItem(progressionKey);if(stored===null)return emptyProfile();
-let saved=JSON.parse(stored);
-if(!saved||!Number.isFinite(saved.coins)||!Number.isFinite(saved.xp)){profileLoadFailed=true;return emptyProfile()}
-let base=emptyProfile();
-let owned=Array.isArray(saved.ownedCosmetics)?[...new Set(saved.ownedCosmetics.filter(id=>cosmeticCatalog.some(x=>x.id===id)))]:base.ownedCosmetics;
+function emptyProfile(){return {coins:0,xp:0,weaponXp:[0,0,0,0],perks:[[],[],[],[]],loadout:{gun:0,throwables:['frag','freeze','blackhole','sticky']},ownedCosmetics:cosmeticCatalog.filter(x=>x.price===0).map(x=>x.id),equipped:{...cosmeticDefaults},claimedChallenges:[],achievements:[],stats:{kills:0,wardenKills:0,waves:0,runs:0,survivalSeconds:0,raiderKills:0,rescues:0},bestScores:{},settings:{sound:true,aimAssist:true}}}
+function normalizeProfile(saved){
+if(!saved||!Number.isFinite(saved.coins)||!Number.isFinite(saved.xp))return emptyProfile();
+let base=emptyProfile(),owned=Array.isArray(saved.ownedCosmetics)?[...new Set(saved.ownedCosmetics.filter(id=>cosmeticCatalog.some(x=>x.id===id)))]:base.ownedCosmetics;
 if(!owned.includes('survivor'))owned.push('survivor');
 let equipped={...cosmeticDefaults};
-for(let [category,id] of Object.entries(saved.equipped||{})){
-let item=cosmeticCatalog.find(x=>x.id===id);
-if(id===''||item&&item.category===category&&owned.includes(id))equipped[category]=id}
+for(let [category,id] of Object.entries(saved.equipped||{})){let item=cosmeticCatalog.find(x=>x.id===id);if(id===''||item&&item.category===category&&owned.includes(id))equipped[category]=id}
 let selected=Array.isArray(saved.loadout?.throwables)?[...new Set(saved.loadout.throwables.filter(id=>throwableIds.includes(id)))].slice(0,4):base.loadout.throwables;
 selected=[...selected,...base.loadout.throwables.filter(id=>!selected.includes(id))].slice(0,4);
-return {...base,coins:Math.max(0,Math.floor(Math.min(1e9,saved.coins))),xp:Math.max(0,Math.floor(Math.min(1e9,saved.xp))),weaponXp:Array.isArray(saved.weaponXp)?gunsafe(saved.weaponXp):base.weaponXp,perks:Array.isArray(saved.perks)?base.perks.map((v,i)=>Array.isArray(saved.perks[i])?[...new Set(saved.perks[i].filter(k=>perkDefinitions.some(p=>p.id===k)))].slice(0,3):v):base.perks,loadout:{gun:Number.isInteger(saved.loadout?.gun)&&saved.loadout.gun>=0&&saved.loadout.gun<4?saved.loadout.gun:0,throwables:selected},equipped,ownedCosmetics:owned,claimedChallenges:Array.isArray(saved.claimedChallenges)?saved.claimedChallenges.filter(id=>['infected25','warden','survive'].includes(id)):[]}
-}catch{profileLoadFailed=true;return emptyProfile()}}
+let stats={...base.stats};for(let key of Object.keys(stats))if(Number.isFinite(saved.stats?.[key]))stats[key]=Math.max(0,Math.floor(Math.min(1e9,saved.stats[key])));
+let bestScores={};for(let v=0;v<4;v++)for(let d=0;d<3;d++){let key=v+'-'+d;if(Number.isFinite(saved.bestScores?.[key]))bestScores[key]=Math.max(0,Math.floor(Math.min(2147483647,saved.bestScores[key])))}
+let settings={sound:saved.settings?.sound!==false,aimAssist:typeof saved.settings?.aimAssist==='boolean'?saved.settings.aimAssist:true};
+if(typeof saved.settings?.aimAssist!=='boolean')try{settings.aimAssist=localStorage.getItem('deadshift-aim')!=='off'}catch{}
+return {...base,coins:Math.max(0,Math.floor(Math.min(1e9,saved.coins))),xp:Math.max(0,Math.floor(Math.min(1e9,saved.xp))),weaponXp:Array.isArray(saved.weaponXp)?gunsafe(saved.weaponXp):base.weaponXp,perks:Array.isArray(saved.perks)?base.perks.map((v,i)=>Array.isArray(saved.perks[i])?[...new Set(saved.perks[i].filter(k=>perkDefinitions.some(p=>p.id===k)))].slice(0,3):v):base.perks,loadout:{gun:Number.isInteger(saved.loadout?.gun)&&saved.loadout.gun>=0&&saved.loadout.gun<4?saved.loadout.gun:0,throwables:selected},equipped,ownedCosmetics:owned,claimedChallenges:Array.isArray(saved.claimedChallenges)?[...new Set(saved.claimedChallenges.filter(id=>['infected25','warden','survive'].includes(id)))]:[],achievements:Array.isArray(saved.achievements)?[...new Set(saved.achievements.filter(id=>['first_blood','warden_slayer','wave_10','survivor'].includes(id)))]:[],stats,bestScores,settings}
+}
+function loadProfile(){
+try{let stored=localStorage.getItem(progressionKey);return stored===null?emptyProfile():normalizeProfile(JSON.parse(stored))}
+catch{profileLoadFailed=true;return emptyProfile()}}
 function gunsafe(values){return Array.from({length:4},(_,i)=>Number.isFinite(values[i])?Math.max(0,values[i]):0)}
-let profile=loadProfile(),profileSaveFailed=false,profileDirty=false,profileSaveTimer=0,armoryTab='loadout';
+let profile=loadProfile(),profileSaveFailed=false,profileDirty=false,profileSaveTimer=0,armoryTab='loadout',armoryMessage='';
 function saveProfile(){
 try{localStorage.setItem(progressionKey,JSON.stringify(profile));profileSaveFailed=false}
 catch{profileSaveFailed=true}}
@@ -410,7 +423,7 @@ rain()}
 
 
 
-let audio,master,silent=false,noise;
+let audio,master,silent=profile.settings.sound===false,noise;
 function unlock(){
 if(!window.AudioContext)return;
 if(!audio){audio=new AudioContext();master=audio.createGain();master.gain.value=silent?0:.26;master.connect(audio.destination);
@@ -628,6 +641,7 @@ function updateChallenges(){
 if(kills>=25)awardRunChallenge('infected25');
 if(wardenDeaths>=1)awardRunChallenge('warden');
 if(elapsed>=120)awardRunChallenge('survive')}
+function unlockAchievement(id){if(!profile.achievements.includes(id))profile.achievements.push(id)}
 const variants=['Regular','Holdout','Mayhem','Endless'],difficulties=['Easy','Normal','Nightmare'];
 const descriptions=['Two-minute run. Hold the pad for 3s in the final 30 seconds.','No extraction. Survive the Warden and the full two minutes.','Extra ambushes and airstrikes. Catch the last chopper.','No time limit. Survive rising waves and a boss every fourth wave.'];
 const pink='#ff739f',aqua='#43f1e4';
@@ -916,7 +930,7 @@ button.hidden=!s;
 if(s){button.textContent='▶ Continue  /  '+variants[s.variant]+'  '+(s.variant===3?'W'+(1+Math.floor((s.elapsed+1e-7)/30))+'  '+time(s.elapsed):time(Math.ceil(120-s.elapsed)));button.title=difficulties[s.difficulty]+(s.variant===3?' • Endless':' • Phase '+(s.level+1)+' of 4')}}
 $('save').onclick=()=>{
 if(mode!=='pause')return;
-saveProfile();profileDirty=false;
+saveProfile();profileDirty=false;requestCloudSave();
 let s={version:1,variant,difficulty,level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,grenade,blast,shock,padZone,humans,cache:cache?{...cache,rival:cache.rival?.id}:null,flight,radio,schedule,dark,raiderKills,saves,raidSerial,strikes,rotorBeat,powerups,powerBalanceStacks,shieldDurability,chaingunPreviousGun,throwableInventory,throwableSelection,blackHoles,decoys,molotovs,mapLayout,mapThemeIndex,mapWarning,wardenDeaths,lastWaveReward,lastMapThemeWave,lastSurvivalReward,runChallenges};
 try{
 localStorage.setItem(slot,JSON.stringify(s));
@@ -971,7 +985,7 @@ if(p.reload||p.ammo[k]>=gun.mag)return;
 if(!p.stock[k]){note('OUT OF AMMO   /   1  PISTOL');return}
 p.reload=p.reloadMax=gun.reload;fx(1900,240,.17,.22,'noise')}
 function kill(z){if(z.role){downHuman(z,true);return}
-kills++;chain=comboClock>0?chain+1:1;streak=Math.max(streak,chain);comboClock=3;
+kills++;profile.stats.kills++;if(kills===1)unlockAchievement('first_blood');chain=comboClock>0?chain+1:1;streak=Math.max(streak,chain);comboClock=3;
 let bonus=[100,150,200,350,4500][z.t]*Math.min(chain,5),earned=awardPoints(bonus);
 let loc=shock&&shock.t===0?shock:blast&&blast.t===0?blast:z;
 let near=pops.find(o=>Math.abs(o.x-loc.x)<38&&Math.abs(o.y-loc.y+13)<18);
@@ -979,7 +993,7 @@ if(near){near.n+=earned;near.life=.57}else pops.push({x:loc.x,y:loc.y-13,n:earne
 if(chain%5===0)p.armor=Math.min(100,p.armor+5);
 awardWeaponXp(Number.isInteger(z.lastWeapon)?z.lastWeapon:p.gun,z.t===4?100:20);
 awardPlayerXp(z.t===4?50:8);awardCoins(z.t===4?60:2+z.t);
-if(z.t===4){wardenDeaths++;if(wardenDeaths%3===0)mapWarning=2.5;note(isEndless()||variant===1?'WARDEN DOWN  /  KEEP MOVING':'WARDEN DOWN  /  GET TO THE PAD');shake=3;chime()}
+if(z.t===4){wardenDeaths++;profile.stats.wardenKills++;unlockAchievement('warden_slayer');if(wardenDeaths%3===0)mapWarning=2.5;note(isEndless()||variant===1?'WARDEN DOWN  /  KEEP MOVING':'WARDEN DOWN  /  GET TO THE PAD');shake=3;chime()}
 burst(z.x,z.y,cosmeticColor('Kill Effect',red),12,95);
 g=b;blood(z.x,z.y,z.r*1.15);g=c;
 if(rand()<.055&&loot.length<14)loot.push({x:z.x,y:z.y,t:0});
@@ -1103,7 +1117,7 @@ move(z,(Math.cos(a)*v+sx*4)*dt,(Math.sin(a)*v+sy*4)*dt)}
 hazards=hazards.filter(o=>{o.l-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.l<=0||!valid(o.x,o.y,2))return false;if(D(o,p)<11){wound(o.damage||13);burst(o.x,o.y,green,11);return false}return true})}
 function update(dt){
 if(isEndless()){elapsed+=dt;clock=elapsed}else{elapsed=Math.min(120,elapsed+dt);if(elapsed>119.999999)elapsed=120;clock=120-elapsed}pathTimer-=dt;mt-=dt;shake=Math.max(0,shake-dt*13);hurt-=dt;
-let wave=waveNumber();if(wave>lastWaveReward){if(lastWaveReward>0){awardCoins(20);awardPlayerXp(40);note('WAVE COMPLETE  /  +20 COINS')}lastWaveReward=wave}
+let wave=waveNumber();if(wave>lastWaveReward){if(lastWaveReward>0){awardCoins(20);awardPlayerXp(40);note('WAVE COMPLETE  /  +20 COINS')}lastWaveReward=wave;profile.stats.waves++;if(isEndless()&&wave>=10)unlockAchievement('wave_10');requestCloudSave()}
 if(isEndless()&&wave>=10&&wave%10===0&&wave!==lastMapThemeWave){lastMapThemeWave=wave;changeMapTheme(Math.floor(wave/10)-1)}
 let milestone=Math.floor(elapsed/60);if(milestone>lastSurvivalReward){lastSurvivalReward=milestone;awardCoins(25);awardPlayerXp(50);note('SURVIVAL MILESTONE  /  +25 COINS')}
 updateChallenges();profileSaveTimer-=dt;if(profileDirty&&profileSaveTimer<=0){saveProfile();profileDirty=false;profileSaveTimer=1.5}
@@ -1164,59 +1178,415 @@ let options=cosmeticCatalog.filter(x=>x.category===category&&profile.ownedCosmet
 return '<div class="armory-row"><span>'+category+'</span><select data-cosmetic-category="'+category+'"><option value="">None / Default</option>'+options.map(x=>'<option value="'+x.id+'" '+(profile.equipped[category]===x.id?'selected':'')+'>'+x.name+'</option>').join('')+'</select></div>'
 }).join('')+'<h2>Shop</h2>'+cosmeticCatalog.filter(x=>x.price>0).map(item=>{
 let owned=profile.ownedCosmetics.includes(item.id),affordable=profile.coins>=item.price;
-return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+' • visual only</small></span><button class="armory-action" data-buy="'+item.id+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Buy • '+item.price+' coins':'Need '+item.price+' coins')+'</button></div>'}).join('');
+return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+' • visual only</small></span><button class="armory-action" data-buy="'+item.id+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Buy • '+item.price+' coins':'Need '+item.price+' coins')+'</button></div>'}).join('')+(armoryMessage?'<p class="account-message" role="status">'+escapeHtml(armoryMessage)+'</p>':'');
 }else{
-content='<p>Level <b>'+level+'</b> • '+profile.xp+' player XP • <b>'+profile.coins+'</b> coins</p><p>Coins, player XP, weapon XP and leaderboard scores are separate. Progress is saved in this browser; it is not used to verify leaderboard submissions.</p><h2>Run challenges</h2>'+[['infected25','Kill 25 infected','+100 coins / 80 XP'],['warden','Defeat a Warden','+250 coins / 200 XP'],['survive','Survive 2 minutes','+150 coins / 120 XP']].map(([id,name,reward])=>'<div class="armory-row"><span>'+name+'<small>'+reward+' per run</small></span><b>'+ (profile.claimedChallenges.includes(id)?'Completed':'Available')+'</b></div>').join('')+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser. Check storage permissions.</p>':'');
+content='<p>Level <b>'+level+'</b> • '+profile.xp+' player XP • <b>'+profile.coins+'</b> coins</p><p>Progress is cached on this device'+(authSession?' and synchronized to your account.':' and remains guest-only until you sign in.')+' It is not used to verify leaderboard scores; browser gameplay is not cheat-proof.</p><p class="account-private">'+(authSession?'Cloud: '+escapeHtml(cloudStatus):'Guest mode • no account required')+'</p><h2>Lifetime statistics</h2>'+rows([['Runs / Survival',profile.stats.runs+' / '+time(profile.stats.survivalSeconds)],['Infected / Wardens',profile.stats.kills+' / '+profile.stats.wardenKills],['Waves / Raider kills',profile.stats.waves+' / '+profile.stats.raiderKills],['Rescues',profile.stats.rescues]])+'<h2>Achievements</h2>'+rows([['First Blood',profile.achievements.includes('first_blood')?'Unlocked':'—'],['Warden Slayer',profile.achievements.includes('warden_slayer')?'Unlocked':'—'],['Wave 10',profile.achievements.includes('wave_10')?'Unlocked':'—'],['Survivor',profile.achievements.includes('survivor')?'Unlocked':'—']])+'<h2>Run challenges</h2>'+[['infected25','Kill 25 infected','+100 coins / 80 XP'],['warden','Defeat a Warden','+250 coins / 200 XP'],['survive','Survive 2 minutes','+150 coins / 120 XP']].map(([id,name,reward])=>'<div class="armory-row"><span>'+name+'<small>'+reward+' per run</small></span><b>'+ (profile.claimedChallenges.includes(id)?'Completed':'Available')+'</b></div>').join('')+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser. Check storage permissions.</p>':'');
 }
 dialog('armory','Blackwater / Armory','Progression & customization',armoryTabs(tab)+content,'Back to menu',()=>setMode('menu'));
 if(tab==='loadout')for(let [i,id] of (profile.loadout.throwables||[]).entries()){let select=$('info').querySelector('[data-throw-slot="'+i+'"]');if(select)select.value=id}
 }
-$('info').addEventListener('click',e=>{
+$('info').addEventListener('click',async e=>{
 let button=e.target.closest('button');if(!button)return;
 if(button.dataset.armoryTab){showArmory(button.dataset.armoryTab);return}
-if(button.dataset.startGun!==undefined){profile.loadout.gun=Number(button.dataset.startGun);saveProfile();showArmory('loadout');return}
+if(button.dataset.startGun!==undefined){profile.loadout.gun=Number(button.dataset.startGun);saveProfile();requestCloudSave();showArmory('loadout');return}
 if(button.dataset.perk){
 let gun=Number(button.dataset.gun),id=button.dataset.perk,list=profile.perks[gun]||[];
 if(!unlockedPerk(gun,id))return;
 profile.perks[gun]=list.includes(id)?list.filter(x=>x!==id):list.length<3?[...list,id]:list;
-saveProfile();showArmory('weapons');return}
+saveProfile();requestCloudSave();showArmory('weapons');return}
 if(button.dataset.buy){
 let item=cosmeticCatalog.find(x=>x.id===button.dataset.buy);
 if(!item||profile.ownedCosmetics.includes(item.id)||profile.coins<item.price)return;
-profile.coins-=item.price;profile.ownedCosmetics.push(item.id);saveProfile();showArmory('cosmetics')}
+if(authSession){
+if(!cloudReady||cloudBusy||cloudConflict){armoryMessage='Wait for cloud sync or resolve the save conflict before purchasing.';showArmory('cosmetics');return}
+if(!await requestCloudSave()){armoryMessage='Sync progression before purchasing.';showArmory('cosmetics');return}
+cloudBusy=true;
+try{let result=await supabaseRpc('purchase_cosmetic',{p_cosmetic_id:item.id});applyCloudResult(result);clearPendingCloud(authSession.user.id);writeCloudCache(authSession.user.id);cloudStatus='Cosmetic purchased and saved to your account.';armoryMessage='Purchase saved to your account.';showArmory('cosmetics')}
+catch(error){armoryMessage=error.message;showArmory('cosmetics')}
+finally{cloudBusy=false;if(cloudSaveQueued){cloudSaveQueued=false;requestCloudSave()}}return}
+profile.coins-=item.price;profile.ownedCosmetics.push(item.id);saveProfile();armoryMessage='Purchase saved on this device.';showArmory('cosmetics')}
 });
 $('info').addEventListener('change',e=>{
 if(e.target.matches('[data-throw-slot]')){
 let index=Number(e.target.dataset.throwSlot),selected=[...$('info').querySelectorAll('[data-throw-slot]')].map(x=>x.value);
 if(new Set(selected).size!==selected.length){e.target.value=profile.loadout.throwables[index];return}
-profile.loadout.throwables=selected;saveProfile();return}
+profile.loadout.throwables=selected;saveProfile();requestCloudSave();return}
 if(e.target.matches('[data-cosmetic-category]')){
 let category=e.target.dataset.cosmeticCategory,id=e.target.value,item=cosmeticCatalog.find(x=>x.id===id);
 if(id&&(!item||item.category!==category||!profile.ownedCosmetics.includes(id)))return;
-profile.equipped[category]=id;saveProfile()}
+profile.equipped[category]=id;saveProfile();requestCloudSave()}
 });
 async function showLeaderboard(){
 dialog('leaderboard','Global / Top 10','Leaderboard','Loading scores…','Refresh',showLeaderboard);
 try{
-let response=await fetch(leaderboardUrl+'?select=player_name,score,mode,difficulty,kills&order=score.desc,created_at.asc&limit=10',{headers:{apikey:supabasePublishableKey}});
-if(!response.ok)throw new Error('Leaderboard request failed (HTTP '+response.status+').');
-let scores=await response.json();
-$('info').innerHTML=scores.length?scores.map((entry,i)=>'<div class="row"><span>#'+(i+1)+'  '+escapeHtml(entry.player_name)+' <small>• '+escapeHtml(entry.mode)+' / '+escapeHtml(entry.difficulty)+' • '+Number(entry.kills)+' kills</small></span><b>'+Number(entry.score).toLocaleString()+'</b></div>').join(''):'<p>No scores yet. Finish a run and submit your score!</p>';
-}catch(error){$('info').textContent='Could not load scores. Make sure supabase-setup.sql has been run. '+error.message}
+let scores=await publicLeaderboard();
+$('info').innerHTML=scores.length?scores.map((entry,i)=>'<div class="row"><span>#'+(i+1)+'  '+escapeHtml(entry.player_name)+(entry.equipped_cosmetic?' <small>◈ '+escapeHtml(entry.equipped_cosmetic)+'</small>':'')+' <small>• '+escapeHtml(entry.mode)+' / '+escapeHtml(entry.difficulty)+' • '+Number(entry.kills)+' kills</small></span><b>'+Number(entry.score).toLocaleString()+'</b></div>').join(''):'<p>No scores yet. Finish a run and submit your score!</p>';
+}catch(error){$('info').textContent='Could not load scores. Make sure both Supabase SQL setup files have been run. '+error.message}
 }
 async function submitScore(){
-let button=$('submitScore'),status=$('scoreStatus'),name=$('scoreName').value.trim().replace(/\s+/g,' ');
+let button=$('submitScore'),status=$('scoreStatus'),name=authSession?'':$('scoreName')?.value.trim().replace(/\s+/g,' ');
 if(button.disabled)return;
-if(!name||name.length>16){status.textContent='Enter a name between 1 and 16 characters.';return}
+if(authSession&&!authProfile?.username){status.textContent='Choose a gaming username in Account before submitting.';return}
+if(!authSession&&!/^[A-Za-z0-9_]{3,16}$/.test(name)){status.textContent='Use a gaming username with 3–16 letters, numbers, or underscores.';return}
 button.disabled=true;status.textContent='Submitting score…';
 try{
+if(authSession)await supabaseRpc('submit_my_score',{p_score:Math.max(0,Math.floor(points)),p_mode:variants[variant],p_difficulty:difficulties[difficulty],p_kills:Math.max(0,Math.floor(kills))});
+else{
 let response=await fetch(leaderboardUrl,{method:'POST',headers:{apikey:supabasePublishableKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({player_name:name,score:Math.max(0,Math.floor(points)),mode:variants[variant],difficulty:difficulties[difficulty],kills:Math.max(0,Math.floor(kills))})});
-if(!response.ok)throw new Error('Supabase rejected the score (HTTP '+response.status+'). Check the SQL setup and table permissions.');
+if(!response.ok){let error=await response.json().catch(()=>null);throw new Error(error?.code==='54000'?'The guest leaderboard submission limit was reached. Please wait before trying again.':'Supabase rejected the score (HTTP '+response.status+'). Check the account SQL setup and table permissions.')}}
 status.textContent='Score submitted to the global leaderboard.';
 button.textContent='Submitted';
 }catch(error){status.textContent='Score was not submitted: '+error.message;button.disabled=false}
 }
-function toggleSound(){silent=!silent;if(master)master.gain.value=silent?0:.26;$('waves').setAttribute('d',silent?'M16 9l6 6m0-6l-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14');$('sound').title=silent?'Unmute (M)':'Mute (M)';if(!silent){unlock();chime()}}
+const authBase=supabaseUrl+'/auth/v1',restBase=supabaseUrl+'/rest/v1',oauthVerifierKey='deadshift-google-pkce-verifier-1';
+let authSession=null,authProfile=null,authIdentity=null,cloudRevision=0,cloudRewardSequence=0,cloudSnapshot=null,cloudReady=false,cloudBusy=false,cloudSaveQueued=false,cloudConflict=null,cloudStatus='Guest progress is stored on this device.',accountMessage='',accountDeleteConfirm=false,authRecoveryMode=false;
+function authFailure(response,data){
+let code=data?.error_code||data?.code||data?.error||'';
+let message=code==='invalid_credentials'||code==='invalid_grant'?'Email, password, or sign-in link is invalid or expired.':
+code==='email_not_confirmed'?'Confirm your email, then sign in.':
+code==='user_already_exists'||code==='email_exists'?'An account already uses that email. Try signing in.':
+code==='23505'||code==='username_reserved'?'That username is taken or reserved. Choose another gaming username.':
+code==='40001'?'This cloud save changed on another device. Choose which save to keep.':
+code==='22023'?'The requested account or progression change was not valid.':
+code==='progress_reward_invalid'||code==='guest_progress_invalid'?'The progression data did not pass server validation.':
+code==='progress_sequence_invalid'?'Progression sync is out of date. Sync the account again and retry.':
+code==='progress_sequence_conflict'?'Another device submitted progression at the same time. Resolve the save conflict before retrying.':
+code==='guest_migration_already_used'?'This account has already received a guest save.':
+code==='guest_progress_already_transferred'?'This guest save was already transferred to another account.':
+code==='leaderboard_rate_limited'?'Too many guest score submissions. Please wait before trying again.':
+code==='progress_not_initialized'||code==='profile_not_initialized'?'Account progression is not initialized. Sign in again or contact support.':
+code==='username_required'?'Choose a gaming username before submitting a score.':
+code==='insufficient_coins'?'You do not have enough Coins for that item.':
+code==='cosmetic_unavailable'?'That cosmetic is not available for purchase.':
+code==='rate_limited'||data?.message==='rate_limited'?'Too many requests. Please wait before trying again.':
+code==='reward_daily_cap'?'The daily progression reward limit was reached. Try again tomorrow.':
+code==='leaderboard_daily_cap'?'The leaderboard has reached today’s submission limit. Try again later.':
+'Request failed (HTTP '+response.status+'). Check your connection and Supabase setup.';
+return Object.assign(new Error(message),{code,status:response.status})}
+async function jsonRequest(url,{method='GET',body,token}={}){
+let headers={apikey:supabasePublishableKey};
+if(body!==undefined)headers['Content-Type']='application/json';
+if(token)headers.Authorization='Bearer '+token;
+let response=await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+let data=await response.json().catch(()=>null);
+if(!response.ok)throw authFailure(response,data);
+return data}
+async function authRequest(path,options={}){
+return jsonRequest(authBase+path,{...options,token:options.token||null})}
+function persistSession(data){
+let user=data.user||authIdentity||authSession?.user;
+if(!data.access_token||!data.refresh_token||!user?.id)throw new Error('Supabase did not return a usable sign-in session.');
+authIdentity=data.user||authIdentity;
+authSession={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Number(data.expires_at)||Math.floor(Date.now()/1000)+Number(data.expires_in||3600),user:{id:user.id,email:user.email||''}};
+try{localStorage.setItem(authSessionKey,JSON.stringify(authSession))}
+catch{authSession=null;throw new Error('This browser cannot securely keep a login session. Enable site storage and try again.')}
+}
+function forgetSession(){authSession=null;authIdentity=null;authProfile=null;cloudRewardSequence=0;try{localStorage.removeItem(authSessionKey)}catch{}}
+let sessionRefresh=null;
+async function ensureSession(){
+let session=authSession;
+if(!session)throw new Error('Sign in to use cloud progression.');
+if(session.expires_at>Date.now()/1000+60)return session;
+if(sessionRefresh?.session===session)return sessionRefresh.promise;
+let promise=(async()=>{
+let refreshed=await authRequest('/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}});
+if(authSession!==session)throw new Error('The sign-in session changed. Retry from Account.');
+persistSession(refreshed);return authSession
+})();
+sessionRefresh={session,promise};
+try{return await promise}finally{if(sessionRefresh?.promise===promise)sessionRefresh=null}
+}
+async function supabaseRequest(path,{method='GET',body}={}){
+let session=await ensureSession();
+return jsonRequest(restBase+path,{method,body,token:session.access_token})}
+async function supabaseRpc(name,args={}){
+let result=await supabaseRequest('/rpc/'+encodeURIComponent(name),{method:'POST',body:args});
+if(result?.error){
+let code=result.error,status=['rate_limited','reward_daily_cap','leaderboard_daily_cap'].includes(code)?429:400;
+throw Object.assign(new Error(authFailure({status},{error:code}).message),{code,status})}
+return result}
+async function publicLeaderboard(){
+return jsonRequest(restBase+'/rpc/get_public_leaderboard',{method:'POST',body:{}})}
+function cacheKeyFor(userId){return 'deadshift-cloud-cache-1-'+userId}
+function readCloudCache(userId){
+try{let value=JSON.parse(localStorage.getItem(cacheKeyFor(userId)));return value?.userId===userId?value:null}catch{return null}}
+function writeCloudCache(userId){
+if(!authProfile)return;
+try{localStorage.setItem(cacheKeyFor(userId),JSON.stringify({userId,revision:cloudRevision,reward_sequence:cloudRewardSequence,username:authProfile.username||'',progress:profile}))}catch{}
+try{localStorage.setItem(cloudMetaKey,JSON.stringify({userId,revision:cloudRevision}))}catch{}}
+function pendingKeyFor(userId){return cloudPendingKey+'-'+userId}
+function readPendingCloud(userId){
+try{let value=JSON.parse(localStorage.getItem(pendingKeyFor(userId))||localStorage.getItem(cloudPendingKey));return value?.userId===userId?value:null}catch{return null}}
+function rememberPendingCloud(userId,revision,data,rewardEvent=null){
+try{localStorage.setItem(pendingKeyFor(userId),JSON.stringify({userId,expectedRevision:revision,progress:data,rewardEvent,baseProgress:cloudSnapshot}))}catch{cloudStatus='Local browser storage failed; cloud changes may not be queued.'}}
+function clearPendingCloud(userId){
+try{localStorage.removeItem(pendingKeyFor(userId));let value=JSON.parse(localStorage.getItem(cloudPendingKey));if(!value||value.userId===userId)localStorage.removeItem(cloudPendingKey)}catch{}}
+function hasGuestProgress(value){
+return value.coins>0||value.xp>0||value.weaponXp.some(n=>n>0)||value.claimedChallenges.length>0||value.achievements.length>0||value.stats.runs>0||value.ownedCosmetics.some(id=>id!=='survivor')}
+function rememberGuestProgress(){
+if(!hasGuestProgress(profile))return;
+try{localStorage.setItem(guestBackupKey,JSON.stringify(profile))}catch{}}
+function localGuestId(){
+try{
+let id=localStorage.getItem(guestIdKey);if(id)return id;
+if(!crypto?.getRandomValues)return null;
+let bytes=new Uint8Array(16);crypto.getRandomValues(bytes);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+id=[...bytes].map((n,i)=>n.toString(16).padStart(2,'0')+(i===3||i===5||i===7||i===9?'-':'')).join('').replace(/-$/,'');
+localStorage.setItem(guestIdKey,id);return id}catch{return null}}
+function restoreCloudSettings(){
+silent=profile.settings.sound===false;
+if(typeof assist!=='undefined')assist=profile.settings.aimAssist!==false;
+if(master)master.gain.value=silent?0:.26}
+function applyCloudResult(result){
+if(!result?.progress||!Number.isFinite(Number(result.revision)))throw new Error('Supabase returned an invalid progression record.');
+profile=normalizeProfile(result.progress);cloudSnapshot=normalizeProfile(result.progress);cloudRevision=Number(result.revision);if(Number.isSafeInteger(Number(result.reward_sequence))&&Number(result.reward_sequence)>=0)cloudRewardSequence=Number(result.reward_sequence);cloudReady=true;profileSaveFailed=false;saveProfile();restoreCloudSettings()}
+function newEventId(){
+if(crypto?.randomUUID)return crypto.randomUUID();
+let bytes=new Uint8Array(16);if(!crypto?.getRandomValues)throw new Error('Secure progression sync requires a secure browser context.');
+crypto.getRandomValues(bytes);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+return [...bytes].map((n,i)=>n.toString(16).padStart(2,'0')+(i===3||i===5||i===7||i===9?'-':'')).join('').replace(/-$/,'')}
+async function requestCloudSave(){
+if(!authSession||!cloudReady||cloudConflict)return false;
+if(cloudBusy){cloudSaveQueued=true;return false}
+let userId=authSession.user.id,hadError=false;cloudBusy=true;cloudStatus='Saving account progression…';
+try{
+for(let pass=0;pass<64;pass++){
+let target=normalizeProfile(profile),base=cloudSnapshot||emptyProfile();
+target.ownedCosmetics=[...base.ownedCosmetics];
+for(let [category,item] of Object.entries(target.equipped))if(item&&!target.ownedCosmetics.includes(item))target.equipped[category]=cosmeticDefaults[category]||'';
+let deltas={
+coins:Math.max(0,target.coins-base.coins),xp:Math.max(0,target.xp-base.xp),
+weapon:target.weaponXp.map((value,i)=>Math.max(0,value-base.weaponXp[i]))};
+if(!deltas.coins&&!deltas.xp&&deltas.weapon.every(value=>!value))break;
+let event={coins:Math.min(20000,deltas.coins),xp:Math.min(20000,deltas.xp),weapon:deltas.weapon.map(value=>Math.min(20000,value))};
+let pending=readPendingCloud(userId),savedEvent=pending?.rewardEvent;
+if(!savedEvent||pending.expectedRevision!==cloudRevision||!Number.isSafeInteger(savedEvent.sequence)||!savedEvent.id)
+savedEvent={id:newEventId(),sequence:cloudRewardSequence+1,...event};
+rememberPendingCloud(userId,cloudRevision,target,savedEvent);
+let rewardProfile={...target,perks:base.perks};
+let result=await supabaseRpc('award_game_progress',{p_event_seq:savedEvent.sequence,p_event_id:savedEvent.id,p_expected_revision:cloudRevision,p_coins:savedEvent.coins,p_xp:savedEvent.xp,p_weapon_xp:savedEvent.weapon,p_profile:rewardProfile});
+if(!result?.progress||!Number.isFinite(Number(result.revision)))throw new Error('Supabase returned an invalid progression response.');
+cloudRevision=Number(result.revision);cloudRewardSequence=Number(result.reward_sequence);cloudSnapshot=normalizeProfile(result.progress);
+}
+let snapshot=normalizeProfile(profile),base=cloudSnapshot||emptyProfile();
+snapshot.ownedCosmetics=[...base.ownedCosmetics];
+for(let [category,item] of Object.entries(snapshot.equipped))if(item&&!snapshot.ownedCosmetics.includes(item))snapshot.equipped[category]=cosmeticDefaults[category]||'';
+if(JSON.stringify(snapshot)===JSON.stringify(base)){
+clearPendingCloud(userId);writeCloudCache(userId);cloudStatus='Cloud progression synchronized.';return true}
+let expected=cloudRevision;rememberPendingCloud(userId,expected,snapshot);
+let result=await supabaseRpc('save_my_progress',{p_progress:snapshot,p_expected_revision:expected});
+if(!result?.progress||!Number.isFinite(Number(result.revision)))throw new Error('Supabase returned an invalid progression response.');
+let changed=JSON.stringify(normalizeProfile(profile))!==JSON.stringify(snapshot);
+cloudRevision=Number(result.revision);if(Number.isSafeInteger(Number(result.reward_sequence)))cloudRewardSequence=Number(result.reward_sequence);cloudSnapshot=normalizeProfile(result.progress);
+if(!changed){profile=normalizeProfile(cloudSnapshot);saveProfile();restoreCloudSettings()}
+else{
+// Keep rewards earned while the settings save was in flight.
+profile.ownedCosmetics=[...cloudSnapshot.ownedCosmetics];saveProfile();
+cloudSaveQueued=true}
+clearPendingCloud(userId);writeCloudCache(userId);cloudStatus='Cloud progression synchronized.'}
+catch(error){
+hadError=true;
+if(error.code==='40001'||error.code==='progress_sequence_conflict'){
+try{
+let latest=await supabaseRpc('get_my_progress');
+if(latest?.progress){cloudConflict={revision:Number(latest.revision),progress:normalizeProfile(latest.progress)};cloudRevision=Number(latest.revision);cloudRewardSequence=Number(latest.reward_sequence)||0;cloudSnapshot=cloudConflict.progress;cloudStatus='Cloud progress changed on another device. Choose which save to keep.'}
+else cloudStatus='Could not resolve a cloud save conflict.'}
+catch{cloudStatus='Could not check the latest cloud save. Your local progress is retained.'}}
+else cloudStatus='Cloud save failed. Changes remain on this device and can be retried from Account.'}
+finally{
+cloudBusy=false;
+if(cloudSaveQueued&&!cloudConflict){cloudSaveQueued=false;requestCloudSave()}
+if(mode==='account')showAccount(cloudStatus)}
+return !hadError}
+async function readAccountProfile(){
+let rows=await supabaseRequest('/player_profiles?select=username&user_id=eq.'+encodeURIComponent(authSession.user.id));
+authProfile={username:typeof rows?.[0]?.username==='string'?rows[0].username:''};
+let cache=readCloudCache(authSession.user.id);if(!authProfile.username&&cache?.username)authProfile.username=cache.username}
+async function syncCloudProfile(){
+let userId=authSession.user.id,meta=null;
+try{meta=JSON.parse(localStorage.getItem(cloudMetaKey)||'null')}catch{}
+if(!meta&&hasGuestProgress(profile))rememberGuestProgress();
+cloudStatus='Loading account progression…';cloudReady=false;
+let row=await supabaseRpc('get_my_progress'),pending=readPendingCloud(userId);
+cloudConflict=null;
+if(row?.progress){
+cloudRevision=Number(row.revision);cloudRewardSequence=Number(row.reward_sequence)||0;cloudSnapshot=normalizeProfile(row.progress);cloudReady=true;
+if(pending&&pending.expectedRevision!==cloudRevision){
+if(pending.rewardEvent&&pending.baseProgress){
+cloudRevision=Number(pending.expectedRevision);cloudSnapshot=normalizeProfile(pending.baseProgress);profile=normalizeProfile(pending.progress);saveProfile();await requestCloudSave();return}
+cloudConflict={revision:cloudRevision,progress:normalizeProfile(row.progress)};
+try{localStorage.setItem(cacheKeyFor(userId),JSON.stringify({userId,revision:cloudRevision,username:authProfile?.username||'',progress:cloudConflict.progress}))}catch{}
+profile=normalizeProfile(pending.progress);saveProfile();
+cloudStatus='Cloud progress changed on another device. Resolve the save conflict in Account.';return}
+if(pending){
+profile=normalizeProfile(pending.progress);saveProfile();await requestCloudSave();return}
+if((!meta||meta.userId!==userId)&&hasGuestProgress(profile)){
+cloudStatus='Cloud save loaded. This device’s prior guest progress is kept separately and was not merged to avoid duplicate rewards.'}
+else cloudStatus='Cloud progression synchronized.';
+applyCloudResult(row);writeCloudCache(userId);return}
+
+let guest=normalizeProfile(meta?JSON.parse(localStorage.getItem(guestBackupKey)||'null'):profile),guestId=hasGuestProgress(guest)?localGuestId():null,result,transferred=false;
+if(guestId){
+try{
+result=await supabaseRpc('migrate_guest_progress',{p_guest_id:guestId,p_progress:guest});
+transferred=true
+}catch(error){
+if(!['guest_progress_already_transferred','guest_migration_already_used','guest_progress_invalid'].includes(error.code))throw error
+}}
+if(!result)result=await supabaseRpc('initialize_my_progress');
+applyCloudResult(result);clearPendingCloud(userId);writeCloudCache(userId);
+cloudStatus=transferred?'Guest progress transferred once to this account.':hasGuestProgress(guest)?'Cloud progression is ready. The guest save remains available when signed out.':'Cloud progression is ready.'}
+async function completeAuthentication(){
+let userId=authSession.user.id;
+try{await readAccountProfile()}catch{let cache=readCloudCache(userId);authProfile={username:cache?.username||''};cloudStatus='Account is signed in; profile service is temporarily unavailable.';if(cache){applyCloudResult({revision:cache.revision,reward_sequence:cache.reward_sequence,progress:cache.progress});cloudStatus='Offline: using this account’s cached progression.'}return}
+let pendingName=authIdentity?.user_metadata?.username||'';
+if(!authProfile.username&&/^[A-Za-z0-9_]{3,16}$/.test(pendingName)){
+try{authProfile.username=await supabaseRpc('set_my_username',{p_username:pendingName})}catch{accountMessage='Choose an available gaming username to finish setting up your account.'}}
+try{await syncCloudProfile()}
+catch(error){
+let cache=readCloudCache(userId);cloudReady=!!cache;cloudStatus='Cloud is unavailable; local play remains available.';
+if(cache){applyCloudResult({revision:cache.revision,reward_sequence:cache.reward_sequence,progress:cache.progress});cloudStatus='Offline: using this account’s cached progression.'}
+if(error.code==='23505'||error.code==='guest_progress_already_transferred'||error.code==='guest_migration_already_used')cloudStatus='This guest save was already transferred or this account already used its one-time guest transfer; no rewards were copied.'}
+restoreCloudSettings()}
+function cleanAuthUrl(){history.replaceState(null,'',location.origin+location.pathname)}
+async function processAuthCallback(){
+let params=new URLSearchParams(location.search),code=params.get('code');
+if(code){
+let verifier='';try{verifier=sessionStorage.getItem(oauthVerifierKey)||'';sessionStorage.removeItem(oauthVerifierKey)}catch{}
+cleanAuthUrl();if(!verifier)throw new Error('Google sign-in expired. Start again from Account.');
+let result=await authRequest('/token?grant_type=pkce',{method:'POST',body:{auth_code:code,code_verifier:verifier}});
+persistSession(result);return true}
+if(location.hash){
+let fragment=new URLSearchParams(location.hash.slice(1)),access=fragment.get('access_token'),refresh=fragment.get('refresh_token');
+if(access&&refresh){
+authRecoveryMode=fragment.get('type')==='recovery';cleanAuthUrl();
+let identity=await authRequest('/user',{method:'GET',token:access});
+persistSession({access_token:access,refresh_token:refresh,expires_in:fragment.get('expires_in'),user:identity});return true}}
+return false}
+async function googleSignIn(){
+try{
+if(!crypto?.subtle||!crypto?.getRandomValues)throw new Error('Secure Google sign-in requires HTTPS.');
+let bytes=new Uint8Array(48);crypto.getRandomValues(bytes);
+let verifier=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
+let challenge=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+sessionStorage.setItem(oauthVerifierKey,verifier);
+let redirect=location.origin+location.pathname,url=new URL(authBase+'/authorize');
+url.searchParams.set('provider','google');url.searchParams.set('redirect_to',redirect);
+url.searchParams.set('scopes','openid email profile');url.searchParams.set('code_challenge',challenge);url.searchParams.set('code_challenge_method','s256');
+location.assign(url.href)
+}catch(error){showAccount(error.message)}}
+function accountFormHtml(){
+if(authRecoveryMode)return '<p>Set a new password for your account.</p><form id="accountForm" class="account-form"><label class="account-field">New password<input id="authNewPassword" type="password" minlength="8" autocomplete="new-password" required></label><div class="account-actions"><button type="submit" data-auth-action="password-update">Update password</button></div></form>';
+if(!authSession)return '<p>Sign in to sync your progression across devices. You can continue as a guest at any time.</p><form id="accountForm" class="account-form"><label class="account-field">Gaming username<input id="authUsername" maxlength="16" autocomplete="nickname"></label><label class="account-field">Email<input id="authEmail" type="email" autocomplete="email" required></label><label class="account-field">Password<input id="authPassword" type="password" minlength="8" autocomplete="current-password" required></label><div class="account-actions"><button type="submit" data-auth-action="signup">Create account</button><button type="submit" data-auth-action="login">Sign in</button></div></form><div class="account-actions"><button data-account-action="google">Continue with Google</button><button data-account-action="recover">Send password reset</button><button data-account-action="guest">Continue as guest</button></div><p class="account-private">Google access is limited to openid, email, and profile. Email and provider details are never shown on the leaderboard.</p>';
+let username=authProfile?.username||'',usernameField='<form id="usernameForm" class="account-form"><label class="account-field">Gaming username (3–16 letters, numbers, or _)<input id="accountUsername" maxlength="16" minlength="3" pattern="[A-Za-z0-9_]{3,16}" value="'+escapeHtml(username)+'" autocomplete="nickname" required></label><div class="account-actions"><button type="submit">Save username</button></div></form>';
+let conflict=cloudConflict?'<p class="account-message">The cloud save changed on another device. You can load it or keep this device’s settings and loadout. The cloud balance and XP are kept to prevent duplicate rewards.</p><div class="account-actions"><button data-account-action="use-cloud">Use cloud save</button><button data-account-action="keep-device">Keep device settings and loadout</button></div>':'';
+let deletion=accountDeleteConfirm?'<p class="account-message">This deletes the Supabase account and cloud progression. Existing leaderboard rows remain but are anonymized.</p><button class="account-danger" data-account-action="delete-confirm">Confirm permanent deletion</button>':'<button data-account-action="delete-request">Delete account</button>';
+return '<p>Signed in as <b>'+escapeHtml(authProfile?.username||'Choose a gaming username')+'</b></p><p class="account-private">Private account email: '+escapeHtml(authSession.user.email||'not provided')+'</p>'+usernameField+'<p class="account-private">Cloud status: '+escapeHtml(cloudStatus)+'</p>'+conflict+(authRecoveryMode?'<form id="accountForm" class="account-form"><label class="account-field">New password<input id="authNewPassword" type="password" minlength="8" autocomplete="new-password" required></label><div class="account-actions"><button type="submit" data-auth-action="password-update">Update password</button></div></form>':'')+'<div class="account-actions"><button data-account-action="sync">Sync now</button><button data-account-action="logout">Sign out</button>'+deletion+'</div>';
+}
+function showAccount(message='',confirmDelete=false){
+if(message)accountMessage=message;if(confirmDelete)accountDeleteConfirm=true;
+let html=accountFormHtml()+(accountMessage?'<p class="account-message" role="status">'+escapeHtml(accountMessage)+'</p>':'');
+dialog('account','Blackwater / Account',authSession?'Account & cloud progression':'Guest / Account',html,'Back to menu',()=>{accountDeleteConfirm=false;setMode('menu')});
+}
+async function signUpAccount(form){
+let username=form.querySelector('#authUsername').value.trim(),email=form.querySelector('#authEmail').value.trim(),password=form.querySelector('#authPassword').value;
+if(!/^[A-Za-z0-9_]{3,16}$/.test(username))throw new Error('Choose a unique username using 3–16 letters, numbers, or underscores.');
+if(password.length<8)throw new Error('Password must contain at least 8 characters.');
+let result=await authRequest('/signup',{method:'POST',body:{email,password,data:{username}}});
+if(result.access_token){persistSession(result);accountMessage='Account created. Your guest progression is being transferred once.';await completeAuthentication();showAccount(accountMessage)}
+else{showAccount('Check your email to confirm the account, then sign in. Your selected gaming username is saved with the registration.')}
+}
+async function signInAccount(form){
+let result=await authRequest('/token?grant_type=password',{method:'POST',body:{email:form.querySelector('#authEmail').value.trim(),password:form.querySelector('#authPassword').value}});
+persistSession(result);accountMessage='Signed in.';await completeAuthentication();showAccount(accountMessage)}
+async function handleAccountAction(action){
+accountMessage='';
+try{
+if(action==='guest'){setMode('menu');return}
+if(action==='google'){await googleSignIn();return}
+if(action==='recover'){
+let email=$('authEmail')?.value.trim();if(!email){showAccount('Enter your email first, then choose Send password reset.');return}
+let redirect=location.origin+location.pathname;
+await authRequest('/recover?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:{email}});
+showAccount('If that email belongs to an account, a reset link has been sent.');return}
+if(['logout','sync','delete-confirm','use-cloud','keep-device'].includes(action)&&cloudBusy){showAccount('Wait for the current cloud operation to finish.');return}
+if(action==='logout'){
+try{await authRequest('/logout',{method:'POST',token:authSession?.access_token})}catch{}
+forgetSession();cloudReady=false;cloudRevision=0;cloudSnapshot=null;cloudConflict=null;accountDeleteConfirm=false;
+let guest=null;try{guest=JSON.parse(localStorage.getItem(guestBackupKey)||'null')}catch{}
+profile=normalizeProfile(guest||emptyProfile());try{localStorage.removeItem(cloudMetaKey)}catch{}saveProfile();restoreCloudSettings();cloudStatus='Signed out. Guest progress remains on this device.';showAccount(cloudStatus);return}
+if(action==='sync'){
+if(!authSession){showAccount('Sign in to synchronize cloud progression.');return}
+await completeAuthentication();showAccount(cloudStatus);return}
+if(action==='delete-request'){showAccount('',true);return}
+if(action==='delete-confirm'){
+let deletedUser=authSession.user.id;
+if(await supabaseRpc('delete_my_account')!==true)throw new Error('The account could not be deleted. Sign in again and retry.');
+clearPendingCloud(deletedUser);
+try{localStorage.removeItem(cacheKeyFor(deletedUser))}catch{}
+forgetSession();cloudReady=false;cloudRevision=0;cloudSnapshot=null;cloudConflict=null;profile=emptyProfile();
+for(let key of [progressionKey,guestIdKey,guestBackupKey,cloudMetaKey,'deadshift-aim','deadshift-survival-save-1','deadshift-120','deadshift-120-time'])try{localStorage.removeItem(key)}catch{}
+for(let v=0;v<4;v++)for(let d=0;d<3;d++){let scoreKeyName=v===0&&d===1?'deadshift-120':'deadshift-120-'+v+'-'+d;try{localStorage.removeItem(scoreKeyName);localStorage.removeItem(scoreKeyName+'-time')}catch{}}
+cloudStatus='Account and cloud progression deleted. Public scores were anonymized.';showAccount(cloudStatus);return}
+if(action==='use-cloud'&&cloudConflict){
+profile=normalizeProfile(cloudConflict.progress);restoreCloudSettings();cloudRevision=cloudConflict.revision;cloudConflict=null;cloudReady=true;saveProfile();clearPendingCloud(authSession.user.id);writeCloudCache(authSession.user.id);cloudStatus='Cloud save loaded.';showAccount(cloudStatus);return}
+if(action==='keep-device'&&cloudConflict){
+let device=profile;
+profile=normalizeProfile(cloudConflict.progress);
+profile.settings={...device.settings};
+profile.loadout=normalizeProfile(device).loadout;
+profile.perks=device.perks.map((perks,i)=>perks.filter(id=>unlockedPerk(i,id)));
+for(let [category,id] of Object.entries(device.equipped)){
+if(!id||profile.ownedCosmetics.includes(id))profile.equipped[category]=id
+}
+cloudRevision=cloudConflict.revision;cloudConflict=null;cloudReady=true;
+clearPendingCloud(authSession.user.id);saveProfile();restoreCloudSettings();
+await requestCloudSave();showAccount(cloudStatus);return}
+}catch(error){showAccount(error.message)}
+}
+$('info').addEventListener('click',e=>{
+let button=e.target.closest('button');if(button?.dataset.accountAction)handleAccountAction(button.dataset.accountAction)});
+$('info').addEventListener('submit',e=>{
+if(!['accountForm','usernameForm'].includes(e.target.id))return;
+e.preventDefault();
+(async()=>{
+try{
+if(e.target.id==='usernameForm'){
+let value=e.target.querySelector('#accountUsername').value.trim();
+if(!/^[A-Za-z0-9_]{3,16}$/.test(value))throw new Error('Choose a username using 3–16 letters, numbers, or underscores.');
+authProfile={username:await supabaseRpc('set_my_username',{p_username:value})};writeCloudCache(authSession.user.id);showAccount('Gaming username saved.');return}
+let action=e.submitter?.dataset.authAction;
+if(action==='signup')await signUpAccount(e.target);
+else if(action==='login')await signInAccount(e.target);
+else if(action==='password-update'){
+let password=e.target.querySelector('#authNewPassword').value;if(password.length<8)throw new Error('Password must contain at least 8 characters.');
+await authRequest('/user',{method:'PUT',token:(await ensureSession()).access_token,body:{password}});
+authRecoveryMode=false;showAccount('Password updated.')}
+}catch(error){showAccount(error.message)}})()});
+$('account').onclick=()=>{accountMessage='';showAccount()};
+async function initializeAuth(){
+try{await processAuthCallback()}catch(error){accountMessage=error.message}
+if(!authSession){try{let stored=JSON.parse(localStorage.getItem(authSessionKey)||'null');if(stored?.access_token&&stored?.refresh_token&&stored?.user?.id)authSession=stored}catch{}}
+if(authSession){
+try{
+await ensureSession();authIdentity=await authRequest('/user',{method:'GET',token:authSession.access_token});
+persistSession({...authSession,user:authIdentity});
+await completeAuthentication()
+}catch(error){
+if(error.status===401||error.code==='refresh_token_not_found'||error.code==='refresh_token_already_used'){
+forgetSession();
+try{
+if(localStorage.getItem(cloudMetaKey)){profile=normalizeProfile(JSON.parse(localStorage.getItem(guestBackupKey)||'null'));localStorage.removeItem(cloudMetaKey);saveProfile();restoreCloudSettings()}
+}catch{}
+}
+let cached=authSession?.user?.id&&readCloudCache(authSession.user.id);
+if(cached){authProfile={username:cached.username||''};applyCloudResult({revision:cached.revision,reward_sequence:cached.reward_sequence,progress:cached.progress});cloudStatus='Offline: using this account’s cached progression.'}
+else cloudStatus='Could not reach the account service. Guest gameplay is still available.'}}
+if(authRecoveryMode||accountMessage)showAccount(accountMessage)}
+addEventListener('online',()=>{if(authSession&&readPendingCloud(authSession.user.id))requestCloudSave()});
+initializeAuth();
+function toggleSound(){silent=!silent;profile.settings.sound=!silent;saveProfile();requestCloudSave();if(master)master.gain.value=silent?0:.26;$('waves').setAttribute('d',silent?'M16 9l6 6m0-6l-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14');$('sound').title=silent?'Unmute (M)':'Mute (M)';if(!silent){unlock();chime()}}
 function fullscreen(){if(!document.documentElement.requestFullscreen){$('full').hidden=true;return}if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
 
 const duties=['Clear a path • watch the edges','Dodge acid • collect supplies','Survive the brutes','Hold the green pad for 3s'];
@@ -1365,24 +1735,28 @@ function help(){
 if(mobile){dialog('help','Touch controls','How to play',rows([['Move','LEFT STICK'],['Aim and fire','RIGHT STICK'],['Switch guns','TAP WEAPON'],['Reload','LOAD'],['Dodge / Throwable','DASH / THROW'],['Cycle throwable','NEXT'],['Shockwave after 1 minute','PULSE'],['Aim assist','TAP AIM ON / OFF']])+'<p>Drag the right stick toward enemies to shoot. The throwable follows your aim. Tap the minimap for the full map or pause to save.</p>Turn your phone sideways for landscape play.','Got it',()=>setMode('menu'));return}
 dialog('help','Blackwater / Field manual','How to play',rows([['Move / Dash','WASD or arrows / SPACE'],['Aim / Fire','MOUSE / LEFT CLICK'],['Weapons / Reload','1 – 4 or wheel / R'],['Throwable / Cycle','G or RIGHT CLICK / T'],['Shockwave • ready at 01:00','Q'],['Tactical map','TAB or tap minimap'],['Pause / Sound / Fullscreen','ESC / M / F']])+'<p>Pink raiders shoot at you. Reach teal survivors for backup. Grab gold caches before looters do. Dodge red circles.</p>Regular and Mayhem require a 3s extraction. Holdout lasts 2 minutes. Endless has no timer limit and refreshes Q every minute.','Got it',()=>setMode('menu'))}
 function pause(){
-if(mode==='play'){if(profileDirty){saveProfile();profileDirty=false}dialog('pause',variants[variant]+' • '+difficulties[difficulty]+' / '+(isEndless()?'WAVE '+waveNumber()+' • '+time(elapsed):time(Math.ceil(clock))+' LEFT'),'Run paused',objective()+'. '+(isEndless()?'No extraction. A Warden arrives every fourth wave. Shockwave recharges every minute.':variant===1?'Survive to the end of the timer.':level===3?'Leaving the pad resets the hold.':'A landing pad opens with 30 seconds left.')+'<p>Save &amp; quit keeps one run in this browser, replacing your previous save. Main menu leaves the current run without saving.</p>'+rows([['Infected killed',kills],['Time survived',time(elapsed)],mobile?['Map / Reload / Weapons','TAP MAP / LOAD / GUN']:['Map / Reload / Weapons','TAB / R / 1–4']]),'Resume',()=>setMode('play'))}
+if(mode==='play'){if(profileDirty){saveProfile();profileDirty=false}requestCloudSave();dialog('pause',variants[variant]+' • '+difficulties[difficulty]+' / '+(isEndless()?'WAVE '+waveNumber()+' • '+time(elapsed):time(Math.ceil(clock))+' LEFT'),'Run paused',objective()+'. '+(isEndless()?'No extraction. A Warden arrives every fourth wave. Shockwave recharges every minute.':variant===1?'Survive to the end of the timer.':level===3?'Leaving the pad resets the hold.':'A landing pad opens with 30 seconds left.')+'<p>Save &amp; quit keeps one run in this browser, replacing your previous save. Main menu leaves the current run without saving.</p>'+rows([['Infected killed',kills],['Time survived',time(elapsed)],mobile?['Map / Reload / Weapons','TAP MAP / LOAD / GUN']:['Map / Reload / Weapons','TAB / R / 1–4']]),'Resume',()=>setMode('play'))}
 else if(mode==='pause')setMode('play')}
 function finish(title){
 let win=title==='Extracted'||title==='Survived';fx(win?550:210,win?1120:30,.68,.44,'triangle');
 try{localStorage.removeItem(slot)}catch{}
 if(win)awardPoints(2500);
 let endCoins=50+kills*2+Math.floor(elapsed/10);awardCoins(endCoins);awardPlayerXp(25+kills*5+Math.floor(elapsed/2));
+profile.stats.runs++;profile.stats.survivalSeconds+=Math.floor(elapsed);profile.stats.raiderKills+=raiderKills;profile.stats.rescues+=saves;
+let bestKey=variant+'-'+difficulty;profile.bestScores[bestKey]=Math.max(profile.bestScores[bestKey]||0,points);
+if(win)unlockAchievement('survivor');
 updateChallenges();saveProfile();profileDirty=false;clearPowerups();
 if(isEndless()){try{localStorage.setItem(scoreKey()+'-time',String(Math.max(elapsed,readLongest())))}catch{}}
 record=Math.max(points,record);try{localStorage.setItem(scoreKey(),String(record))}catch{}
+requestCloudSave();
 let line=title==='Survived'?'You held out for the full two minutes.':win?(boss.hp<=0?'You took down the Warden and made the last flight.':'You slipped past the Warden and made the last flight.'):title==='Flight missed'?'The last flight left. Stay on the green pad for 3 seconds before the clock expires.':'Dash through danger with Space. The pistol has unlimited spare magazines.';
-dialog('end',variants[variant]+' / '+difficulties[difficulty]+' / '+(isEndless()?'Wave '+waveNumber():phaseName()),title,rows([...(isEndless()?[['Best survival time',time(readLongest())]]:[]),['Kills',kills],['Survival time',time(elapsed)],['Raiders down / Rescues',raiderKills+' / '+saves],['Best kill chain',streak],['Run reward',endCoins+' coins'],['Progression',playerLevel()+' • '+profile.xp+' XP'],['Score / Best',points+' / '+record]])+'<p>'+line+'</p>'+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser.</p>':'')+(mobile?'Tap Restart for a new run.':'Press Enter for an instant restart.')+'<div class="score-submit"><label for="scoreName">Leaderboard name (1–16 characters)</label><input id="scoreName" maxlength="16" autocomplete="nickname" placeholder="Choose a name"><p id="scoreStatus">Optional: submit this run to the global leaderboard.</p></div>','Restart',begin);
+let scoreIdentity=authSession?'<p id="scoreStatus">Leaderboard submission will use your gaming username: <b>'+escapeHtml(authProfile?.username||'Set a username in Account')+'</b>. Email and provider details are private.</p>':'<div class="score-submit"><label for="scoreName">Gaming username (3–16 letters, numbers, or _)</label><input id="scoreName" maxlength="16" minlength="3" pattern="[A-Za-z0-9_]{3,16}" autocomplete="nickname" placeholder="Choose a name"><p id="scoreStatus">Optional: submit this run to the global leaderboard.</p></div>';
+dialog('end',variants[variant]+' / '+difficulties[difficulty]+' / '+(isEndless()?'Wave '+waveNumber():phaseName()),title,rows([...(isEndless()?[['Best survival time',time(readLongest())]]:[]),['Kills',kills],['Survival time',time(elapsed)],['Raiders down / Rescues',raiderKills+' / '+saves],['Best kill chain',streak],['Run reward',endCoins+' coins'],['Progression',playerLevel()+' • '+profile.xp+' XP'],['Score / Best',points+' / '+record]])+'<p>'+line+'</p>'+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser.</p>':'')+(mobile?'Tap Restart for a new run.':'Press Enter for an instant restart.')+scoreIdentity,'Restart',begin);
 $('submitScore').disabled=false;$('submitScore').textContent='Submit score';$('submitScore').onclick=submitScore}
 $('start').onclick=()=>{unlock();begin()};$('armory').onclick=()=>showArmory();$('back').onclick=()=>setMode('menu');$('help').onclick=help;$('leaderboard').onclick=showLeaderboard;$('sound').onclick=toggleSound;$('full').onclick=fullscreen;
 function aim(e){Object.assign(mouse,phonePoint(e));if(mode==='play')p.a=aimAngle()}
 function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
-let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=true,facing=0;
-try{assist=localStorage.getItem('deadshift-aim')!=='off'}catch{}
+let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=profile.settings.aimAssist,facing=0;
 const sticks=[{x:76,y:245,id:null,dx:0,dy:0},{x:564,y:245,id:null,dx:0,dy:0}];
 const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT']];
 function phonePoint(e){
@@ -1408,7 +1782,7 @@ e.preventDefault();mobile=true;
 if(mode==='map'){setMode('play');return}
 let q=phonePoint(e),{x,y}=q;
 if(y<36&&x>555){pause();return}
-if(y<36&&x>465){assist=!assist;try{localStorage.setItem('deadshift-aim',assist?'on':'off')}catch{}return}
+if(y<36&&x>465){assist=!assist;profile.settings.aimAssist=assist;try{localStorage.setItem('deadshift-aim',assist?'on':'off')}catch{}saveProfile();requestCloudSave();return}
 if(x>=530&&y<111){setMode('map');return}
 if(y>=320){if(x>=171&&x<482)equip(Math.floor((x-171)/78));else if(x>=482)reload();return}
 let j=actions.findIndex(([a,b])=>Math.hypot(x-a,y-b)<24);
