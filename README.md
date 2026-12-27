@@ -129,8 +129,9 @@ modes. Guests can still earn XP locally for later account transfer. Player
 levels and map unlocks become available after account sync. Endless keeps its
 automatic rotation.
 
-The main menu shows the selected mode’s leaderboard on the left and run setup
-on the right. **Easy** is selected on load. Choose **Easy**, **Normal**, or
+Pick a game mode from the opening menu to enter match setup. That screen shows
+the mode’s leaderboard on the left and run setup on the right. **Easy** is
+selected when setup opens. Choose **Easy**, **Normal**, or
 **Nightmare** on either side to update both the board and the next run.
 **Refresh** reloads the current board. On desktop, **L** focuses and refreshes
 the leaderboard. Scores rank against the same mode and difficulty across all

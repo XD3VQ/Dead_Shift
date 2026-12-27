@@ -11,6 +11,15 @@ canvas,.layer{position:absolute;inset:0;width:100%;height:100%}canvas{image-rend
 #film{background:radial-gradient(ellipse,#07151d00 45%,#040a1059 100%);pointer-events:none}
 #menu{background:linear-gradient(90deg,#050b10e8 0%,#050d13ab 42%,#050d13cb 62%,#050b10f0 100%),linear-gradient(0deg,#050d157b,transparent 65%)}
 #splash{position:absolute;left:52%;right:5%;top:8.2%}
+#menu:not(.setup){background:linear-gradient(90deg,#050b10f4 0%,#050d13e8 25%,#060d1380 53%,transparent 77%)}
+#menu:not(.setup) #splash{left:7.3%;right:auto;width:45%;top:7%}
+#menu:not(.setup) #logo{width:32cqw;height:20.44cqw}
+#modeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55cqw;margin:1.1cqw 0}
+#modeChoices>span{grid-column:1/-1;width:auto}
+#modeChoices button{min-height:3.7cqw;text-transform:uppercase;text-align:left;padding:0 .9cqw}
+#setup-actions{display:flex;align-items:center;gap:1cqw}
+#setupBack{padding:.6cqw;color:#e1efeb}
+@media(pointer:coarse){#modeChoices button{min-height:4.5cqw}}
 .tag{font-size:1.02cqw;letter-spacing:.24em;display:flex;align-items:center;gap:1cqw;color:#ffce57;text-transform:uppercase}
 .stripes{width:3.2cqw;height:.88cqw;transform:skewX(-28deg);background:repeating-linear-gradient(90deg,currentColor 0 .54cqw,transparent .54cqw .82cqw)}
 #logo{position:relative;display:block;width:24cqw;height:15.33cqw;margin:.7cqw 0 1cqw;filter:drop-shadow(.28cqw .35cqw #090d10);image-rendering:auto}
@@ -150,13 +159,15 @@ main{width:min(100vw,177.7778dvh)}
   <div id="rankingResults" tabindex="0" aria-label="Ranked scores" aria-live="polite" aria-busy="true"></div>
 </section>
 <div id="splash">
-<div class="tag"><span class="stripes"></span>Zombie Survival</div>
+<div class="tag"><span class="stripes"></span><span id="menuTag">Zombie Survival</span></div>
 <canvas id="logo" width="1008" height="644" aria-label="Dead Shift"></canvas>
-<div class="choices" role="group" aria-label="Game mode"><span>MODE</span><button data-mode="0">Regular</button><button data-mode="3">Endless</button><button data-mode="1">Holdout</button><button data-mode="2">Mayhem</button></div>
+<div class="choices" id="modeChoices" role="group" aria-label="Game mode"><span>CHOOSE GAME MODE</span><button data-mode="0">Regular</button><button data-mode="3">Endless</button><button data-mode="1">Holdout</button><button data-mode="2">Mayhem</button></div>
+<div id="setupControls" hidden>
 <div class="choices" role="group" aria-label="Difficulty"><span>DIFFICULTY</span><button data-diff="0">Easy</button><button data-diff="1">Normal</button><button data-diff="2">Nightmare</button></div>
 <div id="run-tools"><button type="button" id="mapPicker">Map: Blackwater</button><span id="rotation-label" hidden>Automatic map rotation</span></div>
 <div id="sub">Two minutes. One last flight.<br>Outrun the horde. Hold the landing zone for 3 seconds.</div>
-<button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button>
+<div id="setup-actions"><button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button><button class="minor" id="setupBack" type="button">Change mode</button></div>
+</div>
 <div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
 </div>
 <div id="credit">BLACKWATER &nbsp; / &nbsp; EVACUATION</div>
@@ -342,7 +353,7 @@ function showMapPicker(){
     return '<button type="button" class="map-choice" data-map="'+mapIndex+'" aria-pressed="'+(mapIndex===index)+'"'+(mapIsUnlocked(mapIndex)?'':' disabled')+'><span class="map-color" style="background:'+theme.light+'"></span><span>'+theme.name+'<small>'+requirement+'</small></span></button>';
   }).join('');
   const note=authSession?(cloudReady?'New maps unlock as your account levels up.':'Sync your account to check map unlocks.'):'Sign in to use your earned XP, level up, and unlock maps.';
-  dialog('map-picker',variants[variant]+' / Maps','Choose a map','<p>'+note+'</p><div class="map-grid">'+cards+'</div>','Done',()=>setMode('menu'));
+  dialog('map-picker',variants[variant]+' / Maps','Choose a map','<p>'+note+'</p><div class="map-grid">'+cards+'</div>','Done',()=>setMode('setup'));
   $('info').scrollTop=0;
   if(!authSession){
     const button=document.createElement('button');
@@ -1243,9 +1254,13 @@ $('sub').textContent=descriptions[variant];
 record=0;try{record=+localStorage.getItem(scoreKey())||0}catch{}
 $('credit').textContent=highlight();updateMapPicker();
 for(const button of document.querySelectorAll('[data-rank-diff]'))button.setAttribute('aria-pressed',String(Number(button.dataset.rankDiff)===difficulty));
-if(mode==='menu')loadLeaderboard()
+if(mode==='setup')loadLeaderboard()
 }
-document.querySelectorAll('.choices button').forEach(el=>el.onclick=()=>el.dataset.mode!==undefined?selectRun(0,+el.dataset.mode):selectRun(1,+el.dataset.diff));
+document.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>{
+selectRun(0,Number(el.dataset.mode));selectRun(1,0);setMode('setup');
+$('start').focus({preventScroll:true});
+});
+document.querySelectorAll('[data-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.diff)));
 document.querySelectorAll('[data-rank-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.rankDiff)));
 function objective(){if(isEndless())return (boss&&boss.hp>0?'Evade the Warden':'Keep moving')+' • Wave '+(waveNumber()+1)+' in '+Math.max(1,Math.ceil(30-waveProgress()*30))+'s';return variant===1&&level===3?'Stay alive until 00:00':duties[level]}
 function phaseName(){if(isEndless()&&waveNumber()>=4)return endlessNames[waveNumber()%4];return variant===1&&level===3?'LAST STAND':stages[level]}
@@ -1717,7 +1732,7 @@ function bar(x,y,w,v,k){h.fillStyle='#314049';h.fillRect(x,y,w,3);h.fillStyle=k;
 function pad(n){return String(n).padStart(2,'0')}
 function time(s){return pad(Math.floor(s/60))+':'+pad(Math.floor(s%60))}
 function dialog(m,label,title,info,go,fn){
-setMode(m);$('label').textContent=label;$('title').textContent=title;$('info').innerHTML=info;$('go').innerHTML=go+'<span>»</span>';$('go').onclick=fn;$('back').hidden=m==='help'}
+setMode(m);$('label').textContent=label;$('title').textContent=title;$('info').innerHTML=info;$('go').innerHTML=go+'<span>»</span>';$('go').onclick=fn;$('back').hidden=m==='help';$('back').textContent=m==='map-picker'?'Back to setup':'Main menu'}
 function rows(list){return list.map(([x,y])=>'<div class="row"><span>'+x+'</span><b>'+y+'</b></div>').join('')}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function armoryTabs(tab){return '<div class="armory-tabs">'+[['loadout','Loadout'],['weapons','Weapons & Perks'],['cosmetics','Cosmetics Shop'],['progress','Progress']].map(([id,label])=>'<button data-armory-tab="'+id+'" aria-current="'+(tab===id)+'">'+label+'</button>').join('')+'</div>'}
@@ -1838,7 +1853,7 @@ else{
 let response=await fetch(leaderboardUrl,{method:'POST',headers:{apikey:supabasePublishableKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({player_name:name,score:Math.max(0,Math.floor(points)),mode:variants[variant],difficulty:difficulties[difficulty],kills:Math.max(0,Math.floor(kills))})});
 if(!response.ok){let error=await response.json().catch(()=>null);throw new Error(error?.code==='54000'?'The guest leaderboard submission limit was reached. Please wait before trying again.':'Supabase rejected the score (HTTP '+response.status+'). Check the account SQL setup and table permissions.')}}
 leaderboardCache.delete(scoreBoardKey);
-if(mode==='menu')loadLeaderboard(true);
+if(mode==='setup')loadLeaderboard(true);
 if(status.isConnected){status.textContent='Score submitted to the global leaderboard.';button.textContent='Submitted';}
 }catch(error){if(status.isConnected){status.textContent='Score was not submitted: '+error.message;button.disabled=false}}
 }
@@ -1953,7 +1968,7 @@ localStorage.setItem(guestIdKey,id);return id}catch{return null}}
 function restoreCloudSettings(){
 silent=profile.settings.sound===false;
 if(typeof assist!=='undefined')assist=profile.settings.aimAssist!==false;
-applyAudioMix();if(mode==='menu')updateMapPicker()}
+applyAudioMix();if(mode==='setup')updateMapPicker()}
 function applyCloudResult(result){
 if(!result?.progress||!Number.isFinite(Number(result.revision)))throw new Error('Supabase returned an invalid progression record.');
 profile=normalizeProfile(result.progress);cloudSnapshot=normalizeProfile(result.progress);cloudRevision=Number(result.revision);if(Number.isSafeInteger(Number(result.reward_sequence))&&Number(result.reward_sequence)>=0)cloudRewardSequence=Number(result.reward_sequence);cloudReady=true;profileSaveFailed=false;saveProfile();restoreCloudSettings()}
@@ -2156,7 +2171,7 @@ $('info').addEventListener('click',e=>{
 let button=e.target.closest('button');
 if(mode==='map-picker'&&button?.dataset.map!==undefined){
 const index=Number(button.dataset.map);
-if(!isEndless()&&mapIsUnlocked(index)){selectedMaps[variant]=index;setMode('menu');$('mapPicker').focus()}
+if(!isEndless()&&mapIsUnlocked(index)){selectedMaps[variant]=index;setMode('setup');$('mapPicker').focus()}
 return
 }
 if(button?.dataset.accountAction)handleAccountAction(button.dataset.accountAction)});
@@ -2349,10 +2364,15 @@ let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';
 function setMode(m){
 if(m!=='account')returnToMatchResults=null;
 resetPads();mode=m;held=false;keys={};shotBuffer=0;
-$('audioSettings').hidden=m!=='menu'&&m!=='pause';
-$('menu').hidden=m!=='menu';$('modal').hidden=['menu','play','map'].includes(m);$('tools').hidden=m==='play'||m==='map';
+const menuVisible=m==='menu'||m==='setup';
+$('audioSettings').hidden=!menuVisible&&m!=='pause';
+$('menu').hidden=!menuVisible;$('menu').classList.toggle('setup',m==='setup');
+$('leaderboardPanel').hidden=m!=='setup';$('setupControls').hidden=m!=='setup';
+$('modeChoices').hidden=m!=='menu';$('links').hidden=m!=='menu';
+$('menuTag').textContent=m==='setup'?variants[variant]+' / Match setup':'Zombie Survival';
+$('modal').hidden=menuVisible||m==='play'||m==='map';$('tools').hidden=m==='play'||m==='map';
 $('stage').style.cursor=m==='play'?'none':m==='map'?'pointer':'default';
-$('save').hidden=m!=='pause';$('submitScore').hidden=m!=='end';if(m==='menu'){refreshSave();updateMapPicker();loadLeaderboard();level=0;$('credit').textContent=highlight();terrain();h.clearRect(0,0,640,360);preview()}
+$('save').hidden=m!=='pause';$('submitScore').hidden=m!=='end';if(menuVisible){if(m==='menu')refreshSave();else{updateMapPicker();loadLeaderboard()}level=0;$('credit').textContent=highlight();terrain();h.clearRect(0,0,640,360);preview()}
 if(m==='play'){last=performance.now();p.a=aimAngle();draw()}
 if(m==='map')mapView(true)}
 function help(){
@@ -2367,11 +2387,11 @@ requestCloudSave();showPausedRun()
 }else if(mode==='pause')setMode('play')
 }
 function showAudioSettings(){
-const returnToPause=mode==='pause';
+const returnMode=mode;
 const settings=profile.settings.audio;
 const sliders=audioOptions.map(([key,label])=>'<label class="audio-setting" for="audio-'+key+'"><span>'+label+'</span><input id="audio-'+key+'" type="range" min="0" max="100" step="1" data-audio="'+key+'" value="'+settings[key]+'"><output id="volume-'+key+'" for="audio-'+key+'">'+settings[key]+'%</output></label>').join('');
 const switches=audioToggles.map(([key,label])=>'<label class="audio-setting" for="audio-'+key+'"><span>'+label+'</span><input id="audio-'+key+'" type="checkbox" data-audio="'+key+'"'+(settings[key]?' checked':'')+'></label>').join('');
-dialog('audio','Blackwater / Settings','Audio settings','<div class="audio-settings">'+sliders+switches+'</div>','Done',()=>{if(returnToPause)showPausedRun();else setMode('menu')});
+dialog('audio','Blackwater / Settings','Audio settings','<div class="audio-settings">'+sliders+switches+'</div>','Done',()=>{if(returnMode==='pause')showPausedRun();else setMode(returnMode)});
 $('back').hidden=true;$('info').scrollTop=0;
 }
 $('info').addEventListener('input',event=>{
@@ -2437,7 +2457,7 @@ $('saveProgressAccount').focus({preventScroll:true})
 }
 }
 
-$('start').onclick=()=>{unlock();begin()};$('armory').onclick=()=>showArmory();$('back').onclick=()=>setMode('menu');$('help').onclick=help;$('leaderboard').onclick=()=>loadLeaderboard(true);$('mapPicker').onclick=showMapPicker;$('sound').onclick=toggleSound;$('audioSettings').onclick=showAudioSettings;$('full').onclick=fullscreen;
+$('start').onclick=()=>{unlock();begin()};$('armory').onclick=()=>showArmory();$('back').onclick=()=>setMode(mode==='map-picker'?'setup':'menu');$('setupBack').onclick=()=>{setMode('menu');document.querySelector(`[data-mode="${variant}"]`).focus()};$('help').onclick=help;$('leaderboard').onclick=()=>loadLeaderboard(true);$('mapPicker').onclick=showMapPicker;$('sound').onclick=toggleSound;$('audioSettings').onclick=showAudioSettings;$('full').onclick=fullscreen;
 function aim(e){Object.assign(mouse,phonePoint(e));if(mode==='play')p.a=aimAngle()}
 function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=profile.settings.aimAssist,facing=0;
@@ -2519,11 +2539,11 @@ let k=e.code;
 if(mode!=='play'&&e.target instanceof HTMLElement&&e.target.matches('input,textarea,select')&&k!=='Escape')return;
 if(k==='Tab'&&(mode==='play'||mode==='map')){e.preventDefault();if(!e.repeat)setMode(mode==='map'?'play':'map');return}
 if(e.repeat)return;
-if(k==='KeyL'&&mode==='menu'){$('leaderboardPanel').focus();loadLeaderboard(true);return}
+if(k==='KeyL'&&mode==='setup'){$('leaderboardPanel').focus();loadLeaderboard(true);return}
 if(k==='KeyM')toggleSound();if(k==='KeyF')fullscreen();
-if(k==='Escape'||k==='KeyP'){if(mode==='audio'&&k==='Escape')$('go').click();else if(['help','map-picker'].includes(mode))setMode('menu');else if(mode==='map')setMode('play');else pause();return}
+if(k==='Escape'||k==='KeyP'){if(mode==='audio'&&k==='Escape')$('go').click();else if(mode==='map-picker')setMode('setup');else if(mode==='help'||mode==='setup')setMode('menu');else if(mode==='map')setMode('play');else pause();return}
 if(mode!=='play'){
-if(k==='Enter'&&!document.activeElement.matches('button,input,textarea,select,a[href]')){e.preventDefault();if(mode==='menu')$('start').click();else if(mode==='map')setMode('play');else $('go').click()}return}
+if(k==='Enter'&&!document.activeElement.matches('button,input,textarea,select,a[href]')){e.preventDefault();if(mode==='menu')document.querySelector(`[data-mode="${variant}"]`).click();else if(mode==='setup')$('start').click();else if(mode==='map')setMode('play');else $('go').click()}return}
 if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();keys[k]=true;
 if(k==='KeyR')reload();if(k==='KeyG')toss();if(k==='KeyT')cycleThrowable();if(k==='KeyQ')pulse();if(/^Digit[1-4]$/.test(k))equip(+k[5]-1)});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -2533,7 +2553,7 @@ let last=performance.now();
 function frame(now){
 updateMusic();
 let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;
-if(mode==='menu'){tick+=dt;preview()}
+if(mode==='menu'||mode==='setup'){tick+=dt;preview()}
 if(mode==='play'){tick+=dt;while(dt>0&&mode==='play'){let step=Math.min(dt,1/90);update(step);dt-=step}if(mode==='play')draw()}
 requestAnimationFrame(frame)}
 selectRun(0,0);setMode('menu');requestAnimationFrame(frame);
