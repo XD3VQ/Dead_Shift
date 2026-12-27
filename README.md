@@ -119,3 +119,25 @@ effects have separate switches. Guests keep these preferences on their
 device. Signed-in players sync them between devices. The soundtrack and
 environmental sounds are synthesized locally with Web Audio. The existing
 account migration already accepts these settings.
+
+### Map selection and ranked score views
+
+Regular, Holdout, and Mayhem each let players choose a fixed map before the
+match. Blackwater is open to everyone. The twelve themed maps unlock in
+rotation order at account levels 2 through 13 and start at Tier I in the timed
+modes. Guests can still earn XP locally for later account transfer. Player
+levels and map unlocks become available after account sync. Endless keeps its
+automatic rotation.
+
+The main menu shows the selected mode’s leaderboard on the left and run setup
+on the right. **Easy** is selected on load. Choose **Easy**, **Normal**, or
+**Nightmare** on either side to update both the board and the next run.
+**Refresh** reloads the current board. On desktop, **L** focuses and refreshes
+the leaderboard. Scores rank against the same mode and difficulty across all
+maps.
+
+The current Supabase leaderboard table works immediately for filtered
+rankings. To show explicit guest labels and equipped cosmetic indicators on
+those boards, apply `supabase-leaderboards.sql` once in the Supabase SQL Editor
+after the account migration. This adds a read RPC and a ranking index without
+changing existing scores or score submission.
