@@ -89,20 +89,10 @@ async function rpc(id,name,params=[]){
     return ok(identity);
    }
    if(path==='/auth/v1/token'){
-    if(target.searchParams.get('grant_type')==='pkce'){
-     assert.equal(data.auth_code,'fixture-code');
-     assert.match(data.code_verifier,/^[A-Za-z0-9_-]{43,128}$/);
-    }
     issued++;return ok({access_token:'test-access',refresh_token:'test-refresh',expires_in:3600,user:identity});}
    if(path==='/auth/v1/user'){
     if(req.method()==='PUT'){assert.equal(data.password,'updated-fixture-password');updatedPassword=true;}
     return ok(identity);
-   }
-   if(path==='/auth/v1/authorize'){
-    assert.equal(target.searchParams.get('provider'),'google');
-    assert.equal(target.searchParams.get('scopes'),'openid email profile');
-    assert.equal(target.searchParams.get('code_challenge_method'),'s256');
-    return r.fulfill({contentType:'text/html',body:'<script>location.replace('+JSON.stringify(url+'?code=fixture-code')+')</script>'});
    }
    if(path==='/auth/v1/logout'){signedOut=true;return ok({});}
    if(path==='/auth/v1/recover')return ok({});
@@ -121,6 +111,35 @@ async function rpc(id,name,params=[]){
   return c;
  }
  async function page(c){const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);return p;}
+ const guestContext=await context({viewport:{width:1366,height:768}});
+ const g=await page(guestContext);
+ await g.click('#start');
+ await g.evaluate(()=>finish('Overrun'));
+ await g.getByRole('heading',{name:'Want to save your progress?'}).waitFor();
+ assert.equal(await g.locator('#info').evaluate(el=>el.firstElementChild.id),'saveProgressPrompt');
+ assert.equal(await g.evaluate(()=>profile.stats.runs),1);
+ await g.keyboard.press('Enter');
+ await g.locator('#authEmail').waitFor();
+ await g.getByRole('button',{name:/back to results/i}).click();
+ assert.equal(await g.locator('#saveProgressPrompt').count(),0);
+ assert.equal(await g.evaluate(()=>profile.stats.runs),1);
+ assert.equal(await g.locator('#submitScore').isVisible(),true);
+ await g.reload();
+ await g.click('#start');
+ await g.evaluate(()=>finish('Overrun'));
+ assert.equal(await g.locator('#saveProgressPrompt').count(),0);
+ assert.equal(await g.evaluate(()=>profile.stats.runs),2);
+ await guestContext.close();
+ const mobileGuest=await context({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+ const mg=await page(mobileGuest);
+ await mg.tap('#start');
+ await mg.evaluate(()=>finish('Overrun'));
+ await mg.tap('#saveProgressGuest');
+ assert.equal(await mg.locator('#saveProgressPrompt').count(),0);
+ assert.equal(await mg.evaluate(()=>mode),'end');
+ assert.equal(await mg.locator('#submitScore').isVisible(),true);
+ await mobileGuest.close();
+ console.log('First-match guest prompt, account return, persistence, and portrait touch dismissal passed');
  const desktop=await context({viewport:{width:1366,height:768}});
  const p=await page(desktop);
  await p.evaluate(prog=>{localStorage.setItem('deadshift-progression-1',JSON.stringify(prog))},{...base,coins:500,stats:{...base.stats,runs:1}});
@@ -147,6 +166,7 @@ async function rpc(id,name,params=[]){
  loseRewardResponse=true;
  await p.evaluate(()=>finish('Overrun'));
  await p.waitForFunction(()=>!cloudBusy);
+ assert.equal(await p.locator('#saveProgressPrompt').count(),0);
  assert.ok(await p.evaluate(()=>readPendingCloud(authSession.user.id)?.rewardEvent));
  const acknowledged=await rpc(testId,'get_my_progress');
  await p.reload();
@@ -178,15 +198,12 @@ async function rpc(id,name,params=[]){
  await p.click('[data-auth-action=password-update]');await p.getByText(/Password updated/).waitFor();
  assert.equal(updatedPassword,true);assert.equal(p.url(),url);
  await p.click('[data-account-action=logout]');
- await p.click('[data-account-action=google]');
- await p.waitForFunction(()=>typeof cloudReady!=='undefined'&&cloudReady);
- assert.equal(p.url(),url);
- await p.click('#account');await p.click('[data-account-action=logout]');
+ assert.equal(await p.getByRole('button',{name:/continue with google/i}).count(),0);
  await m.evaluate(()=>setMode('menu'));await m.tap('#account');
  await m.tap('[data-account-action=delete-request]');await m.tap('[data-account-action=delete-confirm]');
  await m.locator('#authEmail').waitFor();
  assert.equal((await db.query('select 1 from auth.users where id=$1',[testId])).rows.length,0);
- assert.equal(issued,3);
+ assert.equal(issued,2);
  assert.deepEqual(errors,[]);
  await browser.close();
  console.log('Chromium desktop and portrait mobile, simulated Auth with real SQL RPCs, passed');

@@ -39,17 +39,9 @@ sign-in, and recovery. Supabase sends confirmation and recovery messages using
 the project's configured email service; verify the email templates and service
 limits in the dashboard.
 
-To enable Google sign-in:
-
-1. Create a Google OAuth client for a web application.
-2. In Google Cloud, add the Supabase callback shown in the Supabase Google
-   provider settings as an **Authorized redirect URI**. It has this form:
-   `https://<project-ref>.supabase.co/auth/v1/callback`.
-3. Enter the Google client ID and client secret only in Supabase
-   **Authentication → Providers → Google**. Never add the secret to this
-   repository.
-4. The game requests only `openid email profile` and uses the player's chosen
-   gaming username—not Google profile data—as leaderboard identity.
+Dead Shift currently offers email sign-in. New accounts use a gaming username,
+email, and password. The first match results offer guests a link to create an
+account or sign in to save progression across devices.
 
 Account emails and auth IDs are private. Public leaderboard access is through
 an RPC that returns only a gaming username, score details, and an optional

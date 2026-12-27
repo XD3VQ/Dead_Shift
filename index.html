@@ -76,6 +76,11 @@ b{color:#ffce57}
 .account-actions button{border:1px solid #53656a;padding:.55cqw .75cqw;color:#e5efeb;background:#142329;font:600 1cqw 'Segoe UI',Arial}
 .account-actions button:hover{border-color:#ffce57;color:#ffce57}
 .account-actions button:disabled{opacity:.5}
+.save-progress-prompt{border:1px solid #53656a;border-left:3px solid #ffce57;padding:.75cqw 1cqw;margin:0 0 1cqw;background:#142329}
+.save-progress-prompt h2{margin:0;color:#ffce57;font-size:1.45em}
+.save-progress-prompt p{margin:.35em 0}
+.save-progress-prompt button{font-size:1em}
+.save-progress-prompt button:first-child{border-color:#ffce57;color:#ffce57}
 .account-danger{border:1px solid #ff5544;padding:.55cqw .75cqw;color:#ff8f7e;background:#28171a;font:600 1cqw 'Segoe UI',Arial}
 .account-danger:hover{background:#522222;color:#fff}
 .account-message{color:#ffce57;min-height:1.4em}
@@ -1228,6 +1233,7 @@ let button=$('submitScore'),status=$('scoreStatus'),name=authSession?'':$('score
 if(button.disabled)return;
 if(authSession&&!authProfile?.username){status.textContent='Choose a gaming username in Account before submitting.';return}
 if(!authSession&&!/^[A-Za-z0-9_]{3,16}$/.test(name)){status.textContent='Use a gaming username with 3–16 letters, numbers, or underscores.';return}
+$('saveProgressPrompt')?.remove();
 button.disabled=true;status.textContent='Submitting score…';
 try{
 if(authSession)await supabaseRpc('submit_my_score',{p_score:Math.max(0,Math.floor(points)),p_mode:variants[variant],p_difficulty:difficulties[difficulty],p_kills:Math.max(0,Math.floor(kills))});
@@ -1463,31 +1469,22 @@ authRecoveryMode=fragment.get('type')==='recovery';cleanAuthUrl();
 let identity=await authRequest('/user',{method:'GET',token:access});
 persistSession({access_token:access,refresh_token:refresh,expires_in:fragment.get('expires_in'),user:identity});return true}}
 return false}
-async function googleSignIn(){
-try{
-if(!crypto?.subtle||!crypto?.getRandomValues)throw new Error('Secure Google sign-in requires HTTPS.');
-let bytes=new Uint8Array(48);crypto.getRandomValues(bytes);
-let verifier=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-let digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
-let challenge=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-sessionStorage.setItem(oauthVerifierKey,verifier);
-let redirect=location.origin+location.pathname,url=new URL(authBase+'/authorize');
-url.searchParams.set('provider','google');url.searchParams.set('redirect_to',redirect);
-url.searchParams.set('scopes','openid email profile');url.searchParams.set('code_challenge',challenge);url.searchParams.set('code_challenge_method','s256');
-location.assign(url.href)
-}catch(error){showAccount(error.message)}}
 function accountFormHtml(){
 if(authRecoveryMode)return '<p>Set a new password for your account.</p><form id="accountForm" class="account-form"><label class="account-field">New password<input id="authNewPassword" type="password" minlength="8" autocomplete="new-password" required></label><div class="account-actions"><button type="submit" data-auth-action="password-update">Update password</button></div></form>';
-if(!authSession)return '<p>Sign in to sync your progression across devices. You can continue as a guest at any time.</p><form id="accountForm" class="account-form"><label class="account-field">Gaming username<input id="authUsername" maxlength="16" autocomplete="nickname"></label><label class="account-field">Email<input id="authEmail" type="email" autocomplete="email" required></label><label class="account-field">Password<input id="authPassword" type="password" minlength="8" autocomplete="current-password" required></label><div class="account-actions"><button type="submit" data-auth-action="signup">Create account</button><button type="submit" data-auth-action="login">Sign in</button></div></form><div class="account-actions"><button data-account-action="google">Continue with Google</button><button data-account-action="recover">Send password reset</button><button data-account-action="guest">Continue as guest</button></div><p class="account-private">Google access is limited to openid, email, and profile. Email and provider details are never shown on the leaderboard.</p>';
+if(!authSession)return '<p>Sign in to sync your progression across devices. You can continue as a guest at any time.</p><form id="accountForm" class="account-form"><label class="account-field">Gaming username (new accounts)<input id="authUsername" maxlength="16" autocomplete="nickname"></label><label class="account-field">Email<input id="authEmail" type="email" autocomplete="email" required></label><label class="account-field">Password<input id="authPassword" type="password" minlength="8" autocomplete="current-password" required></label><div class="account-actions"><button type="submit" data-auth-action="signup">Create account</button><button type="submit" data-auth-action="login">Sign in</button></div></form><div class="account-actions"><button data-account-action="recover">Send password reset</button><button data-account-action="guest">Continue as guest</button></div><p class="account-private">Your email is private and never shown on the leaderboard.</p>';
 let username=authProfile?.username||'',usernameField='<form id="usernameForm" class="account-form"><label class="account-field">Gaming username (3–16 letters, numbers, or _)<input id="accountUsername" maxlength="16" minlength="3" pattern="[A-Za-z0-9_]{3,16}" value="'+escapeHtml(username)+'" autocomplete="nickname" required></label><div class="account-actions"><button type="submit">Save username</button></div></form>';
 let conflict=cloudConflict?'<p class="account-message">The cloud save changed on another device. You can load it or keep this device’s settings and loadout. The cloud balance and XP are kept to prevent duplicate rewards.</p><div class="account-actions"><button data-account-action="use-cloud">Use cloud save</button><button data-account-action="keep-device">Keep device settings and loadout</button></div>':'';
 let deletion=accountDeleteConfirm?'<p class="account-message">This deletes the Supabase account and cloud progression. Existing leaderboard rows remain but are anonymized.</p><button class="account-danger" data-account-action="delete-confirm">Confirm permanent deletion</button>':'<button data-account-action="delete-request">Delete account</button>';
 return '<p>Signed in as <b>'+escapeHtml(authProfile?.username||'Choose a gaming username')+'</b></p><p class="account-private">Private account email: '+escapeHtml(authSession.user.email||'not provided')+'</p>'+usernameField+'<p class="account-private">Cloud status: '+escapeHtml(cloudStatus)+'</p>'+conflict+(authRecoveryMode?'<form id="accountForm" class="account-form"><label class="account-field">New password<input id="authNewPassword" type="password" minlength="8" autocomplete="new-password" required></label><div class="account-actions"><button type="submit" data-auth-action="password-update">Update password</button></div></form>':'')+'<div class="account-actions"><button data-account-action="sync">Sync now</button><button data-account-action="logout">Sign out</button>'+deletion+'</div>';
 }
+let returnToMatchResults=null;
 function showAccount(message='',confirmDelete=false){
 if(message)accountMessage=message;if(confirmDelete)accountDeleteConfirm=true;
 let html=accountFormHtml()+(accountMessage?'<p class="account-message" role="status">'+escapeHtml(accountMessage)+'</p>':'');
-dialog('account','Blackwater / Account',authSession?'Account & cloud progression':'Guest / Account',html,'Back to menu',()=>{accountDeleteConfirm=false;setMode('menu')});
+dialog('account','Blackwater / Account',authSession?'Account & cloud progression':'Guest / Account',html,returnToMatchResults?'Back to results':'Back to menu',()=>{
+accountDeleteConfirm=false;
+if(returnToMatchResults)returnToMatchResults();else setMode('menu')
+});
 }
 async function signUpAccount(form){
 let username=form.querySelector('#authUsername').value.trim(),email=form.querySelector('#authEmail').value.trim(),password=form.querySelector('#authPassword').value;
@@ -1503,8 +1500,7 @@ persistSession(result);accountMessage='Signed in.';await completeAuthentication(
 async function handleAccountAction(action){
 accountMessage='';
 try{
-if(action==='guest'){setMode('menu');return}
-if(action==='google'){await googleSignIn();return}
+if(action==='guest'){if(returnToMatchResults)returnToMatchResults();else setMode('menu');return}
 if(action==='recover'){
 let email=$('authEmail')?.value.trim();if(!email){showAccount('Enter your email first, then choose Send password reset.');return}
 let redirect=location.origin+location.pathname;
@@ -1725,6 +1721,7 @@ let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';
 
 
 function setMode(m){
+if(m!=='account')returnToMatchResults=null;
 resetPads();mode=m;held=false;keys={};shotBuffer=0;
 $('menu').hidden=m!=='menu';$('modal').hidden=['menu','play','map'].includes(m);$('tools').hidden=m==='play'||m==='map';
 $('stage').style.cursor=m==='play'?'none':m==='map'?'pointer':'default';
@@ -1737,6 +1734,7 @@ dialog('help','Blackwater / Field manual','How to play',rows([['Move / Dash','WA
 function pause(){
 if(mode==='play'){if(profileDirty){saveProfile();profileDirty=false}requestCloudSave();dialog('pause',variants[variant]+' • '+difficulties[difficulty]+' / '+(isEndless()?'WAVE '+waveNumber()+' • '+time(elapsed):time(Math.ceil(clock))+' LEFT'),'Run paused',objective()+'. '+(isEndless()?'No extraction. A Warden arrives every fourth wave. Shockwave recharges every minute.':variant===1?'Survive to the end of the timer.':level===3?'Leaving the pad resets the hold.':'A landing pad opens with 30 seconds left.')+'<p>Save &amp; quit keeps one run in this browser, replacing your previous save. Main menu leaves the current run without saving.</p>'+rows([['Infected killed',kills],['Time survived',time(elapsed)],mobile?['Map / Reload / Weapons','TAP MAP / LOAD / GUN']:['Map / Reload / Weapons','TAB / R / 1–4']]),'Resume',()=>setMode('play'))}
 else if(mode==='pause')setMode('play')}
+let guestSavePromptSeen=false;
 function finish(title){
 let win=title==='Extracted'||title==='Survived';fx(win?550:210,win?1120:30,.68,.44,'triangle');
 try{localStorage.removeItem(slot)}catch{}
@@ -1750,9 +1748,42 @@ if(isEndless()){try{localStorage.setItem(scoreKey()+'-time',String(Math.max(elap
 record=Math.max(points,record);try{localStorage.setItem(scoreKey(),String(record))}catch{}
 requestCloudSave();
 let line=title==='Survived'?'You held out for the full two minutes.':win?(boss.hp<=0?'You took down the Warden and made the last flight.':'You slipped past the Warden and made the last flight.'):title==='Flight missed'?'The last flight left. Stay on the green pad for 3 seconds before the clock expires.':'Dash through danger with Space. The pistol has unlimited spare magazines.';
+const label=variants[variant]+' / '+difficulties[difficulty]+' / '+(isEndless()?'Wave '+waveNumber():phaseName());
+const results=rows([...(isEndless()?[['Best survival time',time(readLongest())]]:[]),['Kills',kills],['Survival time',time(elapsed)],['Raiders down / Rescues',raiderKills+' / '+saves],['Best kill chain',streak],['Run reward',endCoins+' coins'],['Progression',playerLevel()+' • '+profile.xp+' XP'],['Score / Best',points+' / '+record]])+'<p>'+line+'</p>'+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser.</p>':'')+(mobile?'Tap Restart for a new run.':'Press Enter for an instant restart.');
+function showResults(prompt=''){
 let scoreIdentity=authSession?'<p id="scoreStatus">Leaderboard submission will use your gaming username: <b>'+escapeHtml(authProfile?.username||'Set a username in Account')+'</b>. Email and provider details are private.</p>':'<div class="score-submit"><label for="scoreName">Gaming username (3–16 letters, numbers, or _)</label><input id="scoreName" maxlength="16" minlength="3" pattern="[A-Za-z0-9_]{3,16}" autocomplete="nickname" placeholder="Choose a name"><p id="scoreStatus">Optional: submit this run to the global leaderboard.</p></div>';
-dialog('end',variants[variant]+' / '+difficulties[difficulty]+' / '+(isEndless()?'Wave '+waveNumber():phaseName()),title,rows([...(isEndless()?[['Best survival time',time(readLongest())]]:[]),['Kills',kills],['Survival time',time(elapsed)],['Raiders down / Rescues',raiderKills+' / '+saves],['Best kill chain',streak],['Run reward',endCoins+' coins'],['Progression',playerLevel()+' • '+profile.xp+' XP'],['Score / Best',points+' / '+record]])+'<p>'+line+'</p>'+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser.</p>':'')+(mobile?'Tap Restart for a new run.':'Press Enter for an instant restart.')+scoreIdentity,'Restart',begin);
-$('submitScore').disabled=false;$('submitScore').textContent='Submit score';$('submitScore').onclick=submitScore}
+dialog('end',label,title,prompt+results+scoreIdentity,'Restart',begin);
+$('info').scrollTop=0;
+$('submitScore').disabled=false;$('submitScore').textContent='Submit score';$('submitScore').onclick=submitScore
+}
+const promptKey='deadshift-save-progress-prompt-seen';
+let showPrompt=false;
+if(!authSession&&!guestSavePromptSeen){
+try{guestSavePromptSeen=localStorage.getItem(promptKey)==='1'}catch{}
+if(!guestSavePromptSeen){
+showPrompt=true;guestSavePromptSeen=true;
+try{localStorage.setItem(promptKey,'1')}catch{}
+}
+}
+showResults(showPrompt?'<section id="saveProgressPrompt" class="save-progress-prompt" aria-labelledby="saveProgressTitle"><h2 id="saveProgressTitle">Want to save your progress?</h2><p>Sign in or create an account to keep your XP, coins, and unlocks across devices. As a guest, progress stays in this browser.</p><div class="account-actions"><button id="saveProgressAccount" type="button">Save to an account</button><button id="saveProgressGuest" type="button">Keep playing as guest</button></div></section>':'');
+if(showPrompt){
+$('saveProgressAccount').onclick=()=>{
+const guestName=$('scoreName')?.value;
+returnToMatchResults=()=>{
+showResults();
+if($('scoreName')&&guestName)$('scoreName').value=guestName
+};
+accountMessage='';
+showAccount()
+};
+$('saveProgressGuest').onclick=()=>{
+$('saveProgressPrompt').remove();
+$('go').focus()
+};
+$('saveProgressAccount').focus({preventScroll:true})
+}
+}
+
 $('start').onclick=()=>{unlock();begin()};$('armory').onclick=()=>showArmory();$('back').onclick=()=>setMode('menu');$('help').onclick=help;$('leaderboard').onclick=showLeaderboard;$('sound').onclick=toggleSound;$('full').onclick=fullscreen;
 function aim(e){Object.assign(mouse,phonePoint(e));if(mode==='play')p.a=aimAngle()}
 function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
@@ -1837,7 +1868,7 @@ if(e.repeat)return;
 if(k==='KeyM')toggleSound();if(k==='KeyF')fullscreen();
 if(k==='Escape'||k==='KeyP'){if(mode==='help')setMode('menu');else if(mode==='map')setMode('play');else pause();return}
 if(mode!=='play'){
-if(k==='Enter'&&(mode==='end'||document.activeElement.tagName!=='BUTTON')){e.preventDefault();if(mode==='menu')$('start').click();else if(mode==='map')setMode('play');else $('go').click()}return}
+if(k==='Enter'&&!document.activeElement.matches('button,input,textarea,select,a[href]')){e.preventDefault();if(mode==='menu')$('start').click();else if(mode==='map')setMode('play');else $('go').click()}return}
 if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();keys[k]=true;
 if(k==='KeyR')reload();if(k==='KeyG')toss();if(k==='KeyT')cycleThrowable();if(k==='KeyQ')pulse();if(/^Digit[1-4]$/.test(k))equip(+k[5]-1)});
 addEventListener('keyup',e=>keys[e.code]=false);
