@@ -142,3 +142,16 @@ rankings. To show explicit guest labels and equipped cosmetic indicators on
 those boards, apply `supabase-leaderboards.sql` once in the Supabase SQL Editor
 after the account migration. This adds a read RPC and a ranking index without
 changing existing scores or score submission.
+
+## Solo bosses
+
+Each map has a signature boss with four evolution tiers. Bosses change attacks
+at 50% and 20% health. Advanced Endless waves can bring in mini-bosses, a
+second main boss, or a secret encounter. The existing arena reshuffle still
+triggers after every third Warden defeat.
+
+Select **Boss Rush** from the main menu to fight the twelve signature bosses
+in sequence. It's an unranked run without a resume slot. Each signature boss
+has a 1% chance to drop its own temporary legendary weapon. The Chain Gun
+drops only from the original Warden. The Armory’s **Boss Collection** tracks
+defeats, highest cleared tier, fastest kill, and legendary drops in this browser.
