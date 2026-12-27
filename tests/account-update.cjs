@@ -111,6 +111,75 @@ async function rpc(id,name,params=[]){
   return c;
  }
  async function page(c){const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);return p;}
+ const environmentContext=await context({viewport:{width:1280,height:720}});
+ const arena=await page(environmentContext);
+ assert.deepEqual(await arena.evaluate(()=>[1,10,11,120,121,240,241,360,361,480].map(w=>{
+  const e=environmentForWave(w,123);
+  return [e.index,e.tier];
+ })),[[0,0],[0,0],[1,0],[11,0],[0,1],[11,1],[0,2],[11,2],[0,3],[11,3]]);
+ const shuffled=await arena.evaluate(()=>Array.from({length:24},(_,i)=>environmentForWave(481+i*10,123)));
+ assert.equal(new Set(shuffled.slice(0,12).map(x=>x.index)).size,12);
+ assert.notEqual(shuffled[0].index,11);
+ assert.notEqual(shuffled[11].index,shuffled[12].index);
+ assert.ok(shuffled.every(x=>x.tier===3));
+ await arena.click('[data-mode="3"]');
+ await arena.click('#start');
+ await arena.waitForFunction(()=>audio?.state==='running'&&activeScore==='base');
+ const maps=await arena.evaluate(()=>{
+  const fingerprints=[],names=[];
+  for(let i=0;i<12;i++){
+   elapsed=i*300;updateEnvironment(waveNumber());
+   names.push(mapThemes[mapThemeIndex].hazard);
+   const pixels=b.getImageData(16,16,630,330).data;
+   let hash=0;for(let j=0;j<pixels.length;j+=101)hash=(Math.imul(hash,31)+pixels[j])|0;
+   fingerprints.push(hash);
+  }
+  return {fingerprints,names,zones:environmentZones.length};
+ });
+ assert.equal(new Set(maps.fingerprints).size,12);
+ assert.equal(new Set(maps.names).size,12);
+ assert.equal(maps.zones,2);
+ await arena.evaluate(()=>{
+  elapsed=120*30;updateEnvironment(waveNumber());foes=[];
+  const zone=environmentZones[0];
+  elapsed+=8;zone.offset=0;p.x=zone.x;p.y=zone.y;p.armor=0;p.hp=100;p.inv=0;p.dash=0;
+  moveThroughEnvironment(0,0,.016);
+ });
+ assert.equal(await arena.evaluate(()=>environmentTier),1);
+ assert.ok(await arena.evaluate(()=>p.hp<100));
+ await arena.evaluate(()=>{
+  elapsed=130*30;updateEnvironment(waveNumber());environmentBannerUntil=0;
+  const originalLayout=mapLayout;
+  for(let i=0;i<3;i++){
+   const warden=enemy(4,{x:970,y:510});warden.hp=0;kill(warden);
+   if(i<2&&mapWarning!==0)throw Error('Obstacle warning started early');
+  }
+  if(mapWarning!==2.5||mapLayout!==originalLayout)throw Error('Expected a warning before moving obstacles');
+  updatePowerups(2.6);
+ });
+ assert.equal(await arena.evaluate(()=>mapThemes[mapThemeIndex].name),'Blacksite');
+ assert.ok(await arena.evaluate(()=>mapLayout!==layout&&mapLayout.length>0&&mapWarning===0));
+ await arena.keyboard.press('Escape');
+ await arena.waitForFunction(()=>activeScore==='off');
+ await arena.click('#audioSettings');
+ await arena.locator('#audio-master').fill('38');
+ await arena.uncheck('#audio-bossMusic');
+ await arena.uncheck('#audio-dynamicMusic');
+ await arena.check('#audio-reducedEffects');
+ assert.equal(await arena.locator('#volume-master').textContent(),'38%');
+ await arena.click('#go');
+ assert.equal(await arena.evaluate(()=>mode),'pause');
+ await arena.click('#save');
+ await arena.reload();
+ await arena.click('#continue');
+ assert.deepEqual(await arena.evaluate(()=>[mapThemeIndex,environmentTier,profile.settings.audio.master,profile.settings.audio.reducedEffects]),[1,1,38,true]);
+ assert.equal(await arena.evaluate(()=>gameScore()),'base');
+ await arena.evaluate(()=>{profile.settings.audio.bossMusic=true;boss={hp:100};});
+ assert.equal(await arena.evaluate(()=>gameScore()),'boss');
+ await arena.evaluate(()=>{boss=null;for(let i=0;i<40;i++)fx(300,90,.4,.08,'noise');});
+ assert.ok(await arena.evaluate(()=>voices.effects<=6&&voices.environment<=2&&voices.music<=8));
+ await environmentContext.close();
+ console.log('Endless wave boundaries, twelve visuals, hazards, saved arena, and Web Audio settings passed');
  const guestContext=await context({viewport:{width:1366,height:768}});
  const g=await page(guestContext);
  await g.click('#start');
@@ -156,6 +225,14 @@ async function rpc(id,name,params=[]){
  await p.waitForFunction(()=>cloudReady);
  assert.equal(await p.evaluate(()=>profile.coins),500);
  await p.reload();await p.waitForFunction(()=>cloudReady);
+ await p.click('#audioSettings');
+ await p.locator('#audio-environment').fill('21');
+ await p.uncheck('#audio-dynamicMusic');
+ await p.waitForFunction(()=>!cloudBusy);
+ const storedAudio=(await rpc(testId,'get_my_progress')).progress.settings.audio;
+ assert.equal(storedAudio.environment,21);
+ assert.equal(storedAudio.dynamicMusic,false);
+ await p.click('#go');
  await p.click('#armory');await p.click('[data-armory-tab=cosmetics]');await p.click('[data-buy=arctic]');
  await p.waitForFunction(()=>profile.ownedCosmetics.includes('arctic'));
  await p.click('#back');await p.click('#start');await p.keyboard.down('KeyD');
@@ -182,7 +259,11 @@ async function rpc(id,name,params=[]){
  await m.fill('#authEmail','runner@example.test');await m.fill('#authPassword','fixture-password');await m.tap('[data-auth-action=login]');
  await m.waitForFunction(()=>cloudReady);
  assert.equal(await m.evaluate(()=>profile.ownedCosmetics.includes('arctic')),true);
- await m.tap('#back');await m.tap('[data-mode="3"]');await m.tap('#start');
+ assert.equal(await m.evaluate(()=>profile.settings.audio.environment),21);
+ assert.equal(await m.evaluate(()=>profile.settings.audio.dynamicMusic),false);
+ await m.tap('#back');await m.tap('#audioSettings');
+ assert.equal(await m.locator('#audio-environment').inputValue(),'21');
+ await m.tap('#go');await m.tap('[data-mode="3"]');await m.tap('#start');
  assert.deepEqual(await m.evaluate(()=>[mode,variant,mobile]),['play',3,true]);
  const screen=await m.locator('#world').boundingBox();
  const touch=(x,y)=>m.touchscreen.tap(screen.x+(1-y/360)*screen.width,screen.y+x/640*screen.height);

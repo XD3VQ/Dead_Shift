@@ -98,3 +98,24 @@ obstacles after every third Warden defeat. Existing game modes, difficulties,
 and leaderboard records are retained.
 
 For review, testing, deployment order, and rollback details, see [HANDOFF.md](HANDOFF.md).
+
+### Endless environments and audio
+
+Endless starts in Neon District and changes maps at waves 11, 21, and every
+ten waves after that. Each 120-wave pass covers all twelve maps and advances
+the environment from Outbreak through Infested, Collapse, and Cataclysm.
+Starting at wave 481, the run shuffles all twelve Cataclysm maps in groups
+of twelve. Saved runs retain their shuffle seed. A third Warden defeat still
+warns the player before rearranging the obstacles.
+
+The tactical map identifies the current theme and tier and marks environmental
+hazards. Gold rings warn before hazards activate. Ice changes movement,
+currents and gravity can move the player, and higher tiers add more hazards
+and stronger effects.
+
+Open **Audio settings** from the menu or pause screen to set the master, music,
+effects, and environment volumes. Boss music, dynamic music, and reduced
+effects have separate switches. Guests keep these preferences on their
+device. Signed-in players sync them between devices. The soundtrack and
+environmental sounds are synthesized locally with Web Audio. The existing
+account migration already accepts these settings.
