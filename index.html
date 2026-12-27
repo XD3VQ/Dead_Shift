@@ -1200,9 +1200,12 @@ if(id==='chaingun'&&!current){chaingunPreviousGun=p.gun;p.reload=0}
 if(id==='changingTeams'){pathTimer=0;for(let z of foes)if(z.t!==4){z.wind=0;z.rush=0;z.victim=0}}
 note(def.name.toUpperCase()+'  /  '+def.duration+'s');fx(560,144,.3,.34,'triangle')}
 function addPowerupDrop(x,y,id){loot.push({x,y,kind:'powerup',power:id,born:elapsed})}
+const commonPowerups=powerupDefinitions.slice(0,7).filter(powerup=>powerup.id!=='chaingun');
+const wardenChainGunChance=.01;
 function powerupDrop(z){
 if(z.t!==4&&boss&&boss.hp>0&&rand()<.004){addPowerupDrop(z.x,z.y,'changingTeams');return}
-if(rand()<.09){let choices=powerupDefinitions.slice(0,7);addPowerupDrop(z.x,z.y,pick(choices).id)}
+if(rand()<.09)addPowerupDrop(z.x,z.y,pick(commonPowerups).id);
+if(z.t===4&&rand()<wardenChainGunChance)addPowerupDrop(z.x,z.y,'chaingun');
 if(z.t===4&&rand()<.025)addPowerupDrop(z.x+R(-15,15),z.y+R(-15,15),'powerBalance')}
 function updatePowerups(dt){
 for(let [id,state] of Object.entries(powerups)){
@@ -1575,6 +1578,13 @@ camera();p.a=aimAngle();foes=[];loot=[];shots=[];sparks=[];hazards=[];pops=[];bo
 for(let [x,y] of [[738,342],[562,388],[463,322],[642,456],[541,228],[811,302],[691,190]])enemy(0,{x,y});
 for(let [x,y] of [[399,297],[903,438],[639,179],[642,564],[132,316],[1121,386]])loot.push({x,y,t:0});
 setMode('play');last=performance.now();fx(420,190,.16,.2,'triangle')}
+function enemyHealthScale(seconds,endless){
+return endless?1+Math.min(3,Math.max(0,seconds/30-2)*.07):1+Math.min(1,seconds/120)*.55
+}
+function enemySpawnIntervalScale(seconds,endless){
+return endless?Math.max(.32,1-.048*Math.max(0,seconds/30-2)):
+1-Math.min(1,seconds/120)*.30
+}
 function enemy(t,pos){
 let [,,,,hp,speed,r,damage]=types[t],q=pos;
 if(!q)for(let i=0;i<55;i++){
@@ -1582,7 +1592,8 @@ let n=I(0,3);let test={x:cam.x+(n<2?(n?-11:651):R(5,635)),y:cam.y+(n<2?R(23,333)
 if(valid(test.x,test.y,r)&&D(test,p)>130&&foes.every(e=>D(e,test)>13)){q=test;break}}
 if(!q)return;
 if(!valid(q.x,q.y,r))q=free(q.x,q.y,r+1);
-if(isEndless()){let extra=Math.max(0,waveNumber()-4);hp*=1+Math.min(1.6,extra*.054);speed*=1+Math.min(.53,extra*.023)}hp=Math.round(hp*[.84,1,1.16][difficulty]);speed*=[.85,1,1.2][difficulty];let z={...q,t,hp,max:hp,speed:speed*R(.94,1.07)*(1+level*.065),r,damage,a:ang(q,p),phase:R(0,tau),cool:t===4?.65:R(.35,1.2),flash:0,wind:0,rush:0,stun:0};
+hp*=enemyHealthScale(elapsed,isEndless());
+if(isEndless()){let extra=Math.max(0,waveNumber()-4);speed*=1+Math.min(.53,extra*.023)}hp=Math.round(hp*[.84,1,1.16][difficulty]);speed*=[.85,1,1.2][difficulty];let z={...q,t,hp,max:hp,speed:speed*R(.94,1.07)*(1+level*.065),r,damage,a:ang(q,p),phase:R(0,tau),cool:t===4?.65:R(.35,1.2),flash:0,wind:0,rush:0,stun:0};
 foes.push(z);return z}
 function equip(k){
 if(powerupActive('chaingun')||k===p.gun)return;p.gun=k;p.reload=0;p.cool=Math.min(hasPerk(k,'switch') ? .055 : .13,Math.max(.055,p.cool));fx(1100,310,.13,.25,'noise');
@@ -1669,7 +1680,7 @@ spawn-=dt;
 if(spawn<=0){
 let pool=elapsed<7?[0]:[[0,0,1,0],[0,0,1,1,2],[0,1,0,1,2,3],[0,1,1,2,0]][level];
 if(isEndless()&&level===3)pool=[[0,1,1,0,2],[0,1,1,1,2],[0,0,1,2,3],[0,0,1,2,1,3]][waveNumber()%4];
-wave(pick(pool));spawn=(isEndless()?Math.max(.46,1-.045*Math.max(0,waveNumber()-3)):1)*[1.25,1,.75][difficulty]*(variant===2?.84:1)*[1.19,.93,.68,.77][level]*R(.81,1.12)}
+wave(pick(pool));spawn=enemySpawnIntervalScale(elapsed,isEndless())*[1.25,1,.75][difficulty]*(variant===2?.84:1)*[1.19,.93,.68,.62][level]*R(.81,1.12)}
 foes=foes.filter(z=>z.hp>0&&(z.t===4||D(z,p)<565))}
 function windUp(z,kind,delay){
 z.attack=kind;z.wind=z.total=delay;z.a=z.aim=ang(z,p);
