@@ -29,6 +29,8 @@ async function rpc(id,name,params=[]){
  await as(null,"insert into leaderboard_scores(player_name,score,mode,difficulty,kills) values ('Runner',11,'Regular','Normal',2),(' a@b.org ',10,'Regular','Normal',1)");
  await db.exec(sql('supabase-account-setup.sql'));
  await db.exec(sql('supabase-account-setup.sql'));
+ await db.exec(sql('supabase-leaderboards.sql'));
+ await db.exec(sql('supabase-leaderboards.sql'));
  await db.query('insert into auth.users values ($1)',[v]);
  const legacy=await as(null,'select player_name,score,mode,difficulty,kills from leaderboard_scores order by score desc,created_at asc limit 10');
  assert.deepEqual(legacy.map(x=>x.player_name),['Runner','Guest']);
@@ -66,6 +68,17 @@ async function rpc(id,name,params=[]){
  assert.deepEqual(Object.keys(leaderboard[0]),['player_name','score','mode','difficulty','kills','created_at','equipped_cosmetic']);
  assert.equal(await rpc(u,'delete_my_account'),true);
  assert.equal((await as(null,'select * from get_public_leaderboard()'))[0].player_name,'Deleted Player');
+ await as(null,"insert into leaderboard_scores(player_name,score,mode,difficulty,kills) values ('EasyEndless',200,'Endless','Easy',9),('HardEndless',400,'Endless','Nightmare',17),('NormalMayhem',700,'Mayhem','Normal',31),('EasyHoldout',300,'Holdout','Easy',15),('SecondEndless',190,'Endless','Easy',8)");
+ const easyEndless=await as(null,"select * from get_mode_leaderboard('Endless','Easy')");
+ assert.deepEqual(easyEndless.map(entry=>[entry.player_name,entry.score]),[['Guest · EasyEndless',200],['Guest · SecondEndless',190]]);
+ assert.deepEqual(Object.keys(easyEndless[0]),Object.keys(leaderboard[0]));
+ assert.equal((await as(v,"select * from get_mode_leaderboard('Holdout','Easy')"))[0].score,300);
+ assert.equal((await as(null,"select * from get_mode_leaderboard('Regular','Normal')"))[0].player_name,'Deleted Player');
+ assert.equal((await as(null,"select * from get_mode_leaderboard('Endless','Hard')")).length,0);
+ for(let i=0;i<11;i++){
+  await as(null,"insert into leaderboard_scores(player_name,score,mode,difficulty,kills) values ($1,$2,'Mayhem','Nightmare',1)",['Ranking'+i,10+i]);
+ }
+ assert.deepEqual((await as(null,"select score from get_mode_leaderboard('Mayhem','Nightmare')")).map(r=>r.score),[20,19,18,17,16,15,14,13,12,11]);
  assert.equal((await db.query('select user_id from guest_progress_migrations where guest_id=$1',[guest])).rows[0].user_id,null);
  for(const table of ['player_profiles','player_progress','player_rpc_limits']) assert.equal((await db.query('select 1 from '+table+' where user_id=$1',[u])).rows.length,0);
  console.log('PostgreSQL', (await db.query('show server_version')).rows[0].server_version, 'migrations, rerun, auth trigger, RLS, migration, revisioning, rewards, cosmetics, leaderboard and deletion passed');
@@ -73,7 +86,7 @@ async function rpc(id,name,params=[]){
  const url='http://127.0.0.1:3888/Dead_Shift/';
  const backend='https://**.supabase.co/**';
  const testId='10000000-0000-4000-8000-000000000003';
- let identity=null,signedOut=false,issued=0,loseRewardResponse=false,updatedPassword=false;
+ let identity=null,signedOut=false,issued=0,loseRewardResponse=false,updatedPassword=false,modeRpcAvailable=true;
  const errors=[];
  async function context(options={}){
   const c=await browser.newContext(options);
@@ -97,7 +110,14 @@ async function rpc(id,name,params=[]){
    if(path==='/auth/v1/logout'){signedOut=true;return ok({});}
    if(path==='/auth/v1/recover')return ok({});
    if(path==='/rest/v1/player_profiles')return ok(await as(testId,'select username from player_profiles'));
-   if(path==='/rest/v1/rpc/get_public_leaderboard')return ok(await as(null,'select * from get_public_leaderboard()'));
+   if(path==='/rest/v1/rpc/get_mode_leaderboard'){
+    if(!modeRpcAvailable)return r.fulfill({status:404,json:{code:'PGRST202'}});
+    return ok(await as(null,'select * from get_mode_leaderboard($1,$2)',[data.p_mode,data.p_difficulty]));
+   }
+   if(path==='/rest/v1/leaderboard_scores'&&req.method()==='GET'){
+    const mode=target.searchParams.get('mode').slice(3),difficulty=target.searchParams.get('difficulty').slice(3);
+    return ok(await as(null,'select player_name,score,kills from leaderboard_scores where mode=$1 and difficulty=$2 order by score desc,created_at asc limit 10',[mode,difficulty]));
+   }
    if(path.startsWith('/rest/v1/rpc/')){
     const name=path.split('/').pop();
     assert.match(name,/^[a-z_]+$/);
@@ -182,6 +202,36 @@ async function rpc(id,name,params=[]){
  console.log('Endless wave boundaries, twelve visuals, hazards, saved arena, and Web Audio settings passed');
  const guestContext=await context({viewport:{width:1366,height:768}});
  const g=await page(guestContext);
+ await g.evaluate(()=>{profile.xp=6000;saveProfile()});
+ assert.equal(await g.evaluate(()=>playerLevel()),1);
+ await g.click('#mapPicker');
+ assert.equal(await g.locator('[data-map="-1"]').isEnabled(),true);
+ assert.equal(await g.locator('[data-map="0"]').isDisabled(),true);
+ assert.equal(await g.locator('.map-choice:disabled').count(),12);
+ await g.keyboard.press('Escape');
+ await g.click('[data-mode="3"]');
+ assert.equal(await g.locator('#mapPicker').isVisible(),false);
+ await g.click('[data-diff="0"]');
+ await g.keyboard.press('KeyL');
+ await g.locator('#rankingResults').getByText(/Guest · EasyEndless/).waitFor();
+ assert.equal(await g.locator('#rankingResults').getByText(/HardEndless/).count(),0);
+ await g.click('[data-ranking-difficulty="2"]');
+ await g.locator('#rankingResults').getByText(/Guest · HardEndless/).waitFor();
+ await g.click('[data-ranking-mode="2"]');
+ await g.locator('#rankingResults').getByText(/Guest · Ranking10/).waitFor();
+ assert.equal(await g.locator('#rankingResults .row').count(),10);
+ modeRpcAvailable=false;
+ await g.click('[data-ranking-difficulty="1"]');
+ await g.locator('#rankingResults').getByText(/NormalMayhem/).waitFor();
+ assert.equal(await g.locator('#rankingResults').getByText(/Guest ·/).count(),0);
+ modeRpcAvailable=true;
+ await g.click('[data-ranking-mode="1"]');
+ await g.locator('#rankingResults').getByText(/No scores yet for Holdout on Normal/).waitFor();
+ await g.click('[data-ranking-difficulty="0"]');
+ await g.locator('#rankingResults').getByText(/EasyHoldout/).waitFor();
+ await g.keyboard.press('Escape');
+ assert.equal(await g.evaluate(()=>variant),1);
+ await g.click('[data-mode="0"]');
  await g.click('#start');
  await g.evaluate(()=>finish('Overrun'));
  await g.getByRole('heading',{name:'Want to save your progress?'}).waitFor();
@@ -201,6 +251,15 @@ async function rpc(id,name,params=[]){
  await guestContext.close();
  const mobileGuest=await context({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
  const mg=await page(mobileGuest);
+ await mg.tap('#mapPicker');
+ assert.equal(await mg.locator('[data-map="0"]').isDisabled(),true);
+ await mg.tap('[data-map="-1"]');
+ await mg.tap('#leaderboard');
+ await mg.tap('[data-ranking-mode="3"]');
+ await mg.tap('[data-ranking-difficulty="2"]');
+ await mg.getByText('Guest · HardEndless',{exact:false}).waitFor();
+ await mg.tap('#back');
+ await mg.tap('[data-mode="0"]');
  await mg.tap('#start');
  await mg.evaluate(()=>finish('Overrun'));
  await mg.tap('#saveProgressGuest');
@@ -224,7 +283,27 @@ async function rpc(id,name,params=[]){
  await p.locator('#accountUsername').waitFor();
  await p.waitForFunction(()=>cloudReady);
  assert.equal(await p.evaluate(()=>profile.coins),500);
+ const startLevel=await rpc(testId,'get_my_progress');
+ const levelUp=await rpc(testId,'award_game_progress',[1,'30000000-0000-4000-8000-000000000002',startLevel.revision,0,800,[0,0,0,0],startLevel.progress]);
+ assert.equal(levelUp.progress.xp,800);
  await p.reload();await p.waitForFunction(()=>cloudReady);
+ await p.click('[data-mode="1"]');
+ await p.click('#mapPicker');
+ assert.equal(await p.locator('[data-map="0"]').isEnabled(),true);
+ assert.equal(await p.locator('[data-map="1"]').isEnabled(),true);
+ assert.equal(await p.locator('[data-map="2"]').isDisabled(),true);
+ await p.click('[data-map="1"]');
+ assert.match(await p.locator('#mapPicker').textContent(),/Blacksite/);
+ await p.click('#start');
+ assert.deepEqual(await p.evaluate(()=>[variant,timedMap,environmentTier,themedArena(),playerLevel()]),[1,1,0,true,3]);
+ await p.keyboard.press('Escape');
+ await p.click('#save');
+ await p.reload();await p.waitForFunction(()=>cloudReady);
+ await p.click('#continue');
+ assert.deepEqual(await p.evaluate(()=>[variant,timedMap,environmentTier]),[1,1,0]);
+ await p.keyboard.press('Escape');await p.click('#back');
+ await p.click('[data-mode="0"]');
+ assert.match(await p.locator('#mapPicker').textContent(),/Blackwater/);
  await p.click('#audioSettings');
  await p.locator('#audio-environment').fill('21');
  await p.uncheck('#audio-dynamicMusic');
@@ -233,7 +312,9 @@ async function rpc(id,name,params=[]){
  assert.equal(storedAudio.environment,21);
  assert.equal(storedAudio.dynamicMusic,false);
  await p.click('#go');
- await p.click('#armory');await p.click('[data-armory-tab=cosmetics]');await p.click('[data-buy=arctic]');
+ await p.click('#armory');await p.click('[data-armory-tab=weapons]');
+ await p.getByText(/Level 3 • 800 XP/).waitFor();
+ await p.click('[data-armory-tab=cosmetics]');await p.click('[data-buy=arctic]');
  await p.waitForFunction(()=>profile.ownedCosmetics.includes('arctic'));
  await p.click('#back');await p.click('#start');await p.keyboard.down('KeyD');
  await p.waitForTimeout(350);await p.keyboard.up('KeyD');
