@@ -1,28 +1,35 @@
 # Dead Shift multiplayer
 
-Choose **Multiplayer** from the main menu to play Co-op in the solo game
-engine. The room creator picks Regular, Holdout, Mayhem, or Endless and a
-difficulty. Everyone fights in the same arena against the same enemies and
-bosses. The creator's browser runs the match and the Oracle VM relays inputs
-and arena updates. Guests can move, aim, and fire. Guest weapon switching,
-reload, and dash messages require the relay code from this branch.
+Choose **Multiplayer** from the main menu to play in the same game engine
+as solo. Timed matches can use Blackwater or any of the twelve themed maps
+from the solo game. Endless keeps its rotating maps and evolution tiers.
+Solo map unlocks still apply to solo runs.
 
-Shared matches run until the main arena ends, including when the room creator
-is overrun. The room closes if its creator leaves. Shared runs do not update
-solo saves, progression, boss records, or rankings. Guest throwables and
-individual power-up pickups are outside this Co-op version.
+- **Co-op** shares the infected, bosses, and survival objectives. The creator
+  picks Regular, Holdout, Mayhem, or Endless and a difficulty.
+- **PvPvZ** adds player gunfire damage and respawns to those same runs. First
+  to 15 player eliminations or the end of the run closes the match.
+- **Dark PvP** is two minutes of player combat without infected, with
+  limited visibility and a different randomized weapon on each respawn.
+  A player can also end the match early with 15 eliminations.
 
-The separate arena remains at `/Dead_Shift/multiplayer/?arena` on GitHub
-Pages. Its Co-op, PvPvZ and Dark PvP are independent of the main engine.
-Create and join a room from the same version.
+The creator's browser runs the match and the Oracle VM relays inputs and
+arena updates. Guest weapon switching, reload and dash messages require the
+updated relay. Dark PvP uses its randomized weapons in place of manual
+weapon switching. Guest throwables and individual power-up pickups are outside
+this version. Shared runs do not update solo saves, progression, boss records
+or rankings. The room closes if its creator leaves.
+
+The old standalone arena is still available at
+`/Dead_Shift/multiplayer/?arena`. Create and join a room from the same version.
 
 ## Oracle Linux 9 deployment
 
 These steps are staged for approval. The VM runs the relay and TLS proxy.
 GitHub Pages serves the multiplayer page alongside the solo game. It uses
 `wss://deadshift.duckdns.org/rooms` by default. The relay must allow the
-`https://xd3vq.github.io` origin. No GitHub Pages domain or Supabase
-configuration change is required.
+`https://xd3vq.github.io` origin. No GitHub Pages domain change is required. Friends uses the Supabase migration
+described below.
 
 ### Dependencies and network
 
@@ -136,7 +143,7 @@ search, friend requests, and invites. The directory exposes gaming usernames
 and relationship status. It does not return emails or account IDs.
 
 Open **Multiplayer → Friends** to search by the first two or more characters
-of a gaming username. After the other player accepts, create a room and select
+of a gaming username. After the other player accepts, create a multiplayer room and select
 **Invite** next to their name. The recipient can join from **Room invites**
 in Multiplayer. Invites refresh while Multiplayer is open, expire after ten
 minutes, and still require the creator to keep the room open. Room codes
