@@ -2134,6 +2134,7 @@ if(!valid(q.x,q.y,r))q=free(q.x,q.y,r+1);
 hp*=enemyHealthScale(elapsed,isEndless());
 if(t===4)hp*=bossProgressHealthScale(level,waveNumber(),isEndless());
 if(isEndless()){let extra=Math.max(0,waveNumber()-4);speed*=1+Math.min(.53,extra*.023)}hp=Math.round(hp*(t===4?[.84,1,1.16][difficulty]:[.84,1,1][difficulty]));speed*=[.85,1,1.2][difficulty];let z={...q,t,hp,max:hp,speed:speed*R(.94,1.07)*(1+level*.065),r,damage,a:ang(q,p),phase:R(0,tau),cool:t===4?.65:R(.35,1.2),flash:0,wind:0,rush:0,stun:0};
+if(sharedActive)z.netEntity=++sharedEnemySerial;
 foes.push(z);return z}
 function equip(k){
 if(sharedDark())return;
@@ -3309,7 +3310,7 @@ const sharedRules={coop:'Co-op',pvpvz:'PvPvZ',dark:'Dark PvP'};
 let sharedHostPlayer=null;
 const sharedRoomServer='wss://deadshift.duckdns.org/rooms';
 let sharedSocket=null,sharedRoom=null,sharedActive=false,sharedPeers=new Map();
-let sharedTimer,sharedSendAt=0,sharedMapKey='',sharedControls={};
+let sharedTimer,sharedSendAt=0,sharedMapKey='',sharedControls={},sharedEnemySerial=0;
 const sharedGuest=()=>sharedActive&&sharedRoom.id!==sharedRoom.host;
 const sharedPlayers=()=>Array.from(sharedPeers.values(),entry=>entry.player).filter(Boolean);
 const sharedCompetitive=()=>sharedActive&&sharedRoom.mode!=='coop';
@@ -3670,7 +3671,7 @@ for(const id of players)if(!sharedPeers.has(id))sharedPeers.set(id,{});
 if($('shared-count')&&mode==='shared-lobby')$('shared-count').textContent=packet.players.length+'/4 players';
 }
 if(packet.type==='start'){
-sharedActive=true;sharedSendAt=0;sharedMapKey='';sharedControls={};
+sharedActive=true;sharedSendAt=0;sharedMapKey='';sharedControls={};sharedEnemySerial=0;
 if(sharedGuest()){
 $('shared-count').textContent='Waiting for the arena…';
 sharedTimer=setTimeout(()=>{if(socket===sharedSocket&&mode==='shared-lobby')sharedMenu('The room creator did not send the arena. Create a new room.')},10000);
@@ -3736,16 +3737,37 @@ if(input.fire)fire();
 }
 }
 function publishSharedArena(){
+// Skip replaceable snapshots when a previous frame is still queued.
+if(sharedSocket?.bufferedAmount>0)return;
 sendShared({type:'state',state:{engine:1,variant,difficulty,level,elapsed,clock,extracted,kills,points,seed,tick,mt,msg,dark,
 p,players:sharedPlayers(),foes,humans,shots,loot,hazards,bossZones,padZone,shock,
 grenade,blast,blackHoles,decoys,molotovs,flight,radio,strikes,cache:cache?{...cache,rival:null}:null,powerups,powerBalanceStacks,
 shieldDurability,throwableInventory,throwableSelection,environmentSeed,timedMap,mapLayout,mapWarning,environmentBannerUntil}});
+}
+function smoothSharedPosition(incoming,previous){
+incoming.targetX=incoming.x;incoming.targetY=incoming.y;
+if(previous&&D(incoming,previous)<100&&incoming.hp>0&&previous.hp>0){
+incoming.x=previous.x;incoming.y=previous.y;
+}
+}
+function advanceSharedView(dt){
+const blend=1-Math.exp(-Math.min(dt,.1)*28);
+for(const q of [p,...sharedPlayers(),...foes]){
+if(q.targetX===undefined)continue;
+q.x+=(q.targetX-q.x)*blend;
+q.y+=(q.targetY-q.y)*blend;
+}
+camera()
 }
 function applySharedArena(s){
 if(s?.engine!==1||!variants[s.variant]||!difficulties[s.difficulty]||!s.p||!Array.isArray(s.players)||!Array.isArray(s.foes))return;
 const own=s.players.find(q=>q.netId===sharedRoom.id);
 if(!own)return;
 const first=mode==='shared-lobby';
+const previousPlayers=new Map(first?[]:[p,...sharedPlayers()].map(q=>[q.netId,q]));
+const previousEnemies=new Map(first?[]:foes.filter(q=>q.netEntity!==undefined).map(q=>[q.netEntity,q]));
+for(const q of [s.p,...s.players])smoothSharedPosition(q,previousPlayers.get(q.netId));
+for(const q of s.foes)smoothSharedPosition(q,previousEnemies.get(q.netEntity));
 ({variant,difficulty,level,elapsed,clock,extracted,kills,points,seed,tick,mt,msg,dark,foes,humans,shots,loot,hazards,bossZones,padZone,
 shock,grenade,blast,blackHoles,decoys,molotovs,flight,radio,strikes,cache,powerups,powerBalanceStacks,shieldDurability,
 throwableInventory,throwableSelection,environmentSeed,timedMap,mapLayout,mapWarning,environmentBannerUntil}=s);
@@ -3763,7 +3785,7 @@ camera();
 if(first){clearTimeout(sharedTimer);sparks=[];pops=[];shake=hurt=0;setMode('play')}
 }
 function sharedFrame(now){
-if(now-sharedSendAt<66)return;
+if(now-sharedSendAt<(sharedGuest()?33:66))return;
 sharedSendAt=now;
 if(!sharedGuest()){publishSharedArena();return}
 let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
@@ -3782,7 +3804,7 @@ function frame(now){
 updateMusic();
 let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;
 if(mode==='menu'||mode==='setup'){tick+=dt;preview();renderMenuStatus()}
-if(mode==='play'){if(!sharedGuest()){tick+=dt;while(dt>0&&mode==='play'){let step=Math.min(dt,1/90);update(step);dt-=step}}if(mode==='play'){if(sharedActive)sharedFrame(now);draw()}}
+if(mode==='play'){if(sharedGuest()){advanceSharedView(dt)}else{tick+=dt;while(dt>0&&mode==='play'){let step=Math.min(dt,1/90);update(step);dt-=step}}if(mode==='play'){if(sharedActive)sharedFrame(now);draw()}}
 requestAnimationFrame(frame)}
 selectRun(0,0);setMode('menu');if(location.hash==='#multiplayer')sharedMenu();requestAnimationFrame(frame);
 
