@@ -137,8 +137,9 @@ block before reloading Caddy.
 
 ## Friends and room invites
 
-Apply `supabase-friends.sql` after the existing account migration and before
-publishing the Friends interface. This adds authenticated RPCs for username
+Apply `supabase-friends.sql` after the existing account migration. For the
+**All Players** tab, also apply the additive `supabase-player-directory.sql`
+migration. The other Friends tabs work with the existing Friends migration. This adds authenticated RPCs for username
 search, friend requests, and invites. The directory exposes gaming usernames
 and relationship status. It does not return emails or account IDs.
 

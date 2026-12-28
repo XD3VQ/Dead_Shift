@@ -29,6 +29,8 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
    await page.route('https://**',route=>route.abort());
    await page.goto(origin+'/');
    await page.getByRole('button',{name:'Multiplayer',exact:true}).click();
+   assert.equal(await page.locator('#stage').isVisible(),false);
+   assert.equal(await page.locator('#multiplayer-screen').isVisible(),true);
   }
   await host.evaluate(()=>localStorage.setItem('deadshift-survival-save-1','existing solo save'));
   await host.selectOption('#shared-rules',rules);
@@ -42,6 +44,7 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
   await host.getByText('2/4 players').waitFor();
   await host.getByRole('button',{name:'Start match'}).click();
   await guest.waitForFunction(()=>mode==='play');
+  assert.equal(await guest.locator('#multiplayer-screen').isVisible(),false);
   assert.equal(await guest.evaluate(()=>sharedRoom.mode),rules);
   if(rules==='coop')assert.equal(await guest.evaluate(()=>variant),3);
   else assert.equal(await guest.evaluate(()=>mapThemeIndex),2);
