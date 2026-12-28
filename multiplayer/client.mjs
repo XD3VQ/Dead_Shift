@@ -6,7 +6,7 @@ const modeNames={coop:'Co-op',pvpvz:'PvPvZ',dark:'Dark PvP'};
 const colors={walker:'#9dc578',bomber:'#eea650',hound:'#d3a687',bruteDog:'#ff776c',burning:'#ff542c',crow:'#b9a0ff',witch:'#d394ee',revenant:'#ff6978',helicopter:'#8cccf6'};
 let socket=null,room=null,players=[],state=null,playing=false,last=0,accumulator=0,lastState=0,lastInput=0;
 let aim=0,point=null,shoot=false,touchFire=false;
-try{$('endpoint').value=localStorage.getItem('deadshift-room-url')||''}catch{}
+const defaultRoomServer='wss://deadshift.duckdns.org/rooms';
 const status=message=>{$('status').textContent=message};
 function send(message){
   if(socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<120000)socket.send(JSON.stringify(message));
@@ -16,19 +16,18 @@ function reset(message=''){
   if(connection&&connection.readyState<=WebSocket.OPEN)connection.close();
   room=null;players=[];state=null;playing=false;inputs.clear();keys.clear();buttons.clear();
   point=null;shoot=false;touchFire=false;
-  $('signaling').hidden=false;$('lobby').hidden=true;$('game').hidden=true;status(message);
+  $('signaling').hidden=false;$('server-settings').hidden=false;$('lobby').hidden=true;$('game').hidden=true;status(message);
 }
 function connect(type){
   let endpoint;
   try{
-    endpoint=new URL($('endpoint').value);
+    endpoint=new URL($('endpoint').value.trim()||defaultRoomServer);
     const local=['localhost','127.0.0.1','[::1]'].includes(endpoint.hostname);
     if(endpoint.protocol!=='wss:'&&!(local&&endpoint.protocol==='ws:'&&location.protocol==='http:'))throw Error();
-  }catch{status('Enter the host’s secure room server URL.');return}
+  }catch{status('Enter a valid secure room server URL.');return}
   const code=$('code').value.trim().toUpperCase();
   if(type==='join'&&!/^[A-Z2-9]{6}$/.test(code)){status('Enter the six-character room code.');return}
   if(socket)return;
-  try{localStorage.setItem('deadshift-room-url',endpoint.href)}catch{}
   status('Connecting…');
   const connection=new WebSocket(endpoint);
   socket=connection;
@@ -42,7 +41,7 @@ function connect(type){
     if(data.type==='error'){reset(data.message);return}
     if(data.type==='ended'){reset(data.message);return}
     if(data.type==='joined'){
-      room=data;$('signaling').hidden=true;$('lobby').hidden=false;$('roomCode').textContent=data.code;
+      room=data;$('signaling').hidden=true;$('server-settings').hidden=true;$('lobby').hidden=false;$('roomCode').textContent=data.code;
       $('start').hidden=data.id!==data.host;status('');return;
     }
     if(!room)return;

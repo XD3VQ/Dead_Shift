@@ -158,6 +158,29 @@ async function rpc(id,name,params=[]){
  });
  assert.equal(new Set(maps.fingerprints).size,12);
  assert.equal(new Set(maps.names).size,12);
+ const roster=await arena.evaluate(()=>{
+  const result=[];
+  for(let tier=0;tier<4;tier++)for(let map=0;map<12;map++){
+   foes=[];
+   const z=encounterBoss(map,{x:750,y:365},tier);
+   result.push([bossSpec(z).id,z.bossTier,bossSpec(z).reward]);
+   drawBossArmor(z);
+   drawBossSilhouette(z);
+  }
+  foes=[];return result;
+ });
+ assert.equal(new Set(roster.map(([boss,tier])=>boss+tier)).size,48);
+ assert.equal(new Set(roster.map(([, ,reward])=>reward)).size,12);
+ assert.equal(roster.find(([id])=>id==='warden')[2],'Chain Gun');
+ const attacks=await arena.evaluate(()=>{
+  const z=encounterBoss(0,{x:750,y:365},3);
+  z.hp=z.max*.15;z.cool=0;
+  updateBossMove(z,.016,110);
+  const result={phase:z.phaseStage,armed:bossZones.length};
+  bossZones=[];foes=[];return result;
+ });
+ assert.equal(attacks.phase,2);
+ assert.ok(attacks.armed>=3);
  assert.equal(maps.zones,2);
  await arena.evaluate(()=>{
   elapsed=120*30;updateEnvironment(waveNumber());foes=[];
@@ -199,7 +222,16 @@ async function rpc(id,name,params=[]){
  await arena.evaluate(()=>{boss=null;for(let i=0;i<40;i++)fx(300,90,.4,.08,'noise');});
  assert.ok(await arena.evaluate(()=>voices.effects<=6&&voices.environment<=2&&voices.music<=8));
  await environmentContext.close();
- console.log('Endless wave boundaries, twelve visuals, hazards, saved arena, and Web Audio settings passed');
+ console.log('Endless wave boundaries, all 48 boss variants, phase attacks, environment hazards, saved arena, and audio passed');
+ const rushContext=await context({viewport:{width:1280,height:720}});
+ const rush=await page(rushContext);
+ await rush.click('#bossRushButton');await rush.click('#start');
+ await rush.waitForFunction(()=>bossRushRound===1&&livingBosses().length===1);
+ await rush.evaluate(()=>{boss.hp=0;kill(boss);elapsed=6;bossRushDirector()});
+ assert.equal(await rush.evaluate(()=>bossSpec(boss).id),'warden');
+ await rush.evaluate(()=>finish('Boss Rush cleared'));
+ assert.equal(await rush.locator('#submitScore').isVisible(),false);
+ await rushContext.close();
  const guestContext=await context({viewport:{width:1366,height:768}});
  const g=await page(guestContext);
  assert.equal(await g.locator('#leaderboardPanel').isVisible(),false);

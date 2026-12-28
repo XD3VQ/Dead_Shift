@@ -8,17 +8,18 @@ room. The solo account, score, and progression system is unchanged.
 
 The player who starts a room runs the simulation in their browser. The free
 Oracle VM relays room messages over WebSocket, so connections do not depend
-on browser-to-browser networking or a paid TURN service. Share the room code
-and the same server URL with your friends. If the host closes the tab, the
+on browser-to-browser networking or a paid TURN service. Share the room code with your friends. If you use a custom relay, everyone
+needs to enter the same address under **Room server settings**. If the host closes the tab, the
 room ends. Browser backgrounding can interrupt a host. Rooms are private by
 code and have no public listing.
 
 ## Oracle Linux 9 deployment
 
 These steps are staged for approval. The VM runs the relay and TLS proxy.
-Players open a separately hosted HTTPS multiplayer test page from this branch.
-Its origin must appear in `ALLOWED_ORIGINS`. The live solo site does not need
-a release or a Supabase change.
+GitHub Pages serves the multiplayer page alongside the solo game. It uses
+`wss://deadshift.duckdns.org/rooms` by default. The relay must allow the
+`https://xd3vq.github.io` origin. No GitHub Pages domain or Supabase
+configuration change is required.
 
 ### Dependencies and network
 
@@ -62,6 +63,17 @@ Set `ALLOWED_ORIGINS` to the actual multiplayer test page origin, including
 scheme and any port. Use comma-separated values for multiple origins. The
 browser sends the origin without the URL path. Caddy preserves this header.
 
+For the GitHub Pages launch, preserve access from the existing DuckDNS test
+page by setting this line in `/etc/dead-shift-relay.env`:
+
+```dotenv
+ALLOWED_ORIGINS=https://xd3vq.github.io,https://deadshift.duckdns.org
+```
+
+Then run `sudo systemctl restart dead-shift-relay` when no matches are active.
+Confirm a room can be created from the GitHub Pages origin before publishing
+the menu integration.
+
 If firewalld is active, check the interface's zone with
 `sudo firewall-cmd --get-active-zones` and replace `YOUR_ZONE` below.
 Apply the matching OCI ingress rules before enabling public HTTPS.
@@ -83,7 +95,8 @@ sudo systemctl reload caddy
 curl -fsS https://games.example.net/health
 ```
 
-In the multiplayer test page, enter `wss://games.example.net/rooms`. Host
+For a custom deployment, open **Room server settings** and enter
+`wss://games.example.net/rooms`. Host
 a match in one browser and join with the room code in another. For local
 tests, serve the branch over `http://localhost:8000`, set
 `ALLOWED_ORIGINS=http://localhost:8000`, and use `ws://localhost:8787/rooms`.
