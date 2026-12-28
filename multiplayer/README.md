@@ -8,8 +8,7 @@ room. The solo account, score, and progression system is unchanged.
 
 The player who starts a room runs the simulation in their browser. The free
 Oracle VM relays room messages over WebSocket, so connections do not depend
-on browser-to-browser networking or a paid TURN service. Share the room code with your friends. If you use a custom relay, everyone
-needs to enter the same address under **Room server settings**. If the host closes the tab, the
+on browser-to-browser networking or a paid TURN service. Share the room code with your friends. If the host closes the tab, the
 room ends. Browser backgrounding can interrupt a host. Rooms are private by
 code and have no public listing.
 
@@ -95,11 +94,9 @@ sudo systemctl reload caddy
 curl -fsS https://games.example.net/health
 ```
 
-For a custom deployment, open **Room server settings** and enter
-`wss://games.example.net/rooms`. Host
-a match in one browser and join with the room code in another. For local
-tests, serve the branch over `http://localhost:8000`, set
-`ALLOWED_ORIGINS=http://localhost:8000`, and use `ws://localhost:8787/rooms`.
+Host a match in one browser and join with the room code in another. For
+custom deployments or local development, point the development copy of
+`client.mjs` at your relay and allow the frontend origin in the relay config.
 
 ### Resource limits and recovery
 
