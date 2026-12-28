@@ -76,6 +76,7 @@ b{color:#ffce57}
 .armory-tabs{display:flex;gap:.45cqw;flex-wrap:wrap;margin:.4cqw 0 1cqw}
 .armory-tabs button,.armory-action{border:1px solid #53656a;padding:.4cqw .65cqw;color:#e5efeb;background:#142329;font:600 1cqw 'Segoe UI',Arial}
 .armory-tabs button[aria-current=true],.armory-action:hover{border-color:#ffce57;color:#ffce57}
+.friend-actions{display:flex;flex-wrap:wrap;gap:.4em;justify-content:flex-end}
 .armory-row{display:flex;justify-content:space-between;align-items:center;gap:1cqw;border-bottom:1px solid #ffffff22;padding:.55cqw 0}
 .armory-row small{display:block;color:#9eb0b6;font-size:.92em}
 .armory-action:disabled{opacity:.55}
@@ -1095,7 +1096,7 @@ if(z.hp<=0)kill(z);else{z.flash=.16;burst(z.x,z.y,cfg.color,10,89)}}
 if(id==='frag'||id==='cluster')hazards=hazards.filter(o=>D(o,blast)>radius);
 fx(id==='emp'?620:id==='freeze'?900:160,id==='emp'?70:24,.4,.7,id==='freeze'?'sine':'triangle')}
 function toss(){
-if(sharedGuest())return;
+if(sharedGuest()||sharedDark())return;
 if(mode!=='play'||p.frag>0||grenade)return;
 const id=throwableSelection;
 const selected=throwableDefinitions.find(item=>item.id===id);
@@ -1137,7 +1138,7 @@ disk(x,y,31*(1-f),ivory);g.restore()}
 function burst(x,y,k,n=8,power=55){for(let i=0;i<n;i++){let a=R(0,tau),v=R(12,power);sparks.push({x,y,k,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:R(.1,.33)})}}
 function enemyDamage(z){return Math.round(z.damage*1.5**powerBalanceStacks)}
 function enemySlowFactor(z){return (z.freezeSlow>0 ? .25 : 1)*(z.electricSlow>0 ? .7 : 1)}
-function wound(n){n=Math.round(n*[.65,1,1.38][difficulty]);
+function wound(n){if(p.hp<=0)return;n=Math.round(n*[.65,1,1.38][difficulty]);
 if(p.inv>0||p.dash>0)return;
 if(powerupActive('shield')&&shieldDurability>0){
 let blocked=Math.min(shieldDurability,n);shieldDurability-=blocked;n-=blocked;
@@ -1640,13 +1641,14 @@ if(!u.ally){if(credited){let earned=awardPoints(650);awardCoins(2);awardPlayerXp
 loot.push({x:u.x,y:u.y,t:pick([1,2]),born:elapsed})}
 else note(u.role.toUpperCase()+' LOST')}
 function crossfire(v,amount){
-if(v===p){wound(amount);return}
+if(v===p&&!sharedCompetitive()){wound(amount);return}
 if(v.hp<=0)return;
 if(v.netId){
 const damage=Math.round(amount*[.65,1,1.38][difficulty]);
 if(v.inv>0||v.dash>0)return;
 const blocked=Math.min(v.armor,Math.ceil(damage*.65));
 v.armor-=blocked;v.hp=Math.max(0,v.hp-(damage-blocked));v.inv=.22;
+if(!v.hp)v.respawn=3;
 return
 }
 v.hp-=amount;
@@ -1847,11 +1849,11 @@ if(padZone)padZone=pads.find(o=>o.x===padZone.x);
 clock=isEndless()?elapsed:120-elapsed;pathTimer=0;camera();setMode('play');chime()};
 
 
-function begin(){
+function begin(sharedMap=-1){
 if(!sharedActive)try{localStorage.removeItem(slot)}catch{}
 clearPowerups();bossZones=[];bossRushRound=0;nextRushBoss=0;mapLayout=layout;elapsed=0;
 environmentSeed=(Date.now()+Math.floor(Math.random()*100000))>>>0;
-configureRunEnvironment(isEndless()?-1:selectedTimedMap());
+configureRunEnvironment(isEndless()?-1:sharedActive?sharedMap:selectedTimedMap());
 concrete=null;city();grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);
 seed=environmentSeed;arrange();pathTimer=0;level=extracted=nextEvent=kills=points=chain=comboClock=streak=shake=hurt=mt=shotBuffer=0;spawn=1.2;clock=isEndless()?0:120;
 wardenDeaths=lastWaveReward=lastSurvivalReward=mapWarning=0;runChallenges=[{id:'infected25',coins:100,xp:80,done:false},{id:'warden',coins:250,xp:200,done:false},{id:'survive',coins:150,xp:120,done:false}];
@@ -1861,7 +1863,7 @@ if(slots.length<4)slots=[...slots,...['frag','freeze','blackhole','sticky','emp'
 for(let id of slots)throwableInventory[id]=1;throwableSelection=slots[0]||'frag';
 p={x:640,y:360,r:7,hp:100,armor:[70,35,15][difficulty],step:0,a:0,gun:profile.loadout.gun,ammo:guns.map((v,i)=>gunStats(i).mag),stock:guns.map((v,i)=>reserveCapacity(i)),reload:0,inv:0,flash:0,recoil:0,dash:0,cd:0,cool:0,frag:0,confirm:0,wave:false};
 camera();p.a=aimAngle();foes=[];loot=[];shots=[];sparks=[];hazards=[];pops=[];boss=padZone=shock=grenade=blast=null;
-if(!bossRush)for(let [x,y] of [[738,342],[562,388],[463,322],[642,456],[541,228],[811,302],[691,190]])enemy(0,{x,y});
+if(!bossRush&&!sharedDark())for(let [x,y] of [[738,342],[562,388],[463,322],[642,456],[541,228],[811,302],[691,190]])enemy(0,{x,y});
 for(let [x,y] of [[399,297],[903,438],[639,179],[642,564],[132,316],[1121,386]])loot.push({x,y,t:0});
 setMode('play');last=performance.now();fx(420,190,.16,.2,'triangle')}
 function enemyHealthScale(seconds,endless){
@@ -1882,6 +1884,7 @@ hp*=enemyHealthScale(elapsed,isEndless());
 if(isEndless()){let extra=Math.max(0,waveNumber()-4);speed*=1+Math.min(.53,extra*.023)}hp=Math.round(hp*[.84,1,1.16][difficulty]);speed*=[.85,1,1.2][difficulty];let z={...q,t,hp,max:hp,speed:speed*R(.94,1.07)*(1+level*.065),r,damage,a:ang(q,p),phase:R(0,tau),cool:t===4?.65:R(.35,1.2),flash:0,wind:0,rush:0,stun:0};
 foes.push(z);return z}
 function equip(k){
+if(sharedDark())return;
 if(sharedGuest()){sharedControls.gun=k;return}
 if(powerupActive('chaingun')||k===p.gun)return;p.gun=k;p.reload=0;p.cool=Math.min(hasPerk(k,'switch') ? .055 : .13,Math.max(.055,p.cool));fx(1100,310,.13,.25,'noise');
 if(!p.ammo[k])reload()}
@@ -1917,6 +1920,7 @@ if(rand()<.055&&loot.length<14)loot.push({x:z.x,y:z.y,t:0});
 powerupDrop(z);updateChallenges();
 fx(330,65,.15,.29,'noise')}
 function fire(){
+if(p.hp<=0)return;
 if(sharedGuest()){shotBuffer=.11;return}
 const legendary=legendaryWeapon();
 if((p.reload&&!legendary)||p.cool>0||p.dash>0)return;
@@ -1927,7 +1931,7 @@ shotBuffer=0;p.cool=gun.delay;if(!infinite)p.ammo[k]--;p.flash=.057;p.recoil=(k=
 fx([2300,3200,1400,2550][k],140,[.15,.1,.36,.21][k],.64,'noise');fx([180,240,104,148][k],34,k===2?.29:.16,.8,'triangle');
 for(let j=0;j<gun.n;j++){
 let a=p.a+gun.spread*(gun.n===1?R(-1,1):((j+.5)/gun.n*2-1)+R(-.07,.07)),dx=Math.cos(a),dy=Math.sin(a),len=wallDist(p.x,p.y,dx,dy,gun.range),hits=[];
-for(let z of hostileTargets()){
+for(let z of sharedCompetitive()?hostileTargets().concat(sharedOpponents()):hostileTargets()){
 if(z.hp<=0)continue;
 let x=z.x-p.x,y=z.y-p.y,d=x*dx+y*dy,side=x*dy-y*dx,r=z.r+1.8;
 if(d>=0&&Math.abs(side)<r){let dist=Math.max(0,d-Math.sqrt(r*r-side*side));if(dist<len)hits.push({z,dist})}}
@@ -1937,7 +1941,15 @@ shots.push({x,y,u:p.x+dx*Math.min(travel,15),v:p.y+dy*Math.min(travel,15),life:.
 if(selected.length){for(let {z} of selected){
 let damage=gun.dmg*(gun.n===2 ? .56 : 1)*(powerupActive('electric')?1.35:1)*(powerupActive('doubleDamage')?2:1);
 if(hasPerk(k,'critical')&&rand()<.08)damage*=2;
-damage=Math.max(1,Math.round(damage));z.hp-=damage;z.lastWeapon=k;
+damage=Math.max(1,Math.round(damage));
+if(z.netId){
+const before=z.hp;
+crossfire(z,damage);
+if(before>0&&z.hp<=0)p.duelScore++;
+if(z.hp<before){p.confirm=.105;burst(z.x,z.y,red,5)}
+continue
+}
+z.hp-=damage;z.lastWeapon=k;
 if(legendary?.id==='frost')z.freezeSlow=Math.max(z.freezeSlow||0,2);
 if(legendary?.id==='reaper')z.electricSlow=Math.max(z.electricSlow||0,1.4);
 if(legendary?.id==='witch')p.hp=Math.min(100,p.hp+1.25);
@@ -1979,6 +1991,7 @@ boss=encounterBoss(undefined,free(p.x+Math.cos(a)*138,p.y+Math.sin(a)*138,20));
 wave(1,0);chime();note(variant===1?'LAST STAND  /  SURVIVE '+bossSpec(boss).name.toUpperCase():'CHOPPER INBOUND  /  HOLD THE PAD FOR 3s');mt=3}],
 [101,()=>{supply();wave(2,1,1,0)}],[112,()=>wave(1,1,1,0,3)]];
 function director(dt){
+if(sharedDark())return;
 if(bossRush){bossRushDirector();foes=foes.filter(z=>z.hp>0);return}
 while(nextEvent<events.length&&(!isEndless()||events[nextEvent][0]<90)&&elapsed+1e-7>=events[nextEvent][0])events[nextEvent++][1]();
 if(isEndless())endlessDirector();
@@ -2046,13 +2059,14 @@ for(let e of foes){let dx=z.x-e.x,dy=z.y-e.y,gap=e.r+z.r+1;if(Math.abs(dx)>gap||
 move(z,(Math.cos(a)*v+sx*4)*dt,(Math.sin(a)*v+sy*4)*dt)}
 hazards=hazards.filter(o=>{o.l-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.l<=0||!valid(o.x,o.y,2))return false;if(sharedActive)for(const {player} of sharedPeers.values())if(player?.hp>0&&D(o,player)<11){crossfire(player,o.damage||13);return false}if(D(o,p)<11){wound(o.damage||13);if(o.freeze)p.bossSlow=.75;burst(o.x,o.y,o.bossColor||green,11);return false}return true})}
 function update(dt){
+if(sharedCompetitive())respawnSharedPlayer(p,dt);
 if(sharedActive)moveSharedPlayers(dt);
 if(isEndless()){elapsed+=dt;clock=elapsed}else{elapsed=Math.min(120,elapsed+dt);if(elapsed>119.999999)elapsed=120;clock=120-elapsed}pathTimer-=dt;mt-=dt;shake=Math.max(0,shake-dt*13);hurt-=dt;
-let wave=waveNumber();if(wave>lastWaveReward){if(lastWaveReward>0){awardCoins(20);awardPlayerXp(40);note('WAVE COMPLETE  /  +20 COINS')}lastWaveReward=wave;if(!sharedActive)profile.stats.waves++;if(isEndless()&&wave>=10)unlockAchievement('wave_10');requestCloudSave()}
+let wave=waveNumber();if(wave>lastWaveReward){if(lastWaveReward>0){awardCoins(20);awardPlayerXp(40);note(sharedActive?'WAVE COMPLETE':'WAVE COMPLETE  /  +20 COINS')}lastWaveReward=wave;if(!sharedActive)profile.stats.waves++;if(isEndless()&&wave>=10)unlockAchievement('wave_10');requestCloudSave()}
 if(isEndless()&&!bossRush)updateEnvironment(wave);
 updateBossZones(dt);p.bossSlow=Math.max(0,(p.bossSlow||0)-dt);
 if(themedArena())environmentAmbience()
-let milestone=Math.floor(elapsed/60);if(milestone>lastSurvivalReward){lastSurvivalReward=milestone;awardCoins(25);awardPlayerXp(50);note('SURVIVAL MILESTONE  /  +25 COINS')}
+let milestone=Math.floor(elapsed/60);if(milestone>lastSurvivalReward){lastSurvivalReward=milestone;if(!sharedActive){awardCoins(25);awardPlayerXp(50);note('SURVIVAL MILESTONE  /  +25 COINS')}}
 updateChallenges();profileSaveTimer-=dt;if(profileDirty&&profileSaveTimer<=0){saveProfile();profileDirty=false;profileSaveTimer=1.5}
 director(dt);
 p.cool-=dt;p.inv-=dt;p.flash-=dt;p.confirm-=dt;p.cd-=dt;p.dash-=dt;p.recoil=Math.max(0,p.recoil-dt*32);
@@ -2060,17 +2074,17 @@ let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),dy=(keys
 if(mobile&&sticks[0].id!==null){dx=sticks[0].dx;dy=sticks[0].dy;d=Math.hypot(dx,dy)}else if(d){dx/=d;dy/=d}
 if(p.bossSlow>0){dx*=.56;dy*=.56}
 p.a=aimAngle();
-if(keys.Space&&p.cd<=0){p.dash=.16;p.cd=2.15;p.inv=Math.max(.25,p.inv);p.vx=d?dx:Math.cos(p.a);p.vy=d?dy:Math.sin(p.a);fx(870,90,.22,.32,'noise');keys.Space=false}
-if(p.dash>0){move(p,p.vx*dt*341,p.vy*dt*341);burst(p.x,p.y,'#a6c4bd',1,22)}
-else if(themedArena()){moveThroughEnvironment(dx,dy,dt);if(d)p.step+=dt*16}
-else if(d){move(p,dx*dt*98,dy*dt*98);p.step+=dt*16}
+if(p.hp>0&&keys.Space&&p.cd<=0){p.dash=.16;p.cd=2.15;p.inv=Math.max(.25,p.inv);p.vx=d?dx:Math.cos(p.a);p.vy=d?dy:Math.sin(p.a);fx(870,90,.22,.32,'noise');keys.Space=false}
+if(p.hp>0&&p.dash>0){move(p,p.vx*dt*341,p.vy*dt*341);burst(p.x,p.y,'#a6c4bd',1,22)}
+else if(p.hp>0&&themedArena()){moveThroughEnvironment(dx,dy,dt);if(d)p.step+=dt*16}
+else if(p.hp>0&&d){move(p,dx*dt*98,dy*dt*98);p.step+=dt*16}
 camera();p.a=aimAngle();
 if(p.reload>0){if(powerupActive('infiniteAmmo')||powerupActive('chaingun'))p.reload=0;else{p.reload-=dt;if(p.reload<=0){let k=p.gun,gun=gunStats(k),take=Math.min(p.stock[k],gun.mag-p.ammo[k]);p.stock[k]-=take;p.ammo[k]+=take;p.reload=0;fx(1390,420,.1,.28,'noise')}}}
-airUpdate(dt);if(p.hp<=0){finish('Overrun');return}
+airUpdate(dt);if(p.hp<=0&&!sharedCompetitive()){finish('Overrun');return}
 combatUpdate(dt);if(held||shotBuffer>0)fire();shotBuffer-=dt;
 if(shock&&(shock.t+=dt)>.55)shock=null;
 loot=loot.filter(o=>{
-if(D(p,o)>16)return true;
+if(p.hp<=0||D(p,o)>16)return true;
 if(o.kind==='powerup'){grantPowerup(o.power);return false}
 if(o.t===0){if(p.hp>=100)return true;p.hp=Math.min(100,p.hp+35);note('HEALTH  +35')}
 if(o.t===1){if(p.armor>=100)return true;p.armor=Math.min(100,p.armor+45);note('ARMOR  +45')}
@@ -2082,7 +2096,7 @@ fx(760,1320,.19);return false});
 enemies(dt);
 shots=shots.filter(o=>(o.life-=dt)>0);sparks=sparks.filter(o=>{o.x+=o.vx*dt;o.y+=o.vy*dt;return(o.life-=dt)>0});
 if(padZone&&D(p,padZone)<=49)extracted+=dt;else extracted=0;
-if(p.hp<=0)finish('Overrun');else if(!isEndless()&&clock<=0)finish(variant===1?'Survived':'Flight missed');else if(extracted>=3-1e-7)finish('Extracted')}
+if(sharedCompetitive()&&(p.duelScore>=15||sharedPlayers().some(q=>q.duelScore>=15)))finish('Score limit reached');else if(p.hp<=0&&!sharedCompetitive())finish('Overrun');else if(!isEndless()&&clock<=0)finish(sharedDark()?'Time expired':variant===1?'Survived':'Flight missed');else if(extracted>=3-1e-7)finish('Extracted')}
 
 
 function text(s,x,y,k=ivory,size=8,align='left'){
@@ -2672,12 +2686,17 @@ for(let o of hazards){const color=o.bossColor||green;line(o.x,o.y,o.x-o.vx*.085,
 fieldFX();if(p.inv>0)ring(p.x,p.y,13,p.dash>0?gold:'#bcf9ff9a');
 if(powerupActive('shield')){ring(p.x,p.y,17,'#61c9ffcc',2.2);glow(p.x,p.y,24,'#61c9ff26')}
 let aura=profile.equipped['Player Aura'];if(aura){glow(p.x,p.y,25,cosmeticColor('Player Aura','#52e9e0')+'66');ring(p.x,p.y,18,cosmeticColor('Player Aura','#52e9e0')+'aa',1.4)}
-if(sharedActive)for(const {player} of sharedPeers.values())if(player?.hp>0){hero(player);ring(player.x,player.y,13,aqua)}
-hero(p);for(let s of shots)line(s.u,s.v,s.x,s.y,s.color||'#ffe996bf',s.color?1.4:.9);
+if(sharedActive)for(const {player} of sharedPeers.values())if(player?.hp>0){hero(player);ring(player.x,player.y,13,sharedCompetitive()?pink:aqua)}
+if(p.hp>0)hero(p);for(let s of shots)line(s.u,s.v,s.x,s.y,s.color||'#ffe996bf',s.color?1.4:.9);
 for(let s of sparks)box(s.x,s.y,2,1,s.k);
 drawCombat();
 if(shock){let f=shock.t/.55,r=113*Math.sqrt(f);g.save();g.globalAlpha=1-f;disk(shock.x,shock.y,r,'#43eaff44');ring(shock.x,shock.y,r,blue,4);ring(shock.x,shock.y,r*.84,ivory,2);glow(shock.x,shock.y,130,'#56caff5d');g.restore()}
 drawAir();out();if(themedArena())drawEnvironmentWeather();else rain();
+if(sharedDark()){
+const sight=c.createRadialGradient(p.x-cam.x,p.y-cam.y,34,p.x-cam.x,p.y-cam.y,160);
+sight.addColorStop(0,'transparent');sight.addColorStop(1,'#02050a');
+c.fillStyle=sight;c.fillRect(0,0,640,360);
+}
 if(hurt>0){let a=c.createRadialGradient(320,180,116,320,180,335);a.addColorStop(0,'#ff301500');a.addColorStop(1,'rgba(255,40,24,'+hurt*1.6+')');c.fillStyle=a;c.fillRect(0,0,640,360)}
 hud()}
 function panel(x,y,w,d,k='#071116eb'){h.fillStyle=k;h.fillRect(x,y,w,d)}
@@ -2761,11 +2780,12 @@ h.clearRect(0,0,640,360);worldTags();
 panel(0,0,640,31);panel(0,324,640,36);
 text(bossRush?'BOSS '+bossRushRound+'/12':isEndless()?'WAVE '+pad(waveNumber()):'0'+(level+1)+' / 04',10,10,gold,8);
 text(isEndless()?environmentTiers[environmentTier].name.toUpperCase():phaseName(),10,21,ivory,9.2);
-text(variants[variant].toUpperCase()+' / '+difficulties[difficulty].toUpperCase(),99,10,'#acc1ca',7);
+text((sharedActive?sharedRules[sharedRoom.mode]:variants[variant]).toUpperCase()+' / '+difficulties[difficulty].toUpperCase(),99,10,'#acc1ca',7);
 text(themedArena()?mapThemes[mapThemeIndex].name.toUpperCase():objective(),99,21,level===3?mint:ivory,9.1);
 text(time(isEndless()?elapsed:Math.ceil(clock)),320,15.5,!isEndless()&&clock<=10?red:ivory,clock>=6000?14:18,'center');
 if(isEndless())bar(286,26,68,waveProgress(),gold);else for(let i=0;i<4;i++)bar(286+i*17,26,15,(elapsed-30*i)/30,i===3?mint:gold);
-text('KILLS',381,10,'#acc1ca',7);text(kills,381,21,ivory,11);
+text(sharedCompetitive()?'ELIMS':'KILLS',381,10,'#acc1ca',7);text(sharedCompetitive()?p.duelScore:kills,381,21,ivory,11);
+if(sharedCompetitive()&&p.hp<=0)tag('RESPAWNING IN '+Math.ceil(p.respawn||0)+'s',320,164,gold,12);
 if(!mobile)text('SCORE'+(comboClock>0&&chain>1?'  ×'+Math.min(chain,5):''),435,10,gold,7);if(!mobile)text(String(points).padStart(6,'0'),435,21,ivory,10);
 text('ESC  PAUSE',628,10,ivory,8,'right');text('M  '+(silent?'MUTED':'SOUND'),628,21,'#acc1ca',7.6,'right');
 for(const [i,z] of livingBosses().slice(0,2).entries()){
@@ -2782,7 +2802,7 @@ guns.forEach((v,i)=>{let x=314+i*46,k=i===p.gun?gold:p.ammo[i]+p.stock[i]?'#b2c4
 let n=p.gun,noCost=powerupActive('chaingun')||powerupActive('infiniteAmmo'),stats=gunStats(n);text(powerupActive('chaingun')?'CHAIN GUN':p.reload?'RELOAD':!p.ammo[n]?'EMPTY':noCost?'INFINITE':'AMMO',508,341,p.reload?gold:ivory,7.2);
 text(noCost?'∞':p.ammo[n],581,341,!noCost&&p.ammo[n]<=3?red:gold,17,'right');text('/ '+(noCost?'∞':n?p.stock[n]:'∞'),586,342,ivory,11);
 bar(554,352,76,p.reload?1-p.reload/p.reloadMax:noCost?1:p.ammo[n]/stats.mag,gold);
-radioHUD();mapView();if(mobile)phoneHUD();powerupHud();
+radioHUD();if(!sharedDark())mapView();if(mobile)phoneHUD();powerupHud();
 let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';h.shadowBlur=4;h.strokeStyle=p.confirm>0?red:ivory;h.lineWidth=1.15;h.beginPath();for(let i of [-1,1]){h.moveTo(x+i*gap,y);h.lineTo(x+i*(gap+4),y);h.moveTo(x,y+i*gap);h.lineTo(x,y+i*(gap+4))}h.stroke();panel(x-.7,y-.7,1.4,1.4,gold);h.restore()}
 
 
@@ -2845,9 +2865,11 @@ saveProfile();requestCloudSave();
 let guestSavePromptSeen=false;
 function finish(title){
 if(sharedActive){
+const label=sharedRules[sharedRoom.mode];
+const scores=sharedCompetitive()?[p,...sharedPlayers()].sort((a,b)=>b.duelScore-a.duelScore).map(q=>[q.netId===sharedRoom.id?'You':q.duelName,q.duelScore+' eliminations']):[];
 if(!sharedGuest())sendShared({type:'state',state:{engine:1,result:title}});
 sharedActive=false;
- dialog('shared-end','Multiplayer / Co-op',title,rows([['Kills',kills],['Survival time',time(elapsed)]]),'Main menu',()=>setMode('menu'));return
+dialog('shared-end','Multiplayer / '+label,title,rows([...scores,['Infected killed',kills],['Time played',time(elapsed)]]),'Main menu',()=>setMode('menu'));return
 }
 let win=title==='Extracted'||title==='Survived';fx(win?550:210,win?1120:30,.68,.44,'triangle');
 try{localStorage.removeItem(slot)}catch{}
@@ -2990,11 +3012,29 @@ if(k==='KeyR')reload();if(k==='KeyG')toss();if(k==='KeyT')cycleThrowable();if(k=
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{if(mode==='play'){if(sharedActive){held=false;keys={};resetPads()}else pause()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'){if(sharedActive){held=false;keys={};resetPads()}else pause()}});
+const sharedRules={coop:'Co-op',pvpvz:'PvPvZ',dark:'Dark PvP'};
+let sharedHostPlayer=null;
 const sharedRoomServer='wss://deadshift.duckdns.org/rooms';
 let sharedSocket=null,sharedRoom=null,sharedActive=false,sharedPeers=new Map();
 let sharedTimer,sharedSendAt=0,sharedMapKey='',sharedControls={};
 const sharedGuest=()=>sharedActive&&sharedRoom.id!==sharedRoom.host;
 const sharedPlayers=()=>Array.from(sharedPeers.values(),entry=>entry.player).filter(Boolean);
+const sharedCompetitive=()=>sharedActive&&sharedRoom.mode!=='coop';
+const sharedDark=()=>sharedActive&&sharedRoom.mode==='dark';
+const sharedOpponents=()=>[sharedHostPlayer,...sharedPlayers()].filter(q=>q&&q!==p);
+function respawnSharedPlayer(q,dt){
+if(q.hp>0)return;
+q.respawn=(q.respawn??3)-dt;
+if(q.respawn>0)return;
+const others=[sharedHostPlayer,...sharedPlayers()].filter(other=>other&&other!==q&&other.hp>0);
+const spots=[[160,130],[1110,140],[170,585],[1100,575],[640,365]].map(([x,y])=>free(x,y,q.r+2));
+const spacing=spot=>Math.min(...others.map(other=>D(spot,other)));
+spots.sort((a,b)=>spacing(b)-spacing(a));
+const gun=sharedDark()?(q.gun+1+I(0,guns.length-2))%guns.length:q.gun;
+Object.assign(q,spots[0],{hp:100,armor:35,inv:1.5,gun,reload:0,cool:0,dash:0,cd:0,bossSlow:0,respawn:0,
+ammo:guns.map((_,i)=>gunStats(i).mag),stock:guns.map((_,i)=>reserveCapacity(i))});
+}
+
 function sendShared(message){
 if(sharedSocket?.readyState===WebSocket.OPEN&&sharedSocket.bufferedAmount<65536)
 sharedSocket.send(JSON.stringify(message));
@@ -3002,31 +3042,138 @@ sharedSocket.send(JSON.stringify(message));
 function closeSharedRoom(){
 clearTimeout(sharedTimer);
 const socket=sharedSocket;
-sharedSocket=sharedRoom=null;sharedActive=false;sharedPeers.clear();
+sharedSocket=sharedRoom=sharedHostPlayer=null;sharedActive=false;sharedPeers.clear();
 if(socket&&socket.readyState<=WebSocket.OPEN)socket.close();
 }
+const friendMessages={
+username_required:'Set a gaming username in Account first.',
+invalid:'Check the username or room code and try again.',
+player_unavailable:'That player is no longer available.',
+already_requested:'A friend request already exists.',
+friend_limit:'One of these accounts has reached the friend limit.',
+request_unavailable:'That request is no longer available.',
+friends_only:'Only accepted friends can receive invites.',
+invite_cooldown:'Please wait 30 seconds before inviting this friend again.'
+};
+function attachFriendsPanel(){
+const panel=document.createElement('section');
+panel.id='shared-friends';
+$('info').append(panel);
+if(!authSession||!authProfile?.username){
+panel.innerHTML='<h2>Friends</h2><p>Sign in with a gaming username to find friends and send invites.</p><button class="armory-action">Open Account</button>';
+panel.querySelector('button').onclick=()=>{closeSharedRoom();showAccount()};
+return;
+}
+const owner=authSession.user.id;
+const current=()=>panel.isConnected&&authSession?.user?.id===owner;
+const canInvite=()=>mode==='shared-lobby'&&sharedRoom?.id===sharedRoom?.host;
+panel.innerHTML='<h2>Friends</h2><form class="account-form" id="friend-search"><label class="account-field" for="friend-prefix">Search gaming usernames<input id="friend-prefix" minlength="2" maxlength="16" pattern="[A-Za-z0-9_]{2,16}" autocomplete="off" required></label><button class="armory-action" type="submit">Search players</button></form><div id="friend-results"></div><p id="friend-status" role="status"></p><div id="friend-inbox"></div><div id="friend-list"></div><button id="friend-refresh" class="armory-action">Refresh friends</button>';
+let busy=false,loading=false,searched='';
+const status=$('friend-status');
+const render=(id,html)=>{const node=$(id);if(node.innerHTML!==html)node.innerHTML=html};
+const button=(action,username,label,code='')=>'<button class="armory-action" data-friend-action="'+action+'" data-friend-user="'+escapeHtml(username)+'" data-friend-code="'+escapeHtml(code)+'">'+label+'</button>';
+const rowsFor=(entries,list)=>entries.map(({username,relationship})=>{
+let actions='';
+if(relationship==='received')actions=button('accept',username,'Accept')+button('remove',username,'Decline');
+else if(relationship==='sent')actions=list?button('remove',username,'Cancel request'):'<span>Request sent</span>';
+else if(relationship==='friend')actions=(canInvite()?button('invite',username,'Invite'):'')+(list?button('remove',username,'Remove'):'');
+else actions=button('request',username,'Add friend');
+return '<div class="armory-row"><b>'+escapeHtml(username)+'</b><span class="friend-actions">'+actions+'</span></div>';
+}).join('');
+async function refresh(){
+if(!current()||loading)return;
+loading=true;
+try{
+const data=await supabaseRpc('get_my_friends',{});
+if(!current())return;
+render('friend-list','<h3>Your friends and requests</h3>'+(rowsFor(data.friends,true)||'<p>No friends or requests yet.</p>'));
+render('friend-inbox','<h3>Room invites</h3>'+(
+data.invites.map(({username,code})=>'<div class="armory-row"><b>'+escapeHtml(username)+'</b><span class="friend-actions">'+
+(mode==='shared-room'?button('join',username,'Join room',code):'')+button('dismiss',username,'Dismiss',code)+'</span></div>').join('')||'<p>No room invites.</p>'));
+}catch{if(current())status.textContent='Friends are unavailable right now. Try refreshing.'}
+finally{loading=false}
+}
+async function search(prefix){
+try{
+const data=await supabaseRpc('find_game_players',{p_prefix:prefix});
+if(current()&&searched===prefix)$('friend-results').innerHTML=rowsFor(data,false)||'<p>No matching players.</p>';
+}catch{if(current()&&searched===prefix)status.textContent='Player search is unavailable right now.'}
+}
+$('friend-search').onsubmit=event=>{
+event.preventDefault();
+searched=$('friend-prefix').value.trim();
+status.textContent='';
+search(searched);
+};
+$('friend-refresh').onclick=()=>refresh();
+panel.addEventListener('click',async event=>{
+const target=event.target.closest('button[data-friend-action]');
+if(!target||busy)return;
+const {friendAction:action,friendUser:username,friendCode:code}=target.dataset;
+if(action==='join'){
+if(mode!=='shared-room'||sharedSocket)return;
+$('shared-code').value=code;
+connectSharedRoom('join');
+return;
+}
+if(action==='invite'&&!canInvite())return;
+busy=true;target.disabled=true;status.textContent='';
+try{
+const outcome=await supabaseRpc('manage_game_friend',{
+p_username:username,p_action:action,p_code:action==='invite'?sharedRoom.code:code||null
+});
+if(!current())return;
+status.textContent=outcome==='ok'?({request:'Friend request sent.',accept:'Friend added.',invite:'Room invite sent.',dismiss:'Invite dismissed.',remove:'Updated your friends.'})[action]:
+friendMessages[outcome]||'Could not complete that action.';
+await refresh();
+if(searched&&current())await search(searched);
+}catch{if(current())status.textContent='Could not complete that action. Try again.'}
+finally{busy=false;target.disabled=false}
+});
+refresh();
+const polling=setInterval(()=>{
+if(!current()){clearInterval(polling);return}
+if(!document.hidden&&!busy&&!document.activeElement?.matches('[data-friend-action]'))refresh();
+},20000);
+}
+
 function sharedMenu(message=''){
 closeSharedRoom();
-dialog('shared-room','Multiplayer / Co-op','Play together',
+dialog('shared-room','Multiplayer','Play together',
 '<p>Play the main Dead Shift game together. The room creator runs the match and must keep their game open. Shared runs are unranked.</p>'+
-'<div class="armory-row"><label for="shared-mode">Game mode</label><select id="shared-mode">'+variants.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></div>'+
+'<div class="armory-row"><label for="shared-rules">Multiplayer mode</label><select id="shared-rules">'+Object.entries(sharedRules).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select></div>'+
+'<div class="armory-row"><label for="shared-mode">Run type</label><select id="shared-mode">'+variants.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></div>'+
 '<div class="armory-row"><label for="shared-difficulty">Difficulty</label><select id="shared-difficulty">'+difficulties.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></div>'+
+'<div class="armory-row"><label for="shared-map">Map</label><select id="shared-map"><option value="-1">Blackwater</option>'+mapThemes.map((map,i)=>'<option value="'+i+'">'+map.name+'</option>').join('')+'</select></div>'+
+'<p id="shared-rules-description"></p>'+
 '<div class="armory-row"><button id="shared-create" class="armory-action">Create room</button><label for="shared-code">Room code</label><input id="shared-code" maxlength="6" autocomplete="off" autocapitalize="characters" size="6"><button id="shared-join" class="armory-action">Join room</button></div>'+
 '<p id="shared-status" role="status">'+escapeHtml(message)+'</p>','Back to menu',()=>setMode('menu'));
 $('go').hidden=true;
+const reflectRules=()=>{
+const roomMode=$('shared-rules').value,isDark=roomMode==='dark';
+$('shared-mode').disabled=isDark;
+$('shared-map').disabled=!isDark&&$('shared-mode').value==='3';
+$('shared-difficulty').disabled=isDark;
+$('shared-rules-description').textContent=isDark?'Two-minute PvP with limited visibility and a different weapon on every respawn.':roomMode==='pvpvz'?'Fight players and the infected. First to 15 player eliminations or the end of the run.':'Work together against the infected.';
+};
+$('shared-rules').onchange=$('shared-mode').onchange=reflectRules;
+reflectRules();
 $('shared-create').onclick=()=>connectSharedRoom('create');
 $('shared-join').onclick=()=>connectSharedRoom('join');
+attachFriendsPanel();
 }
 function connectSharedRoom(type){
 if(sharedSocket)return;
 const code=$('shared-code').value.trim().toUpperCase();
 if(type==='join'&&!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){$('shared-status').textContent='Enter the six-character room code.';return}
-const settings=[Number($('shared-mode').value),Number($('shared-difficulty').value)];
+const roomMode=$('shared-rules').value;
+const settings=roomMode==='dark'?[1,1]:[Number($('shared-mode').value),Number($('shared-difficulty').value)];
+const map=Number($('shared-map').value);
 unlock();
 const socket=sharedSocket=new WebSocket(sharedRoomServer);
 $('shared-status').textContent='Connecting to the room server…';
 sharedTimer=setTimeout(()=>{if(socket===sharedSocket)sharedMenu('Connection timed out. Try again.')},10000);
-socket.onopen=()=>{if(socket===sharedSocket)sendShared({type,mode:'coop',code})};
+socket.onopen=()=>{if(socket===sharedSocket)sendShared({type,mode:roomMode,code})};
 socket.onerror=socket.onclose=()=>{if(socket===sharedSocket)sharedMenu('Connection to the room server ended. Try again.')};
 socket.onmessage=({data})=>{
 if(socket!==sharedSocket)return;
@@ -3036,11 +3183,12 @@ if(!packet)return;
 if(packet.type==='error'||packet.type==='ended'){sharedMenu(packet.message);return}
 if(packet.type==='joined'){
 clearTimeout(sharedTimer);sharedRoom=packet;
-dialog('shared-lobby','Multiplayer / Co-op','Room '+packet.code,
+dialog('shared-lobby','Multiplayer / '+sharedRules[packet.mode],'Room '+packet.code,
 '<p>Share this code with your friends.</p><p id="shared-count" role="status"></p>',
 'Start match',()=>sendShared({type:'start'}));
 $('go').hidden=packet.id!==packet.host;
 if(packet.id!==packet.host)$('shared-count').textContent='Waiting for the room creator.';
+attachFriendsPanel();
 }
 if(!sharedRoom)return;
 if(packet.type==='roster'){
@@ -3055,11 +3203,14 @@ if(sharedGuest()){
 $('shared-count').textContent='Waiting for the arena…';
 sharedTimer=setTimeout(()=>{if(socket===sharedSocket&&mode==='shared-lobby')sharedMenu('The room creator did not send the arena. Create a new room.')},10000);
 }else{
-bossRush=false;selectRun(0,settings[0]);selectRun(1,settings[1]);begin();
+bossRush=false;selectRun(0,settings[0]);selectRun(1,settings[1]);begin(map);
+sharedHostPlayer=p;
+Object.assign(p,{netId:sharedRoom.id,duelName:'Player 1',duelScore:0});
+if(sharedDark())p.gun=I(0,guns.length-1);
 let offset=0;
 for(const [id,entry] of sharedPeers){
 const spot=free(p.x+36,p.y+22+offset++*24,p.r+2);
-entry.player={...p,...spot,netId:id,id,ammo:[...p.ammo],stock:[...p.stock],frag:0,gun:0};
+entry.player={...p,...spot,netId:id,id,duelName:'Player '+(offset+1),duelScore:0,ammo:[...p.ammo],stock:[...p.stock],frag:0,gun:sharedDark()?I(0,guns.length-1):0};
 }
 publishSharedArena();
 }
@@ -3078,7 +3229,9 @@ applySharedArena(packet.state);
 function moveSharedPlayers(dt){
 const now=performance.now();
 for(const {player:q,input,inputAt} of sharedPeers.values()){
-if(!q||q.hp<=0)continue;
+if(!q)continue;
+if(sharedCompetitive())respawnSharedPlayer(q,dt);
+if(q.hp<=0)continue;
 q.cool-=dt;q.inv-=dt;q.flash-=dt;q.confirm-=dt;q.cd-=dt;q.dash-=dt;q.bossSlow=Math.max(0,(q.bossSlow||0)-dt);q.recoil=Math.max(0,q.recoil-dt*32);
 if(input&&now-inputAt<300){
 const length=Math.max(1,Math.hypot(input.x,input.y));

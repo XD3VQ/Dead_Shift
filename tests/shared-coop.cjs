@@ -3,6 +3,8 @@ const {spawn}=require('node:child_process');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const root=require('node:path').resolve(__dirname,'..');
+const rules=process.env.DEAD_SHIFT_ROOM_MODE||'coop';
+assert.ok(['coop','pvpvz','dark'].includes(rules));
 const origin='http://127.0.0.1:3922', relay='ws://127.0.0.1:8922/rooms';
 const html=fs.readFileSync(root+'/index.html','utf8').replace('wss://deadshift.duckdns.org/rooms',relay);
 const http=require('node:http').createServer((req,res)=>{
@@ -29,7 +31,9 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
    await page.getByRole('button',{name:'Multiplayer',exact:true}).click();
   }
   await host.evaluate(()=>localStorage.setItem('deadshift-survival-save-1','existing solo save'));
-  await host.selectOption('#shared-mode','3');
+  await host.selectOption('#shared-rules',rules);
+  if(rules==='coop')await host.selectOption('#shared-mode','3');
+  else await host.selectOption('#shared-map','2');
   await host.click('#shared-create');
   await host.waitForFunction(()=>sharedRoom?.code);
   const code=await host.evaluate(()=>sharedRoom.code);
@@ -37,24 +41,43 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
   await guest.tap('#shared-join');
   await host.getByText('2/4 players').waitFor();
   await host.getByRole('button',{name:'Start match'}).click();
-  await guest.waitForFunction(()=>mode==='play'&&foes.length>0);
-  assert.equal(await guest.evaluate(()=>variant),3);
+  await guest.waitForFunction(()=>mode==='play');
+  assert.equal(await guest.evaluate(()=>sharedRoom.mode),rules);
+  if(rules==='coop')assert.equal(await guest.evaluate(()=>variant),3);
+  else assert.equal(await guest.evaluate(()=>mapThemeIndex),2);
+  assert.equal(await host.evaluate(()=>foes.length>0),rules!=='dark');
   assert.equal(await guest.evaluate(()=>environmentSeed),await host.evaluate(()=>environmentSeed));
-  const x=await guest.evaluate(()=>p.x);
+  const position=await guest.evaluate(()=>[p.x,p.y]);
   await guest.keyboard.down('ArrowRight');
-  await guest.waitForFunction(x=>p.x>x+5,x);
+  await guest.keyboard.down('ArrowUp');
+  await guest.waitForFunction(([x,y])=>Math.hypot(p.x-x,p.y-y)>5,position);
   await guest.keyboard.up('ArrowRight');
-  await guest.keyboard.press('Digit2');
-  await guest.waitForFunction(()=>p.gun===1);
-  const xp=await host.evaluate(()=>profile.xp);
-  await host.evaluate(()=>{const z=encounterBoss(2,{x:750,y:360},1);z.hp=z.max});
-  await guest.waitForFunction(()=>foes.some(z=>z.bossId==='frost'&&z.bossTier===1));
-  assert.equal(await host.evaluate(()=>profile.xp),xp);
+  await guest.keyboard.up('ArrowUp');
+  if(rules==='coop'){
+   await guest.keyboard.press('Digit2');
+   await guest.waitForFunction(()=>p.gun===1);
+   const xp=await host.evaluate(()=>profile.xp);
+   await host.evaluate(()=>{const z=encounterBoss(2,{x:750,y:360},1);z.hp=z.max});
+   await guest.waitForFunction(()=>foes.some(z=>z.bossId==='frost'&&z.bossTier===1));
+   assert.equal(await host.evaluate(()=>profile.xp),xp);
+  }else{
+   const result=await host.evaluate(()=>{
+    const guest=sharedPlayers()[0];
+    Object.assign(p,{x:640,y:360,gun:0,a:0,cool:0,reload:0,ammo:[50,50,50,50]});
+    Object.assign(guest,{x:670,y:360,hp:1,armor:0,dash:0,inv:0});
+    foes=[];fire();
+    const eliminated=guest.hp===0&&p.duelScore===1;
+    const previous=guest.gun;
+    respawnSharedPlayer(guest,3.1);
+    return {eliminated,hp:guest.hp,changed:guest.gun!==previous};
+   });
+   assert.deepEqual(result,{eliminated:true,hp:100,changed:rules==='dark'});
+  }
   await host.evaluate(()=>finish('Overrun'));
   await guest.getByText('Overrun',{exact:true}).waitFor();
   assert.equal(await host.evaluate(()=>localStorage.getItem('deadshift-survival-save-1')),'existing solo save');
   assert.deepEqual(errors,[]);
-  console.log('Main-engine Co-op passed: desktop host, mobile guest, shared Endless map and boss, guest movement and weapon selection, and match completion.');
+  console.log('Main-engine '+rules+' passed: desktop host, mobile guest, shared map, movement, mode rules, and match completion.');
  }finally{
   if(browser)await browser.close();
   http.close();child.kill();
