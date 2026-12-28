@@ -1,16 +1,20 @@
 # Dead Shift multiplayer
 
-Multiplayer is a separate arena. Co-op pits up to four players against the
-outbreak. PvPvZ adds friendly-player damage and respawns. Dark PvP uses a
-limited field of view, a random starting weapon, and a different random
-weapon on each respawn. Match scores and weather achievements stay in the
-room. The solo account, score, and progression system is unchanged.
+Choose **Multiplayer** from the main menu to play Co-op in the solo game
+engine. The room creator picks Regular, Holdout, Mayhem, or Endless and a
+difficulty. Everyone fights in the same arena against the same enemies and
+bosses. The creator's browser runs the match and the Oracle VM relays inputs
+and arena updates. Guests can move, aim, and fire. Guest weapon switching,
+reload, and dash messages require the relay code from this branch.
 
-The player who starts a room runs the simulation in their browser. The free
-Oracle VM relays room messages over WebSocket, so connections do not depend
-on browser-to-browser networking or a paid TURN service. Share the room code with your friends. If the host closes the tab, the
-room ends. Browser backgrounding can interrupt a host. Rooms are private by
-code and have no public listing.
+Shared matches run until the main arena ends, including when the room creator
+is overrun. The room closes if its creator leaves. Shared runs do not update
+solo saves, progression, boss records, or rankings. Guest throwables and
+individual power-up pickups are outside this Co-op version.
+
+The separate arena remains at `/Dead_Shift/multiplayer/?arena` on GitHub
+Pages. Its Co-op, PvPvZ and Dark PvP are independent of the main engine.
+Create and join a room from the same version.
 
 ## Oracle Linux 9 deployment
 
