@@ -127,3 +127,18 @@ to verify recovery. Allow five seconds, then check the local health endpoint
 and `NRestarts`. To take the relay offline, run
 `sudo systemctl disable --now dead-shift-relay` and remove its Caddy site
 block before reloading Caddy.
+
+## Friends and room invites
+
+Apply `supabase-friends.sql` after the existing account migration and before
+publishing the Friends interface. This adds authenticated RPCs for username
+search, friend requests, and invites. The directory exposes gaming usernames
+and relationship status. It does not return emails or account IDs.
+
+Open **Multiplayer → Friends** to search by the first two or more characters
+of a gaming username. After the other player accepts, create a room and select
+**Invite** next to their name. The recipient can join from **Room invites**
+in Multiplayer. Invites refresh while Multiplayer is open, expire after ten
+minutes, and still require the creator to keep the room open. Room codes
+remain available for guest players. The relay and GitHub Pages settings
+require no changes for this feature.

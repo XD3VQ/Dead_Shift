@@ -76,6 +76,7 @@ b{color:#ffce57}
 .armory-tabs{display:flex;gap:.45cqw;flex-wrap:wrap;margin:.4cqw 0 1cqw}
 .armory-tabs button,.armory-action{border:1px solid #53656a;padding:.4cqw .65cqw;color:#e5efeb;background:#142329;font:600 1cqw 'Segoe UI',Arial}
 .armory-tabs button[aria-current=true],.armory-action:hover{border-color:#ffce57;color:#ffce57}
+.friend-actions{display:flex;flex-wrap:wrap;gap:.4em;justify-content:flex-end}
 .armory-row{display:flex;justify-content:space-between;align-items:center;gap:1cqw;border-bottom:1px solid #ffffff22;padding:.55cqw 0}
 .armory-row small{display:block;color:#9eb0b6;font-size:.92em}
 .armory-action:disabled{opacity:.55}
@@ -3005,6 +3006,98 @@ const socket=sharedSocket;
 sharedSocket=sharedRoom=null;sharedActive=false;sharedPeers.clear();
 if(socket&&socket.readyState<=WebSocket.OPEN)socket.close();
 }
+const friendMessages={
+username_required:'Set a gaming username in Account first.',
+invalid:'Check the username or room code and try again.',
+player_unavailable:'That player is no longer available.',
+already_requested:'A friend request already exists.',
+friend_limit:'One of these accounts has reached the friend limit.',
+request_unavailable:'That request is no longer available.',
+friends_only:'Only accepted friends can receive invites.',
+invite_cooldown:'Please wait 30 seconds before inviting this friend again.'
+};
+function attachFriendsPanel(){
+const panel=document.createElement('section');
+panel.id='shared-friends';
+$('info').append(panel);
+if(!authSession||!authProfile?.username){
+panel.innerHTML='<h2>Friends</h2><p>Sign in with a gaming username to find friends and send invites.</p><button class="armory-action">Open Account</button>';
+panel.querySelector('button').onclick=()=>{closeSharedRoom();showAccount()};
+return;
+}
+const owner=authSession.user.id;
+const current=()=>panel.isConnected&&authSession?.user?.id===owner;
+const canInvite=()=>mode==='shared-lobby'&&sharedRoom?.id===sharedRoom?.host;
+panel.innerHTML='<h2>Friends</h2><form class="account-form" id="friend-search"><label class="account-field" for="friend-prefix">Search gaming usernames<input id="friend-prefix" minlength="2" maxlength="16" pattern="[A-Za-z0-9_]{2,16}" autocomplete="off" required></label><button class="armory-action" type="submit">Search players</button></form><div id="friend-results"></div><p id="friend-status" role="status"></p><div id="friend-inbox"></div><div id="friend-list"></div><button id="friend-refresh" class="armory-action">Refresh friends</button>';
+let busy=false,loading=false,searched='';
+const status=$('friend-status');
+const render=(id,html)=>{const node=$(id);if(node.innerHTML!==html)node.innerHTML=html};
+const button=(action,username,label,code='')=>'<button class="armory-action" data-friend-action="'+action+'" data-friend-user="'+escapeHtml(username)+'" data-friend-code="'+escapeHtml(code)+'">'+label+'</button>';
+const rowsFor=(entries,list)=>entries.map(({username,relationship})=>{
+let actions='';
+if(relationship==='received')actions=button('accept',username,'Accept')+button('remove',username,'Decline');
+else if(relationship==='sent')actions=list?button('remove',username,'Cancel request'):'<span>Request sent</span>';
+else if(relationship==='friend')actions=(canInvite()?button('invite',username,'Invite'):'')+(list?button('remove',username,'Remove'):'');
+else actions=button('request',username,'Add friend');
+return '<div class="armory-row"><b>'+escapeHtml(username)+'</b><span class="friend-actions">'+actions+'</span></div>';
+}).join('');
+async function refresh(){
+if(!current()||loading)return;
+loading=true;
+try{
+const data=await supabaseRpc('get_my_friends',{});
+if(!current())return;
+render('friend-list','<h3>Your friends and requests</h3>'+(rowsFor(data.friends,true)||'<p>No friends or requests yet.</p>'));
+render('friend-inbox','<h3>Room invites</h3>'+(
+data.invites.map(({username,code})=>'<div class="armory-row"><b>'+escapeHtml(username)+'</b><span class="friend-actions">'+
+(mode==='shared-room'?button('join',username,'Join room',code):'')+button('dismiss',username,'Dismiss',code)+'</span></div>').join('')||'<p>No room invites.</p>'));
+}catch{if(current())status.textContent='Friends are unavailable right now. Try refreshing.'}
+finally{loading=false}
+}
+async function search(prefix){
+try{
+const data=await supabaseRpc('find_game_players',{p_prefix:prefix});
+if(current()&&searched===prefix)$('friend-results').innerHTML=rowsFor(data,false)||'<p>No matching players.</p>';
+}catch{if(current()&&searched===prefix)status.textContent='Player search is unavailable right now.'}
+}
+$('friend-search').onsubmit=event=>{
+event.preventDefault();
+searched=$('friend-prefix').value.trim();
+status.textContent='';
+search(searched);
+};
+$('friend-refresh').onclick=()=>refresh();
+panel.addEventListener('click',async event=>{
+const target=event.target.closest('button[data-friend-action]');
+if(!target||busy)return;
+const {friendAction:action,friendUser:username,friendCode:code}=target.dataset;
+if(action==='join'){
+if(mode!=='shared-room'||sharedSocket)return;
+$('shared-code').value=code;
+connectSharedRoom('join');
+return;
+}
+if(action==='invite'&&!canInvite())return;
+busy=true;target.disabled=true;status.textContent='';
+try{
+const outcome=await supabaseRpc('manage_game_friend',{
+p_username:username,p_action:action,p_code:action==='invite'?sharedRoom.code:code||null
+});
+if(!current())return;
+status.textContent=outcome==='ok'?({request:'Friend request sent.',accept:'Friend added.',invite:'Room invite sent.',dismiss:'Invite dismissed.',remove:'Updated your friends.'})[action]:
+friendMessages[outcome]||'Could not complete that action.';
+await refresh();
+if(searched&&current())await search(searched);
+}catch{if(current())status.textContent='Could not complete that action. Try again.'}
+finally{busy=false;target.disabled=false}
+});
+refresh();
+const polling=setInterval(()=>{
+if(!current()){clearInterval(polling);return}
+if(!document.hidden&&!busy&&!document.activeElement?.matches('[data-friend-action]'))refresh();
+},20000);
+}
+
 function sharedMenu(message=''){
 closeSharedRoom();
 dialog('shared-room','Multiplayer / Co-op','Play together',
@@ -3016,6 +3109,7 @@ dialog('shared-room','Multiplayer / Co-op','Play together',
 $('go').hidden=true;
 $('shared-create').onclick=()=>connectSharedRoom('create');
 $('shared-join').onclick=()=>connectSharedRoom('join');
+attachFriendsPanel();
 }
 function connectSharedRoom(type){
 if(sharedSocket)return;
@@ -3041,6 +3135,7 @@ dialog('shared-lobby','Multiplayer / Co-op','Room '+packet.code,
 'Start match',()=>sendShared({type:'start'}));
 $('go').hidden=packet.id!==packet.host;
 if(packet.id!==packet.host)$('shared-count').textContent='Waiting for the room creator.';
+attachFriendsPanel();
 }
 if(!sharedRoom)return;
 if(packet.type==='roster'){
