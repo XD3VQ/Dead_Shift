@@ -159,3 +159,15 @@ defeats, highest cleared tier, fastest kill, and legendary drops in this browser
 ## Multiplayer
 
 Play multiplayer through the **Multiplayer** link. [Oracle room relay setup](multiplayer/README.md)
+
+## Combat balance
+
+Nightmare infected have four times their Normal health. Boss health scales
+separately with the run stage, Endless waves, and Boss Rush rounds. Heavy
+and mutated infected look for flanking paths, and acid attacks can lead a
+moving player.
+
+Ambient infected spawn 20% less often and optional loot drops are less
+frequent. Ammo pays out on 10% of supply and cache opportunities. Starting
+ammo and the Warden's exclusive 1% Chain Gun drop remain available. The
+main-engine Co-op and PvPvZ modes use the same rules.

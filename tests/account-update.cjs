@@ -172,6 +172,24 @@ async function rpc(id,name,params=[]){
  assert.equal(new Set(roster.map(([boss,tier])=>boss+tier)).size,48);
  assert.equal(new Set(roster.map(([, ,reward])=>reward)).size,12);
  assert.equal(roster.find(([id])=>id==='warden')[2],'Chain Gun');
+ const balance=await arena.evaluate(()=>{
+  const old={difficulty,elapsed,level,seed,foes};
+  try{
+   elapsed=0;level=0;difficulty=1;foes=[];
+   const normal=enemy(0,{x:750,y:365}).hp;
+   difficulty=2;
+   const hard=enemy(0,{x:750,y:365}).hp;
+   let ammo=0;seed=997;
+   for(let i=0;i<10000;i++)if(ammoAvailable())ammo++;
+   const earlyBoss=bossProgressHealthScale(0,4,true),lateBoss=bossProgressHealthScale(0,24,true);
+   const timedBoss=bossProgressHealthScale(3,1,false);
+   return {normal,hard,ammo,earlyBoss,lateBoss,timedBoss,chain:wardenChainGunChance};
+  }finally{({difficulty,elapsed,level,seed,foes}=old)}
+ });
+ assert.equal(balance.hard,balance.normal*4);
+ assert.ok(balance.ammo>900&&balance.ammo<1100);
+ assert.ok(balance.lateBoss>balance.earlyBoss&&balance.timedBoss>1);
+ assert.equal(balance.chain,.01);
  const attacks=await arena.evaluate(()=>{
   const z=encounterBoss(0,{x:750,y:365},3);
   z.hp=z.max*.15;z.cool=0;

@@ -1295,7 +1295,9 @@ function encounterBoss(index=themedArena()?mapThemeIndex:1,pos=eventSpot(130,215
   const spec=bossRoster[index]||warden,z=enemy(4,pos);
   if(!z)return null;
   z.bossId=spec.id;z.bossTier=tier;z.spawnedAt=elapsed;z.pattern=0;z.phaseStage=0;
-  z.speed*=1+tier*.11;z.hp=z.max=Math.round(z.hp*(1+tier*.17));
+  z.speed*=1+tier*.11;
+  const rushScale=bossRush?1+(Math.max(1,bossRushRound)-1)*.075:1;
+  z.hp=z.max=Math.round(z.hp*(1+tier*.17)*rushScale);
   return z;
 }
 function bossRecords(){
@@ -1370,6 +1372,7 @@ function castBossAttack(z,action){
         if(foes.length>=54)break;
         const spot=free(z.x+R(-65,65),z.y+R(-55,55),10);
         const minion=enemy(action==='mutation'?3:1,spot);
+        if(action==='mutation'&&minion)minion.mutated=true;
         if(action==='clones'&&minion){minion.disguise=spec.id;minion.hp=Math.min(minion.hp,40)}
         if(action==='crows'&&minion){minion.crow=true;minion.r=5;minion.speed*=1.4}
       }
@@ -1520,15 +1523,20 @@ note(def.name.toUpperCase()+'  /  '+def.duration+'s');fx(560,144,.3,.34,'triangl
 function addPowerupDrop(x,y,id){loot.push({x,y,kind:'powerup',power:id,born:elapsed})}
 const commonPowerups=powerupDefinitions.slice(0,7).filter(powerup=>powerup.id!=='chaingun');
 const wardenChainGunChance=.01;
+const optionalDropRate=.65;
+const ammoSpawnChance=.10;
+const ambientSpawnInterval=1.25;
+function ammoAvailable(){return rand()<ammoSpawnChance}
+
 function powerupDrop(z){
-if(z.t!==4&&boss&&boss.hp>0&&rand()<.004){addPowerupDrop(z.x,z.y,'changingTeams');return}
-if(rand()<.09)addPowerupDrop(z.x,z.y,pick(commonPowerups).id);
+if(z.t!==4&&boss&&boss.hp>0&&rand()<.004*optionalDropRate){addPowerupDrop(z.x,z.y,'changingTeams');return}
+if(rand()<.09*optionalDropRate)addPowerupDrop(z.x,z.y,pick(commonPowerups).id);
 if(z.t===4){
-const spec=bossSpec(z),drop=(spec===warden||!!spec.gun)&&rand()<wardenChainGunChance;
+const spec=bossSpec(z),drop=(spec===warden||!!spec.gun)&&rand()<(spec===warden?wardenChainGunChance:.01*optionalDropRate);
 if(drop)addPowerupDrop(z.x,z.y,spec===warden?'chaingun':'legendary-'+spec.id);
 recordBoss(z,drop)
 }
-if(z.t===4&&rand()<.025)addPowerupDrop(z.x+R(-15,15),z.y+R(-15,15),'powerBalance')}
+if(z.t===4&&rand()<.025*optionalDropRate)addPowerupDrop(z.x+R(-15,15),z.y+R(-15,15),'powerBalance')}
 function updatePowerups(dt){
 for(let [id,state] of Object.entries(powerups)){
 state.remaining-=dt;
@@ -1686,7 +1694,9 @@ function downHuman(u,credited){
 if(u.dead)return;u.dead=true;u.hp=0;
 burst(u.x,u.y,u.ally?aqua:pink,12,62);
 if(!u.ally){if(credited){let earned=awardPoints(650);awardCoins(2);awardPlayerXp(4);raiderKills++;pops.push({x:u.x,y:u.y-16,n:earned,life:.57})}
-loot.push({x:u.x,y:u.y,t:pick([1,2]),born:elapsed})}
+const dropRoll=rand();
+if(dropRoll<ammoSpawnChance)loot.push({x:u.x,y:u.y,t:2,born:elapsed});
+else if(dropRoll<ammoSpawnChance+.5*optionalDropRate)loot.push({x:u.x,y:u.y,t:1,born:elapsed})}
 else note(u.role.toUpperCase()+' LOST')}
 function crossfire(v,amount){
 if(v===p&&!sharedCompetitive()){wound(amount);return}
@@ -1763,7 +1773,9 @@ fx(111,38,.115,.19,'triangle');fx(315,63,.108,.19,'noise');rotorBeat=elapsed+.11
 if(cache&&elapsed>=cache.until)cache=null;
 if(cache&&D(p,cache)<19){
 cache=null;p.hp=Math.min(100,p.hp+30);p.armor=Math.min(100,p.armor+40);
-p.stock=guns.map((v,i)=>reserveCapacity(i));if(!p.ammo[p.gun])reload();awardPoints(400);awardCoins(15);awardPlayerXp(15);chime();broadcast('CACHE SECURED','Health, armor and full reserves',gold,2.6)}
+const hasAmmo=ammoAvailable();
+if(hasAmmo)p.stock=guns.map((_,i)=>reserveCapacity(i));
+if(!p.ammo[p.gun])reload();awardPoints(400);awardCoins(15);awardPlayerXp(15);chime();broadcast('CACHE SECURED',hasAmmo?'Health, armor and full reserves':'Health and armor',gold,2.6)}
 for(let o of strikes){
 o.wait-=dt;
 if(!o.hit&&o.wait<=0){
@@ -1912,10 +1924,13 @@ for(let id of slots)throwableInventory[id]=1;throwableSelection=slots[0]||'frag'
 p={x:640,y:360,r:7,hp:100,armor:[70,35,15][difficulty],step:0,a:0,gun:profile.loadout.gun,ammo:guns.map((v,i)=>gunStats(i).mag),stock:guns.map((v,i)=>reserveCapacity(i)),reload:0,inv:0,flash:0,recoil:0,dash:0,cd:0,cool:0,frag:0,confirm:0,wave:false};
 camera();p.a=aimAngle();foes=[];loot=[];shots=[];sparks=[];hazards=[];pops=[];boss=padZone=shock=grenade=blast=null;
 if(!bossRush&&!sharedDark())for(let [x,y] of [[738,342],[562,388],[463,322],[642,456],[541,228],[811,302],[691,190]])enemy(0,{x,y});
-for(let [x,y] of [[399,297],[903,438],[639,179],[642,564],[132,316],[1121,386]])loot.push({x,y,t:0});
+for(let [x,y] of [[399,297],[903,438],[639,179],[642,564]])loot.push({x,y,t:0});
 setMode('play');last=performance.now();fx(420,190,.16,.2,'triangle')}
 function enemyHealthScale(seconds,endless){
 return endless?1+Math.min(3,Math.max(0,seconds/30-2)*.07):1+Math.min(1,seconds/120)*.55
+}
+function bossProgressHealthScale(phase,wave,endless){
+return endless?1+Math.min(1.5,Math.max(0,Math.floor((wave-1)/4))*.16):1+phase*.18
 }
 function enemySpawnIntervalScale(seconds,endless){
 return endless?Math.max(.32,1-.048*Math.max(0,seconds/30-2)):
@@ -1929,7 +1944,8 @@ if(valid(test.x,test.y,r)&&D(test,p)>130&&foes.every(e=>D(e,test)>13)){q=test;br
 if(!q)return;
 if(!valid(q.x,q.y,r))q=free(q.x,q.y,r+1);
 hp*=enemyHealthScale(elapsed,isEndless());
-if(isEndless()){let extra=Math.max(0,waveNumber()-4);speed*=1+Math.min(.53,extra*.023)}hp=Math.round(hp*[.84,1,1.16][difficulty]);speed*=[.85,1,1.2][difficulty];let z={...q,t,hp,max:hp,speed:speed*R(.94,1.07)*(1+level*.065),r,damage,a:ang(q,p),phase:R(0,tau),cool:t===4?.65:R(.35,1.2),flash:0,wind:0,rush:0,stun:0};
+if(t===4)hp*=bossProgressHealthScale(level,waveNumber(),isEndless());
+if(isEndless()){let extra=Math.max(0,waveNumber()-4);speed*=1+Math.min(.53,extra*.023)}hp=Math.round(hp*(t===4?[.84,1,1.16][difficulty]:[.84,1,4][difficulty]));speed*=[.85,1,1.2][difficulty];let z={...q,t,hp,max:hp,speed:speed*R(.94,1.07)*(1+level*.065),r,damage,a:ang(q,p),phase:R(0,tau),cool:t===4?.65:R(.35,1.2),flash:0,wind:0,rush:0,stun:0};
 foes.push(z);return z}
 function equip(k){
 if(sharedDark())return;
@@ -1964,7 +1980,7 @@ note(spec.name.toUpperCase()+' DOWN');shake=3;chime()
 }
 burst(z.x,z.y,cosmeticColor('Kill Effect',red),12,95);
 g=b;blood(z.x,z.y,z.r*1.15);g=c;
-if(rand()<.055&&loot.length<14)loot.push({x:z.x,y:z.y,t:0});
+if(rand()<.055*optionalDropRate&&loot.length<14)loot.push({x:z.x,y:z.y,t:0});
 powerupDrop(z);updateChallenges();
 fx(330,65,.15,.29,'noise')}
 function fire(){
@@ -2018,6 +2034,7 @@ else{z.wind=z.rush=0;z.stun=z.t===3?3:.85;z.cool=1}}
 hazards=hazards.filter(o=>D(p,o)>125);note('SHOCKWAVE DISCHARGED')}
 function supply(){
 for(let t of [2,1]){
+if(t===2?!ammoAvailable():rand()>=optionalDropRate)continue;
 for(let i=0;i<100;i++){
 let a=R(0,tau),d=R(94,199),x=Math.round(p.x+Math.cos(a)*d),y=Math.round(p.y+Math.sin(a)*d);
 if(valid(x,y,27)&&y>cam.y+52&&y<cam.y+309&&loot.every(o=>D(o,{x,y})>47)){
@@ -2047,12 +2064,23 @@ spawn-=dt;
 if(spawn<=0){
 let pool=elapsed<7?[0]:[[0,0,1,0],[0,0,1,1,2],[0,1,0,1,2,3],[0,1,1,2,0]][level];
 if(isEndless()&&level===3)pool=[[0,1,1,0,2],[0,1,1,1,2],[0,0,1,2,3],[0,0,1,2,1,3]][waveNumber()%4];
-wave(pick(pool));spawn=enemySpawnIntervalScale(elapsed,isEndless())*[1.25,1,.75][difficulty]*(variant===2?.84:1)*[1.19,.93,.68,.62][level]*R(.81,1.12)}
+wave(pick(pool));spawn=ambientSpawnInterval*enemySpawnIntervalScale(elapsed,isEndless())*[1.25,1,.75][difficulty]*(variant===2?.84:1)*[1.19,.93,.68,.62][level]*R(.81,1.12)}
 foes=foes.filter(z=>z.hp>0&&(z.t===4||D(z,p)<565))}
 function windUp(z,kind,delay){
 z.attack=kind;z.wind=z.total=delay;z.a=z.aim=ang(z,p);
 if(kind==='acid')fx(440,1130,.48,.115,'triangle');
 if(kind==='charge'||kind==='slam')fx(75,178,.53,.23,'sawtooth')}
+function leadPlayer(seconds){
+return {x:p.x+(p.moveX||0)*seconds,y:p.y+(p.moveY||0)*seconds}
+}
+function pressureAngle(z,d,fallback){
+if((!z.mutated&&z.miniBoss===undefined&&z.t!==3)||d<42||d>230)return fallback;
+const lead=leadPlayer(.36),approach=ang(z,p),side=Math.sin(z.phase)<0?-1:1;
+const offset=Math.min(44,d*.4)*side;
+const flank={x:lead.x-Math.sin(approach)*offset,y:lead.y+Math.cos(approach)*offset};
+if(valid(flank.x,flank.y,z.r)&&clearPath(z,flank,z.r))return ang(z,flank);
+return fallback
+}
 function enemies(dt){
 let teamActive=powerupActive('changingTeams'),decoy=decoys[0];
 if(pathTimer<=0){grids.forEach(g=>route(g,p));if(teamActive&&boss&&boss.hp>0)teamGrids.forEach(g=>route(g,boss));pathTimer=.24}
@@ -2098,9 +2126,10 @@ if(z.miniBoss!==undefined&&d<175){
 const mini=minibosses[z.miniBoss];castBossAttack(z,mini.attack);z.cool=2.75;continue
 }
 if(z.t===3&&d<31){windUp(z,'slam',.6);continue}
-if(z.t===2&&d<170){windUp(z,'acid',.76);continue}
+if(z.t===2&&d<170){windUp(z,'acid',.76);const lead=leadPlayer(.38);if(valid(lead.x,lead.y,p.r)&&clearPath(z,lead))z.aim=z.a=ang(z,lead);continue}
 if(z.t<2&&d<z.r+10){windUp(z,'bite',z.t===1?.18:.26);continue}}
 if(z.t===2&&sight&&d<125){a=ang(z,p);v=d<66?-18:0}
+else if(sight)a=pressureAngle(z,d,a);
 if(d<z.r+6&&v>0)v=0;
 z.a=a;let sx=0,sy=0;
 for(let e of foes){let dx=z.x-e.x,dy=z.y-e.y,gap=e.r+z.r+1;if(Math.abs(dx)>gap||Math.abs(dy)>gap)continue;let dist=Math.hypot(dx,dy);if(dist>0&&dist<gap){sx+=dx*(gap-dist)/dist;sy+=dy*(gap-dist)/dist}}
@@ -2123,9 +2152,11 @@ if(mobile&&sticks[0].id!==null){dx=sticks[0].dx;dy=sticks[0].dy;d=Math.hypot(dx,
 if(p.bossSlow>0){dx*=.56;dy*=.56}
 p.a=aimAngle();
 if(p.hp>0&&keys.Space&&p.cd<=0){p.dash=.16;p.cd=2.15;p.inv=Math.max(.25,p.inv);p.vx=d?dx:Math.cos(p.a);p.vy=d?dy:Math.sin(p.a);fx(870,90,.22,.32,'noise');keys.Space=false}
+const previousX=p.x,previousY=p.y;
 if(p.hp>0&&p.dash>0){move(p,p.vx*dt*341,p.vy*dt*341);burst(p.x,p.y,'#a6c4bd',1,22)}
 else if(p.hp>0&&themedArena()){moveThroughEnvironment(dx,dy,dt);if(d)p.step+=dt*16}
 else if(p.hp>0&&d){move(p,dx*dt*98,dy*dt*98);p.step+=dt*16}
+p.moveX=clamp((p.x-previousX)/dt,-130,130);p.moveY=clamp((p.y-previousY)/dt,-130,130);
 camera();p.a=aimAngle();
 if(p.reload>0){if(powerupActive('infiniteAmmo')||powerupActive('chaingun'))p.reload=0;else{p.reload-=dt;if(p.reload<=0){let k=p.gun,gun=gunStats(k),take=Math.min(p.stock[k],gun.mag-p.ammo[k]);p.stock[k]-=take;p.ammo[k]+=take;p.reload=0;fx(1390,420,.1,.28,'noise')}}}
 airUpdate(dt);if(p.hp<=0&&!sharedCompetitive()){finish('Overrun');return}
