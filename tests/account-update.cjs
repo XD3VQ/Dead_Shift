@@ -30,6 +30,7 @@ async function rpc(id,name,params=[]){
  await db.exec(sql('supabase-account-setup.sql'));
  await db.exec(sql('supabase-account-setup.sql'));
  await db.exec(sql('supabase-leaderboards.sql'));
+ await db.exec(sql('supabase-daily-missions.sql'));
  await db.exec(sql('supabase-leaderboards.sql'));
  await db.query('insert into auth.users values ($1)',[v]);
  const legacy=await as(null,'select player_name,score,mode,difficulty,kills from leaderboard_scores order by score desc,created_at asc limit 10');
@@ -46,6 +47,20 @@ async function rpc(id,name,params=[]){
  assert.deepEqual(await rpc(v,'migrate_guest_progress',[guest,base]),{error:'guest_progress_already_transferred'});
  assert.equal((await rpc(v,'initialize_my_progress')).progress.coins,0);
  assert.equal((await as(v,'select count(*) n from player_progress'))[0].n,1);
+ const daily=await rpc(v,'get_daily_missions');
+ assert.equal(daily.missions.length,3);
+ const goal=daily.missions[0];
+ const vProgress=await rpc(v,'get_my_progress');
+ assert.deepEqual(await rpc(v,'get_daily_missions',[goal.id,vProgress.revision]),{error:'mission_unavailable'});
+ const advanced=await rpc(v,'save_my_progress',[{...vProgress.progress,stats:{...vProgress.progress.stats,[goal.id]:goal.target}},vProgress.revision]);
+ const claimed=await rpc(v,'get_daily_missions',[goal.id,advanced.revision]);
+ assert.equal(claimed.progress.xp,goal.xp);
+ assert.equal(claimed.total_claimed,1);
+ assert.deepEqual(await rpc(v,'get_daily_missions',[goal.id,claimed.revision]),{error:'mission_unavailable'});
+ await db.query("update public.player_daily_missions set mission_day=mission_day-1 where user_id=$1",[v]);
+ const nextDay=await rpc(v,'get_daily_missions');
+ assert.equal(nextDay.total_claimed,1);
+ assert.ok(nextDay.missions.every(m=>m.progress===0&&!m.claimed));
  const loaded=await rpc(u,'get_my_progress');
  const award=[1,event,loaded.revision,100,400,[300,0,0,0],loaded.progress];
  const earned=await rpc(u,'award_game_progress',award);
@@ -60,7 +75,7 @@ async function rpc(id,name,params=[]){
  assert.deepEqual(await rpc(u,'save_my_progress',[saved.progress,earned.revision]),{error:'40001'});
  assert.deepEqual(await rpc(v,'purchase_cosmetic',['arctic']),{error:'insufficient_coins'});
  const purchase=await rpc(u,'purchase_cosmetic',['arctic']);
- assert.equal(purchase.progress.coins,660);
+ assert.equal(purchase.progress.coins,300);
  assert.equal((await rpc(u,'purchase_cosmetic',['arctic'])).already_owned,true);
  assert.deepEqual(await rpc(u,'submit_my_score',[150,'Regular','Normal',10]),{submitted:true});
  let leaderboard=await as(null,'select * from get_public_leaderboard()');
@@ -159,6 +174,7 @@ async function rpc(id,name,params=[]){
  assert.equal(new Set(maps.fingerprints).size,12);
  assert.equal(new Set(maps.names).size,12);
  const roster=await arena.evaluate(()=>{
+  const previousTime=elapsed;elapsed=0;
   const result=[];
   for(let tier=0;tier<4;tier++)for(let map=0;map<12;map++){
    foes=[];
@@ -167,17 +183,51 @@ async function rpc(id,name,params=[]){
    drawBossArmor(z);
    drawBossSilhouette(z);
   }
-  foes=[];return result;
+  foes=[];elapsed=previousTime;return result;
  });
  assert.equal(new Set(roster.map(([boss,tier])=>boss+tier)).size,48);
  assert.equal(new Set(roster.map(([, ,reward])=>reward)).size,12);
  assert.equal(roster.find(([id])=>id==='warden')[2],'Chain Gun');
+ const balance=await arena.evaluate(()=>{
+  const old={difficulty,elapsed,level,seed,foes};
+  try{
+   elapsed=0;level=0;difficulty=1;foes=[];
+   const normal=enemy(0,{x:750,y:365}).hp;
+   const normalDamage=damageAgainstInfected({t:0},100);
+   difficulty=2;
+   const hardDamage=damageAgainstInfected({t:0},100);
+   const hard=enemy(0,{x:750,y:365}).hp;
+   let ammo=0;seed=997;
+   for(let i=0;i<10000;i++)if(ammoAvailable())ammo++;
+   const earlyBoss=bossProgressHealthScale(0,4,true),lateBoss=bossProgressHealthScale(0,24,true);
+   const timedBoss=bossProgressHealthScale(3,1,false);
+   elapsed=48*30;
+   const evolved=encounterBoss(1,{x:750,y:365},0);
+   const initialHealth=evolved.max;
+   evolveEndlessBoss(evolved,50);
+   const firstStage=[evolved.bossTier,evolved.phaseStage,evolved.max];
+   evolveEndlessBoss(evolved,100);
+   const secondStage=[evolved.bossTier,evolved.phaseStage,evolved.max];
+   return {normal,hard,normalDamage,hardDamage,ammo,earlyBoss,lateBoss,timedBoss,initialHealth,firstStage,secondStage,evolutions:[bossEvolution(50),bossEvolution(100)],expired:pickupExpired({born:5},15),fresh:pickupExpired({born:5},14.99),chain:wardenChainGunChance};
+  }finally{({difficulty,elapsed,level,seed,foes}=old)}
+ });
+ assert.equal(balance.hard,balance.normal);
+ assert.equal(balance.hardDamage,balance.normalDamage/4);
+ assert.deepEqual(balance.evolutions,[1,2]);
+ assert.deepEqual(balance.firstStage.slice(0,2),[1,1]);
+ assert.deepEqual(balance.secondStage.slice(0,2),[2,2]);
+ assert.ok(balance.secondStage[2]>balance.firstStage[2]&&balance.firstStage[2]>balance.initialHealth);
+ assert.ok(balance.expired&&!balance.fresh);
+ assert.ok(balance.ammo>900&&balance.ammo<1100);
+ assert.ok(balance.lateBoss>balance.earlyBoss&&balance.timedBoss>1);
+ assert.equal(balance.chain,.01);
  const attacks=await arena.evaluate(()=>{
+  const previousTime=elapsed;elapsed=0;
   const z=encounterBoss(0,{x:750,y:365},3);
   z.hp=z.max*.15;z.cool=0;
   updateBossMove(z,.016,110);
   const result={phase:z.phaseStage,armed:bossZones.length};
-  bossZones=[];foes=[];return result;
+  bossZones=[];foes=[];elapsed=previousTime;return result;
  });
  assert.equal(attacks.phase,2);
  assert.ok(attacks.armed>=3);
@@ -374,7 +424,7 @@ async function rpc(id,name,params=[]){
  console.log('First-match guest prompt, account return, persistence, and portrait touch dismissal passed');
  const desktop=await context({viewport:{width:1366,height:768}});
  const p=await page(desktop);
- await p.evaluate(prog=>{localStorage.setItem('deadshift-progression-1',JSON.stringify(prog))},{...base,coins:500,stats:{...base.stats,runs:1}});
+ await p.evaluate(prog=>{localStorage.setItem('deadshift-progression-1',JSON.stringify(prog))},{...base,coins:800,stats:{...base.stats,runs:1}});
  await p.reload();
  await p.click('#account');
  await p.fill('#authUsername','BrowserRunner');await p.fill('#authEmail','runner@example.test');await p.fill('#authPassword','fixture-password');
@@ -386,11 +436,17 @@ async function rpc(id,name,params=[]){
  await p.click('[data-auth-action=login]');
  await p.locator('#accountUsername').waitFor();
  await p.waitForFunction(()=>cloudReady);
- assert.equal(await p.evaluate(()=>profile.coins),500);
+ assert.equal(await p.evaluate(()=>profile.coins),800);
  const startLevel=await rpc(testId,'get_my_progress');
  const levelUp=await rpc(testId,'award_game_progress',[1,'30000000-0000-4000-8000-000000000002',startLevel.revision,0,800,[0,0,0,0],startLevel.progress]);
  assert.equal(levelUp.progress.xp,800);
+ await rpc(testId,'get_daily_missions');
+ await db.query('update public.player_daily_missions set total_claimed=3 where user_id=$1',[testId]);
  await p.reload();await p.waitForFunction(()=>cloudReady);
+ await p.click('#menu-daily');
+ await p.click('[data-legendary=aegis]');
+ await p.waitForFunction(()=>ownedLegendarySkill()?.id==='aegis');
+ await p.click('#back');
  await p.click('[data-mode="1"]');
  await p.click('#mapPicker');
  assert.equal(await p.locator('[data-map="0"]').isEnabled(),true);
@@ -400,6 +456,8 @@ async function rpc(id,name,params=[]){
  assert.match(await p.locator('#mapPicker').textContent(),/Blacksite/);
  await p.click('#start');
  assert.deepEqual(await p.evaluate(()=>[variant,timedMap,environmentTier,themedArena(),playerLevel()]),[1,1,0,true,3]);
+ await p.keyboard.press('KeyV');
+ assert.equal(await p.evaluate(()=>p.legendaryUsed&&powerupActive('shield')),true);
  await p.keyboard.press('Escape');
  await p.click('#save');
  await p.reload();await p.waitForFunction(()=>cloudReady);

@@ -159,3 +159,28 @@ defeats, highest cleared tier, fastest kill, and legendary drops in this browser
 ## Multiplayer
 
 Play multiplayer through the **Multiplayer** link. [Oracle room relay setup](multiplayer/README.md)
+
+## Combat balance
+
+Nightmare infected take one quarter of incoming damage. Boss health scales
+separately with the run stage, Endless waves, and Boss Rush rounds. Heavy
+and mutated infected look for flanking paths, and acid attacks can lead a
+moving player.
+
+Ambient infected spawn 20% less often and optional loot drops are less
+frequent. Ammo pays out on 10% of supply and cache opportunities. Starting
+ammo and the Warden's exclusive 1% Chain Gun drop remain available. The
+main-engine Co-op and PvPvZ modes use the same rules.
+
+## Daily missions and legendary skills
+
+Apply `supabase-daily-missions.sql` after the account migration and before
+publishing this build. It adds an account-scoped daily mission cycle and
+updates shop prices, while keeping existing owned cosmetics. The three daily
+objectives rotate at midnight UTC. Claim XP from **Daily Missions** after
+playing solo. Completed dailies unlock Aegis, Overdrive and Nova.
+Equip one from the mission screen, then press **V** or tap **Skill** to use
+it once in a solo run.
+
+Uncollected pickups expire after ten seconds. Endless bosses grow stronger each wave,
+with stronger attack patterns and extra health at waves 50 and 100.

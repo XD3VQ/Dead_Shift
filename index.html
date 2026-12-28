@@ -207,6 +207,14 @@ main{width:min(100vw,177.7778dvh)}
 #friend-inbox,#friend-list,#friend-requests,#friend-results,#friend-directory{margin-bottom:10px}
 @media(max-width:790px){.mp-layout{grid-template-columns:1fr}.mp-heading{align-items:flex-start}.mp-heading h1{font-size:clamp(31px,8vw,53px)}}
 @media(max-width:390px){.mp-form-row{flex-wrap:wrap}.mp-form-row label{flex-basis:100%}.mp-settings{grid-template-columns:1fr}}
+#menu:not(.setup) #logo{width:28cqw;height:17.88cqw}
+#menu-profile{position:absolute;right:7%;top:19%;width:38%;display:flex;justify-content:flex-end;gap:1.2cqw;color:#ffce57;font:bold 1.48cqw/1.35 Consolas,monospace;white-space:nowrap}
+#menu-profile span{background:#0c1b22e8;border:1px solid #51656b;padding:.55cqw .85cqw}
+#menu:not(.setup) #splash{bottom:5%}
+#menu-daily{position:absolute;bottom:0;left:0;display:grid;text-align:left;gap:.2cqw;border-left:.24cqw solid #ffce57;padding:.55cqw 1cqw;background:#101e27ed;color:#ffecb4;font:bold 1.3cqw/1.2 Consolas,monospace}
+#menu-daily small{color:#b7ced1;font:600 1.07cqw/1.3 'Segoe UI',Arial;text-transform:none}
+#menu-daily:hover{background:#25323a}
+@media(pointer:coarse){#menu:not(.setup) #logo{width:25cqw;height:15.97cqw}#menu-daily{position:static;max-width:100%;margin-top:.7cqw;font-size:1.9cqw;padding:.6cqw 1cqw}#menu-daily small{font-size:1.5cqw}}
 </style></head>
 <body>
 <main id="stage">
@@ -238,7 +246,9 @@ main{width:min(100vw,177.7778dvh)}
 <div id="setup-actions"><button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button><button class="minor" id="setupBack" type="button">Change mode</button></div>
 </div>
 <div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="shared-play" class="minor">Multiplayer</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
+<button type="button" id="menu-daily" hidden>Daily Missions <small id="menu-daily-progress"></small></button>
 </div>
+<div id="menu-profile" hidden aria-label="Player account"><span id="menu-player-level"></span><span id="menu-player-coins"></span></div>
 <div id="credit">BLACKWATER &nbsp; / &nbsp; EVACUATION</div>
 </div>
 <div id="modal" class="layer" hidden><div id="panel">
@@ -297,10 +307,13 @@ let throwableInventory={},throwableSelection='frag',blackHoles=[],decoys=[],molo
 const progressionKey='deadshift-progression-1',guestIdKey='deadshift-guest-id-1',authSessionKey='deadshift-auth-session-1',cloudMetaKey='deadshift-cloud-meta-1',cloudPendingKey='deadshift-cloud-pending-1',guestBackupKey='deadshift-guest-backup-1';
 const cosmeticCatalog=[
 {id:'survivor',name:'Survivor',category:'Skin',price:0,color:'#ec8a29'},
-{id:'arctic',name:'Arctic',category:'Skin',price:240,color:'#9ed8e8'},
-{id:'hazmat',name:'Hazmat',category:'Skin',price:360,color:'#b7e842'},
-{id:'crimson',name:'Crimson',category:'Outfit',price:260,color:'#cf4052'},
-{id:'desert',name:'Desert Ops',category:'Outfit',price:320,color:'#bd9954'},
+{id:'arctic',name:'Arctic',category:'Skin',price:600,color:'#9ed8e8'},
+{id:'hazmat',name:'Hazmat',category:'Skin',price:900,color:'#b7e842'},
+{id:'crimson',name:'Crimson',category:'Outfit',price:750,color:'#cf4052'},
+{id:'desert',name:'Desert Ops',category:'Outfit',price:850,color:'#bd9954'},
+{id:'nightwatch',name:'Nightwatch',category:'Skin',price:1200,color:'#7569a3'},
+{id:'solar-flare',name:'Solar Flare',category:'Skin',price:1600,color:'#f5793d'},
+{id:'spectral',name:'Spectral',category:'Skin',price:2200,color:'#63d4c9'},
 {id:'cap',name:'Field Cap',category:'Hat',price:120,color:'#d19b54'},
 {id:'helmet',name:'Combat Helmet',category:'Helmet',price:180,color:'#829698'},
 {id:'chrome',name:'Chrome',category:'Weapon Skin',price:220,color:'#a8e4ed'},
@@ -891,8 +904,8 @@ if(z.flash>0)disk(1,0,9,'#fff9dca6');
 out();
 if(z.hp<z.max&&z.t!==4){box(z.x-7,z.y-z.r-6,14,2,ink);box(z.x-7,z.y-z.r-6,14*z.hp/z.max,1,red)}
 }
-function hero(q,scale=1){
-let w=Math.sin(q.step)*3,player=q===p,uniform=player?cosmeticColor('Outfit',cosmeticColor('Skin','#ec8a29')):'#ec8a29',weapon=player?cosmeticColor('Weapon Skin','#849398'):'#849398';
+function hero(q,scale=1,styled=false){
+let w=Math.sin(q.step)*3,player=q===p||styled,uniform=player?cosmeticColor('Outfit',cosmeticColor('Skin','#ec8a29')):'#ec8a29',weapon=player?cosmeticColor('Weapon Skin','#849398'):'#849398';
 local(q.x,q.y,q.a);g.scale(scale,scale);
 disk(-1,1,12,'#000910a8',10);
 for(let j of [-1,1]){box(-7+j*w,j*4-2,8,5,'#070e14');box(-6+j*w,j*4-1,5,3,'#354a52')}
@@ -914,6 +927,7 @@ g.save();g.globalCompositeOperation='lighter';
 let f=g.createRadialGradient(0,0,0,0,0,len);f.addColorStop(0,'#ffc57536');f.addColorStop(.5,'#ffe6ab1e');f.addColorStop(1,'#ffe8c100');
 g.beginPath();g.moveTo(0,0);g.arc(0,0,len,-.48,.48);g.fillStyle=f;g.fill();g.restore();out()}
 function lootColorFor(o){return o.kind==='powerup'?(powerupDefinitions.find(x=>x.id===o.power)?.color||gold):lootColor[o.t]}
+const pickupExpired=(o,now)=>now-(o.born??now)>=10;
 function drop(o){
 let {x,y,t}=o,k=lootColorFor(o);
 glow(x,y,18,k+'55');local(x,y+Math.sin(tick*3+x));box(-7,-6,15,13,ink);box(-6,-5,13,11,k);box(-5,-4,11,9,'#14262b');
@@ -926,6 +940,16 @@ function rain(){
 for(let i=0;i<128;i++){let x=(i*119.1-tick*36%640+640)%640,y=(i*i*3.67+tick*154)%360;line(x,y,x-1,y+4,'#bee5ed29',.65)}}
 const titleZ=[[490,159,0],[521,175,1],[523,125,0],[469,101,2],[573,140,3],[555,205,0],[603,168,0],[499,252,0],[391,133,0],[360,186,1],[532,299,1],[337,235,0],[611,114,0],[466,276,0],[289,121,0]];
 function preview(){
+if(mode==='menu'){
+c.drawImage(bg,0,0);
+const q={x:451,y:204,a:-.43+Math.sin(tick)*.045,gun:profile.loadout.gun,step:0,recoil:0,flash:0};
+g=c;const backdrop=c.createLinearGradient(290,0,640,360);
+backdrop.addColorStop(0,'#10232b');backdrop.addColorStop(1,'#071218');
+box(295,0,345,360,backdrop);
+glow(q.x,q.y,122,'#60cddd49');disk(q.x,q.y+60,88,'#092027',34);ring(q.x,q.y+49,68,'#74bbbf36',1);
+hero(q,5.1,true);
+return
+}
 c.drawImage(bg,0,0);let q={x:424,y:205,a:-.61+Math.sin(tick*.85)*.035,gun:3,step:0,recoil:0,flash:1};
 glow(q.x,q.y,98,'#4daaba26');beam(q,205);
 for(let [x,y,t] of titleZ)zombie({x:x+Math.sin(tick+x)*1.4,y:y+Math.cos(tick+y)*1.6,t,r:types[t][6],a:ang({x,y},q),phase:x},1.37);
@@ -1135,11 +1159,11 @@ if(id==='molotov'){molotovs.push({x,y,time:4,radius,tick:0});return}
 blast={x,y,r:radius,t:0,type:id};shake=id==='frag'?2.8:1.6;
 for(let z of hostileTargets()){
 let d=D(z,blast);if(z.hp<=0||d>radius+z.r)continue;
-if(id==='frag')z.hp-=Math.round(325-145*d/radius);
-else if(id==='cluster')z.hp-=Math.round(95-40*d/radius);
+if(id==='frag')z.hp-=damageAgainstInfected(z,Math.round(325-145*d/radius));
+else if(id==='cluster')z.hp-=damageAgainstInfected(z,Math.round(95-40*d/radius));
 else if(id==='freeze'){z.freezeSlow=Math.max(z.freezeSlow||0,4);z.stun=Math.max(z.stun,1.5)}
-else if(id==='sticky'){z.hp-=Math.round(135-60*d/radius);z.freezeSlow=Math.max(z.freezeSlow||0,2.4)}
-else if(id==='emp'){z.hp-=55;z.freezeSlow=Math.max(z.freezeSlow||0,2.5);z.stun=Math.max(z.stun,1.1)}
+else if(id==='sticky'){z.hp-=damageAgainstInfected(z,Math.round(135-60*d/radius));z.freezeSlow=Math.max(z.freezeSlow||0,2.4)}
+else if(id==='emp'){z.hp-=damageAgainstInfected(z,55);z.freezeSlow=Math.max(z.freezeSlow||0,2.5);z.stun=Math.max(z.stun,1.1)}
 if(z.hp<=0)kill(z);else{z.flash=.16;burst(z.x,z.y,cfg.color,10,89)}}
 if(id==='frag'||id==='cluster')hazards=hazards.filter(o=>D(o,blast)>radius);
 fx(id==='emp'?620:id==='freeze'?900:160,id==='emp'?70:24,.4,.7,id==='freeze'?'sine':'triangle')}
@@ -1184,6 +1208,7 @@ disk(x,y,31*(1-f),ivory);g.restore()}
 }
 
 function burst(x,y,k,n=8,power=55){for(let i=0;i<n;i++){let a=R(0,tau),v=R(12,power);sparks.push({x,y,k,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:R(.1,.33)})}}
+function damageAgainstInfected(z,amount){return difficulty===2&&z.t<4?amount*.25:amount}
 function enemyDamage(z){return Math.round(z.damage*1.5**powerBalanceStacks)}
 function enemySlowFactor(z){return (z.freezeSlow>0 ? .25 : 1)*(z.electricSlow>0 ? .7 : 1)}
 function wound(n){if(p.hp<=0)return;n=Math.round(n*[.65,1,1.38][difficulty]);
@@ -1285,17 +1310,39 @@ function bossRushDirector(){
   boss=encounterBoss(index,eventSpot(110,175),environmentTier);
   if(!boss){bossRushRound--;return}
   nextRushBoss=elapsed+4;
-  loot.push({x:p.x-21,y:p.y,t:0});
+  loot.push({x:p.x-21,y:p.y,t:0,born:elapsed});
   note('BOSS '+bossRushRound+'/12 / '+bossSpec(boss).name.toUpperCase());
 }
 function bossSpec(z){return bossById[z?.bossId]||warden}
-function bossPhase(z){return z.hp<=z.max*.2?2:z.hp<=z.max*.5?1:0}
+function bossPhase(z){return Math.max(z.phaseStage||0,z.hp<=z.max*.2?2:z.hp<=z.max*.5?1:0)}
 function livingBosses(){return foes.filter(z=>z.t===4&&z.hp>0)}
+function bossEvolution(wave){return wave>=100?2:wave>=50?1:0}
+const bossEvolutionHealth=[1,1.3,1.6],bossEvolutionDamage=[1,1.15,1.35];
+function evolveEndlessBoss(z,wave){
+  const previous=z.progressWave??Math.max(1,wave-1);
+  if(previous>=wave)return;
+  const before=bossEvolution(previous),after=bossEvolution(wave);
+  const tier=z.bossTier||0,nextTier=Math.max(tier,environmentTier,after);
+  const scale=(n)=>enemyHealthScale((n-1)*30,true)*bossProgressHealthScale(3,n,true)*bossEvolutionHealth[bossEvolution(n)];
+  const max=Math.round(z.max*scale(wave)/scale(previous)*(1+nextTier*.17)/(1+tier*.17));
+  z.hp=Math.max(1,Math.round(z.hp*max/z.max));z.max=max;
+  z.progressWave=wave;z.bossTier=nextTier;
+  z.speed*=(1+nextTier*.11)/(1+tier*.11);
+  z.damage*=bossEvolutionDamage[after]/bossEvolutionDamage[before];
+  if(after>before){z.phaseStage=Math.max(z.phaseStage||0,after);z.cool=Math.min(z.cool,.35)}
+}
 function encounterBoss(index=themedArena()?mapThemeIndex:1,pos=eventSpot(130,215),tier=themedArena()?environmentTier:0){
   const spec=bossRoster[index]||warden,z=enemy(4,pos);
   if(!z)return null;
+  const wave=isEndless()&&!bossRush?waveNumber():0;
+  const evolution=bossEvolution(wave);
+  tier=Math.max(tier,evolution);
   z.bossId=spec.id;z.bossTier=tier;z.spawnedAt=elapsed;z.pattern=0;z.phaseStage=0;
-  z.speed*=1+tier*.11;z.hp=z.max=Math.round(z.hp*(1+tier*.17));
+  z.speed*=1+tier*.11;
+  const rushScale=bossRush?1+(Math.max(1,bossRushRound)-1)*.075:1;
+  z.hp=z.max=Math.round(z.hp*(1+tier*.17)*rushScale*bossEvolutionHealth[evolution]);
+  z.phaseStage=evolution;z.damage*=bossEvolutionDamage[evolution];
+  if(wave)z.progressWave=wave;
   return z;
 }
 function bossRecords(){
@@ -1370,6 +1417,7 @@ function castBossAttack(z,action){
         if(foes.length>=54)break;
         const spot=free(z.x+R(-65,65),z.y+R(-55,55),10);
         const minion=enemy(action==='mutation'?3:1,spot);
+        if(action==='mutation'&&minion)minion.mutated=true;
         if(action==='clones'&&minion){minion.disguise=spec.id;minion.hp=Math.min(minion.hp,40)}
         if(action==='crows'&&minion){minion.crow=true;minion.r=5;minion.speed*=1.4}
       }
@@ -1397,7 +1445,8 @@ function updateBossMove(z,dt,d){
     for(let i=0;i<3;i++)addBossZone('line',z.x,z.y,1.3,.9+i*.14,spec.color,ang(z,p)+(i-1)*.30);
     note(spec.name.toUpperCase()+' / CATACLYSM');
   }
-  z.pattern=pattern+1;z.cool=Math.max(1,2.5-tier*.22-phase*.28);
+  const waveTempo=Math.min(.36,Math.floor((z.progressWave||0)/25)*.09);
+  z.pattern=pattern+1;z.cool=Math.max(1,2.5-tier*.22-phase*.28-waveTempo);
   return true;
 }
 function bossZoneContains(o,q=p){
@@ -1520,15 +1569,20 @@ note(def.name.toUpperCase()+'  /  '+def.duration+'s');fx(560,144,.3,.34,'triangl
 function addPowerupDrop(x,y,id){loot.push({x,y,kind:'powerup',power:id,born:elapsed})}
 const commonPowerups=powerupDefinitions.slice(0,7).filter(powerup=>powerup.id!=='chaingun');
 const wardenChainGunChance=.01;
+const optionalDropRate=.65;
+const ammoSpawnChance=.10;
+const ambientSpawnInterval=1.25;
+function ammoAvailable(){return rand()<ammoSpawnChance}
+
 function powerupDrop(z){
-if(z.t!==4&&boss&&boss.hp>0&&rand()<.004){addPowerupDrop(z.x,z.y,'changingTeams');return}
-if(rand()<.09)addPowerupDrop(z.x,z.y,pick(commonPowerups).id);
+if(z.t!==4&&boss&&boss.hp>0&&rand()<.004*optionalDropRate){addPowerupDrop(z.x,z.y,'changingTeams');return}
+if(rand()<.09*optionalDropRate)addPowerupDrop(z.x,z.y,pick(commonPowerups).id);
 if(z.t===4){
-const spec=bossSpec(z),drop=(spec===warden||!!spec.gun)&&rand()<wardenChainGunChance;
+const spec=bossSpec(z),drop=(spec===warden||!!spec.gun)&&rand()<(spec===warden?wardenChainGunChance:.01*optionalDropRate);
 if(drop)addPowerupDrop(z.x,z.y,spec===warden?'chaingun':'legendary-'+spec.id);
 recordBoss(z,drop)
 }
-if(z.t===4&&rand()<.025)addPowerupDrop(z.x+R(-15,15),z.y+R(-15,15),'powerBalance')}
+if(z.t===4&&rand()<.025*optionalDropRate)addPowerupDrop(z.x+R(-15,15),z.y+R(-15,15),'powerBalance')}
 function updatePowerups(dt){
 for(let [id,state] of Object.entries(powerups)){
 state.remaining-=dt;
@@ -1540,11 +1594,11 @@ if(id==='changingTeams'){pathTimer=0;note('CHANGING TEAMS  /  EFFECT ENDED')}}
 }
 for(let o of blackHoles){
 o.time-=dt;o.tick-=dt;
-if(o.tick<=0){o.tick=.35;for(let z of foes)if(z.hp>0&&D(o,z)<o.radius){z.hp-=65;z.flash=.12;if(z.hp<=0)kill(z)}}
+if(o.tick<=0){o.tick=.35;for(let z of foes)if(z.hp>0&&D(o,z)<o.radius){z.hp-=damageAgainstInfected(z,65);z.flash=.12;if(z.hp<=0)kill(z)}}
 for(let z of foes)if(z.hp>0&&D(o,z)<o.radius){let a=ang(z,o);move(z,Math.cos(a)*dt*90,Math.sin(a)*dt*90)}}
 blackHoles=blackHoles.filter(o=>o.time>0);
 for(let o of decoys)o.time-=dt;decoys=decoys.filter(o=>o.time>0);
-for(let o of molotovs){o.time-=dt;o.tick-=dt;if(o.tick<=0){o.tick=.45;for(let z of foes)if(z.hp>0&&D(o,z)<o.radius){z.hp-=24;z.flash=.1;if(z.hp<=0)kill(z)}}}
+for(let o of molotovs){o.time-=dt;o.tick-=dt;if(o.tick<=0){o.tick=.45;for(let z of foes)if(z.hp>0&&D(o,z)<o.radius){z.hp-=damageAgainstInfected(z,24);z.flash=.1;if(z.hp<=0)kill(z)}}}
 molotovs=molotovs.filter(o=>o.time>0);
 if(mapWarning>0){mapWarning-=dt;if(mapWarning<=0)regenerateObstacles()}
 }
@@ -1585,6 +1639,8 @@ let type=n%4;
 let groups=[[1,0,0,1],[1,1,1,1,0,1],[3,2,3,0,2],[0,0,1,0,1,0,0,2]];
 wave(...groups[type]);
 let message='WAVE '+n+'  /  '+endlessNames[type];
+for(const active of livingBosses())evolveEndlessBoss(active,n);
+if((n===50||n===100)&&livingBosses().length)message='WAVE '+n+' / BOSS EVOLUTION '+(bossEvolution(n)+1);
 if(n>=5&&n%4===2)spawnMiniboss(Math.floor(n/4)-1);
 if(n>=16&&n%4===1&&!p.secretEcho&&powerupActive('changingTeams')&&powerupActive('doublePoints')){p.secretEcho=true;secretEncounter(0)}
 if(n>=20&&n%4===3&&!p.secretMoon&&p.hp<=20&&powerBalanceStacks>=2){p.secretMoon=true;secretEncounter(1)}
@@ -1664,7 +1720,7 @@ if(type==='medic'||type==='ranger'){
 let q=eventSpot(80,140);survivor(type,q);
 broadcast(type==='medic'?'FIELD MEDIC':'STRANDED RANGER','Approach the teal ring for backup',aqua)}
 if(type==='cache'){
-cache={...eventSpot(90,142),until:elapsed+13,claim:0};
+cache={...eventSpot(90,142),until:elapsed+10,claim:0};
 let rival=survivor('looter',eventSpot(80,131,cache));cache.rival=rival;
 broadcast('SUPPLY RACE','Beat the looter to the gold crate',gold)}
 if(type==='chopper'){
@@ -1686,7 +1742,9 @@ function downHuman(u,credited){
 if(u.dead)return;u.dead=true;u.hp=0;
 burst(u.x,u.y,u.ally?aqua:pink,12,62);
 if(!u.ally){if(credited){let earned=awardPoints(650);awardCoins(2);awardPlayerXp(4);raiderKills++;pops.push({x:u.x,y:u.y-16,n:earned,life:.57})}
-loot.push({x:u.x,y:u.y,t:pick([1,2]),born:elapsed})}
+const dropRoll=rand();
+if(dropRoll<ammoSpawnChance)loot.push({x:u.x,y:u.y,t:2,born:elapsed});
+else if(dropRoll<ammoSpawnChance+.5*optionalDropRate)loot.push({x:u.x,y:u.y,t:1,born:elapsed})}
 else note(u.role.toUpperCase()+' LOST')}
 function crossfire(v,amount){
 if(v===p&&!sharedCompetitive()){wound(amount);return}
@@ -1699,7 +1757,7 @@ v.armor-=blocked;v.hp=Math.max(0,v.hp-(damage-blocked));v.inv=.22;
 if(!v.hp)v.respawn=3;
 return
 }
-v.hp-=amount;
+v.hp-=v.role?amount:damageAgainstInfected(v,amount);
 if(v.role){v.hurt=.1;if(v.hp<=0)downHuman(v,false);return}
 v.flash=.085;
 if(v.hp<=0){if(v.t===4){kill(v);return}burst(v.x,v.y,red);g=b;blood(v.x,v.y,v.r);g=c}}
@@ -1756,14 +1814,16 @@ while(schedule.length&&elapsed>=schedule[0][0]){
 let [when,type]=schedule.shift();if(elapsed-when<1)encounter(type)}
 if(flight){
 let t=elapsed-flight.start;
-if(t>=2.3&&!flight.dropped){flight.dropped=true;cache={x:flight.x,y:flight.y,until:elapsed+13,claim:0};burst(cache.x,cache.y,gold,17);fx(130,25,.32,.55)}
+if(t>=2.3&&!flight.dropped){flight.dropped=true;cache={x:flight.x,y:flight.y,until:elapsed+10,claim:0};burst(cache.x,cache.y,gold,17);fx(130,25,.32,.55)}
 if(t>4.6)flight=null}
 if((flight||padZone&&D(p,padZone)<300)&&elapsed>=rotorBeat){
 fx(111,38,.115,.19,'triangle');fx(315,63,.108,.19,'noise');rotorBeat=elapsed+.11}
 if(cache&&elapsed>=cache.until)cache=null;
 if(cache&&D(p,cache)<19){
 cache=null;p.hp=Math.min(100,p.hp+30);p.armor=Math.min(100,p.armor+40);
-p.stock=guns.map((v,i)=>reserveCapacity(i));if(!p.ammo[p.gun])reload();awardPoints(400);awardCoins(15);awardPlayerXp(15);chime();broadcast('CACHE SECURED','Health, armor and full reserves',gold,2.6)}
+const hasAmmo=ammoAvailable();
+if(hasAmmo)p.stock=guns.map((_,i)=>reserveCapacity(i));
+if(!p.ammo[p.gun])reload();awardPoints(400);awardCoins(15);awardPlayerXp(15);chime();broadcast('CACHE SECURED',hasAmmo?'Health, armor and full reserves':'Health and armor',gold,2.6)}
 for(let o of strikes){
 o.wait-=dt;
 if(!o.hit&&o.wait<=0){
@@ -1885,6 +1945,7 @@ environmentSeed=Number.isInteger(s.environmentSeed)?s.environmentSeed:(s.seed>>>
 elapsed=s.elapsed;configureRunEnvironment(savedMap);
 concrete=null;city();grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);
 ({level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,grenade,blast,shock,padZone,humans,cache,flight,radio,schedule,dark,raiderKills,saves,raidSerial,strikes,rotorBeat}=s);
+for(const item of loot)if(!Number.isFinite(item.born))item.born=elapsed;
 bossZones=Array.isArray(s.bossZones)?s.bossZones:[];powerups=s.powerups||{};powerBalanceStacks=s.powerBalanceStacks||0;shieldDurability=s.shieldDurability||0;chaingunPreviousGun=s.chaingunPreviousGun||0;
 throwableInventory=s.throwableInventory||{frag:1};throwableSelection=s.throwableSelection||'frag';blackHoles=s.blackHoles||[];decoys=s.decoys||[];molotovs=s.molotovs||[];
 mapWarning=s.mapWarning||0;wardenDeaths=s.wardenDeaths||0;lastWaveReward=s.lastWaveReward||waveNumber();lastSurvivalReward=s.lastSurvivalReward||0;
@@ -1909,13 +1970,17 @@ blackHoles=[];decoys=[];molotovs=[];throwableInventory={};
 let slots=(profile.loadout.throwables||[]).filter((id,i,a)=>throwableDefinitions.some(x=>x.id===id)&&a.indexOf(id)===i).slice(0,4);
 if(slots.length<4)slots=[...slots,...['frag','freeze','blackhole','sticky','emp','molotov','decoy','cluster'].filter(id=>!slots.includes(id)).slice(0,4-slots.length)];
 for(let id of slots)throwableInventory[id]=1;throwableSelection=slots[0]||'frag';
-p={x:640,y:360,r:7,hp:100,armor:[70,35,15][difficulty],step:0,a:0,gun:profile.loadout.gun,ammo:guns.map((v,i)=>gunStats(i).mag),stock:guns.map((v,i)=>reserveCapacity(i)),reload:0,inv:0,flash:0,recoil:0,dash:0,cd:0,cool:0,frag:0,confirm:0,wave:false};
+p={x:640,y:360,r:7,hp:100,armor:[70,35,15][difficulty],step:0,a:0,gun:profile.loadout.gun,ammo:guns.map((v,i)=>gunStats(i).mag),stock:guns.map((v,i)=>reserveCapacity(i)),reload:0,inv:0,flash:0,recoil:0,dash:0,cd:0,cool:0,frag:0,confirm:0,wave:false,legendarySkill:sharedActive?null:ownedLegendarySkill()?.id,legendaryUsed:false};
 camera();p.a=aimAngle();foes=[];loot=[];shots=[];sparks=[];hazards=[];pops=[];boss=padZone=shock=grenade=blast=null;
 if(!bossRush&&!sharedDark())for(let [x,y] of [[738,342],[562,388],[463,322],[642,456],[541,228],[811,302],[691,190]])enemy(0,{x,y});
-for(let [x,y] of [[399,297],[903,438],[639,179],[642,564],[132,316],[1121,386]])loot.push({x,y,t:0});
+for(let [x,y] of [[399,297],[903,438],[639,179],[642,564]])loot.push({x,y,t:0,born:elapsed});
 setMode('play');last=performance.now();fx(420,190,.16,.2,'triangle')}
 function enemyHealthScale(seconds,endless){
 return endless?1+Math.min(3,Math.max(0,seconds/30-2)*.07):1+Math.min(1,seconds/120)*.55
+}
+function bossProgressHealthScale(phase,wave,endless){
+const completed=Math.max(0,wave-1);
+return endless?1+.024*Math.min(99,completed)+.006*Math.max(0,completed-99):1+phase*.18
 }
 function enemySpawnIntervalScale(seconds,endless){
 return endless?Math.max(.32,1-.048*Math.max(0,seconds/30-2)):
@@ -1929,7 +1994,8 @@ if(valid(test.x,test.y,r)&&D(test,p)>130&&foes.every(e=>D(e,test)>13)){q=test;br
 if(!q)return;
 if(!valid(q.x,q.y,r))q=free(q.x,q.y,r+1);
 hp*=enemyHealthScale(elapsed,isEndless());
-if(isEndless()){let extra=Math.max(0,waveNumber()-4);speed*=1+Math.min(.53,extra*.023)}hp=Math.round(hp*[.84,1,1.16][difficulty]);speed*=[.85,1,1.2][difficulty];let z={...q,t,hp,max:hp,speed:speed*R(.94,1.07)*(1+level*.065),r,damage,a:ang(q,p),phase:R(0,tau),cool:t===4?.65:R(.35,1.2),flash:0,wind:0,rush:0,stun:0};
+if(t===4)hp*=bossProgressHealthScale(level,waveNumber(),isEndless());
+if(isEndless()){let extra=Math.max(0,waveNumber()-4);speed*=1+Math.min(.53,extra*.023)}hp=Math.round(hp*(t===4?[.84,1,1.16][difficulty]:[.84,1,1][difficulty]));speed*=[.85,1,1.2][difficulty];let z={...q,t,hp,max:hp,speed:speed*R(.94,1.07)*(1+level*.065),r,damage,a:ang(q,p),phase:R(0,tau),cool:t===4?.65:R(.35,1.2),flash:0,wind:0,rush:0,stun:0};
 foes.push(z);return z}
 function equip(k){
 if(sharedDark())return;
@@ -1964,7 +2030,7 @@ note(spec.name.toUpperCase()+' DOWN');shake=3;chime()
 }
 burst(z.x,z.y,cosmeticColor('Kill Effect',red),12,95);
 g=b;blood(z.x,z.y,z.r*1.15);g=c;
-if(rand()<.055&&loot.length<14)loot.push({x:z.x,y:z.y,t:0});
+if(rand()<.055*optionalDropRate&&loot.length<14)loot.push({x:z.x,y:z.y,t:0,born:elapsed});
 powerupDrop(z);updateChallenges();
 fx(330,65,.15,.29,'noise')}
 function fire(){
@@ -1997,7 +2063,7 @@ if(before>0&&z.hp<=0)p.duelScore++;
 if(z.hp<before){p.confirm=.105;burst(z.x,z.y,red,5)}
 continue
 }
-z.hp-=damage;z.lastWeapon=k;
+z.hp-=damageAgainstInfected(z,damage);z.lastWeapon=k;
 if(legendary?.id==='frost')z.freezeSlow=Math.max(z.freezeSlow||0,2);
 if(legendary?.id==='reaper')z.electricSlow=Math.max(z.electricSlow||0,1.4);
 if(legendary?.id==='witch')p.hp=Math.min(100,p.hp+1.25);
@@ -2013,11 +2079,12 @@ if(!p.wave||mode!=='play')return;
 p.wave=false;shock={x:p.x,y:p.y,t:0};p.inv=Math.max(.52,p.inv);shake=2.5;fx(870,55,.64,.78,'triangle');fx(4300,120,.46,.68,'noise');
 for(let z of hostileTargets()){if(z.hp<=0||D(z,p)>113+z.r)continue;
 burst(z.x,z.y,blue,15,90);
-if(z.t<3){z.hp=0;kill(z)}
+if(z.t<3){z.hp-=damageAgainstInfected(z,z.max);if(z.hp<=0)kill(z);else z.stun=1.2}
 else{z.wind=z.rush=0;z.stun=z.t===3?3:.85;z.cool=1}}
 hazards=hazards.filter(o=>D(p,o)>125);note('SHOCKWAVE DISCHARGED')}
 function supply(){
 for(let t of [2,1]){
+if(t===2?!ammoAvailable():rand()>=optionalDropRate)continue;
 for(let i=0;i<100;i++){
 let a=R(0,tau),d=R(94,199),x=Math.round(p.x+Math.cos(a)*d),y=Math.round(p.y+Math.sin(a)*d);
 if(valid(x,y,27)&&y>cam.y+52&&y<cam.y+309&&loot.every(o=>D(o,{x,y})>47)){
@@ -2047,12 +2114,23 @@ spawn-=dt;
 if(spawn<=0){
 let pool=elapsed<7?[0]:[[0,0,1,0],[0,0,1,1,2],[0,1,0,1,2,3],[0,1,1,2,0]][level];
 if(isEndless()&&level===3)pool=[[0,1,1,0,2],[0,1,1,1,2],[0,0,1,2,3],[0,0,1,2,1,3]][waveNumber()%4];
-wave(pick(pool));spawn=enemySpawnIntervalScale(elapsed,isEndless())*[1.25,1,.75][difficulty]*(variant===2?.84:1)*[1.19,.93,.68,.62][level]*R(.81,1.12)}
+wave(pick(pool));spawn=ambientSpawnInterval*enemySpawnIntervalScale(elapsed,isEndless())*[1.25,1,.75][difficulty]*(variant===2?.84:1)*[1.19,.93,.68,.62][level]*R(.81,1.12)}
 foes=foes.filter(z=>z.hp>0&&(z.t===4||D(z,p)<565))}
 function windUp(z,kind,delay){
 z.attack=kind;z.wind=z.total=delay;z.a=z.aim=ang(z,p);
 if(kind==='acid')fx(440,1130,.48,.115,'triangle');
 if(kind==='charge'||kind==='slam')fx(75,178,.53,.23,'sawtooth')}
+function leadPlayer(seconds){
+return {x:p.x+(p.moveX||0)*seconds,y:p.y+(p.moveY||0)*seconds}
+}
+function pressureAngle(z,d,fallback){
+if((!z.mutated&&z.miniBoss===undefined&&z.t!==3)||d<42||d>230)return fallback;
+const lead=leadPlayer(.36),approach=ang(z,p),side=Math.sin(z.phase)<0?-1:1;
+const offset=Math.min(44,d*.4)*side;
+const flank={x:lead.x-Math.sin(approach)*offset,y:lead.y+Math.cos(approach)*offset};
+if(valid(flank.x,flank.y,z.r)&&clearPath(z,flank,z.r))return ang(z,flank);
+return fallback
+}
 function enemies(dt){
 let teamActive=powerupActive('changingTeams'),decoy=decoys[0];
 if(pathTimer<=0){grids.forEach(g=>route(g,p));if(teamActive&&boss&&boss.hp>0)teamGrids.forEach(g=>route(g,boss));pathTimer=.24}
@@ -2098,9 +2176,10 @@ if(z.miniBoss!==undefined&&d<175){
 const mini=minibosses[z.miniBoss];castBossAttack(z,mini.attack);z.cool=2.75;continue
 }
 if(z.t===3&&d<31){windUp(z,'slam',.6);continue}
-if(z.t===2&&d<170){windUp(z,'acid',.76);continue}
+if(z.t===2&&d<170){windUp(z,'acid',.76);const lead=leadPlayer(.38);if(valid(lead.x,lead.y,p.r)&&clearPath(z,lead))z.aim=z.a=ang(z,lead);continue}
 if(z.t<2&&d<z.r+10){windUp(z,'bite',z.t===1?.18:.26);continue}}
 if(z.t===2&&sight&&d<125){a=ang(z,p);v=d<66?-18:0}
+else if(sight)a=pressureAngle(z,d,a);
 if(d<z.r+6&&v>0)v=0;
 z.a=a;let sx=0,sy=0;
 for(let e of foes){let dx=z.x-e.x,dy=z.y-e.y,gap=e.r+z.r+1;if(Math.abs(dx)>gap||Math.abs(dy)>gap)continue;let dist=Math.hypot(dx,dy);if(dist>0&&dist<gap){sx+=dx*(gap-dist)/dist;sy+=dy*(gap-dist)/dist}}
@@ -2123,15 +2202,18 @@ if(mobile&&sticks[0].id!==null){dx=sticks[0].dx;dy=sticks[0].dy;d=Math.hypot(dx,
 if(p.bossSlow>0){dx*=.56;dy*=.56}
 p.a=aimAngle();
 if(p.hp>0&&keys.Space&&p.cd<=0){p.dash=.16;p.cd=2.15;p.inv=Math.max(.25,p.inv);p.vx=d?dx:Math.cos(p.a);p.vy=d?dy:Math.sin(p.a);fx(870,90,.22,.32,'noise');keys.Space=false}
+const previousX=p.x,previousY=p.y;
 if(p.hp>0&&p.dash>0){move(p,p.vx*dt*341,p.vy*dt*341);burst(p.x,p.y,'#a6c4bd',1,22)}
 else if(p.hp>0&&themedArena()){moveThroughEnvironment(dx,dy,dt);if(d)p.step+=dt*16}
 else if(p.hp>0&&d){move(p,dx*dt*98,dy*dt*98);p.step+=dt*16}
+p.moveX=clamp((p.x-previousX)/dt,-130,130);p.moveY=clamp((p.y-previousY)/dt,-130,130);
 camera();p.a=aimAngle();
 if(p.reload>0){if(powerupActive('infiniteAmmo')||powerupActive('chaingun'))p.reload=0;else{p.reload-=dt;if(p.reload<=0){let k=p.gun,gun=gunStats(k),take=Math.min(p.stock[k],gun.mag-p.ammo[k]);p.stock[k]-=take;p.ammo[k]+=take;p.reload=0;fx(1390,420,.1,.28,'noise')}}}
 airUpdate(dt);if(p.hp<=0&&!sharedCompetitive()){finish('Overrun');return}
 combatUpdate(dt);if(held||shotBuffer>0)fire();shotBuffer-=dt;
 if(shock&&(shock.t+=dt)>.55)shock=null;
 loot=loot.filter(o=>{
+if(pickupExpired(o,elapsed))return false;
 if(p.hp<=0||D(p,o)>16)return true;
 if(o.kind==='powerup'){grantPowerup(o.power);return false}
 if(o.t===0){if(p.hp>=100)return true;p.hp=Math.min(100,p.hp+35);note('HEALTH  +35')}
@@ -2190,6 +2272,14 @@ if(tab==='loadout')for(let [i,id] of (profile.loadout.throwables||[]).entries())
 }
 $('info').addEventListener('click',async e=>{
 let button=e.target.closest('button');if(!button)return;
+if(button.dataset.claimMission){button.disabled=true;claimDailyMission(button.dataset.claimMission).finally(()=>{if(button.isConnected)button.disabled=false});return}
+if(button.dataset.legendary){
+const chosen=legendarySkills.find(s=>s.id===button.dataset.legendary);
+if(chosen&&dailyOwner===missionUser()&&dailyState?.total_claimed>=chosen.missions){
+try{localStorage.setItem('deadshift-legendary-'+dailyOwner,ownedLegendarySkill()?.id===chosen.id?'':chosen.id);showDailyMissions()}catch{showDailyMissions('Could not save this skill selection.')}
+}
+return
+}
 if(button.dataset.armoryTab){showArmory(button.dataset.armoryTab);return}
 if(button.dataset.startGun!==undefined){profile.loadout.gun=Number(button.dataset.startGun);saveProfile();requestCloudSave();showArmory('loadout');return}
 if(button.dataset.perk){
@@ -2717,7 +2807,7 @@ for(let j=0;j<8;j++){let a=j*tau/8;disk(x+56*Math.cos(a),y+56*Math.sin(a),2.6,mi
 ring(x,y,44,ivory,4,Math.min(1,extracted/3))}
 for(let o of loot){
 if(o.born&&elapsed-o.born<4){let f=(elapsed-o.born)%1;ring(o.x,o.y,12+8*f,lootColorFor(o)+'7e',1.2)}
-drop(o)}
+if(elapsed-(o.born??elapsed)>8){c.save();c.globalAlpha=.45+.55*Math.abs(Math.sin(elapsed*18));drop(o);c.restore()}else drop(o)}
 for(let z of foes)if(z.wind>0)warn(z);
 for(let z of foes){
 if(z.hp<=0||Math.abs(z.x-cam.x-320)>356||Math.abs(z.y-cam.y-180)>209)continue;
@@ -2872,6 +2962,7 @@ $('audioSettings').hidden=!menuVisible&&m!=='pause';
 $('menu').hidden=!menuVisible;$('menu').classList.toggle('setup',m==='setup');
 $('leaderboardPanel').hidden=m!=='setup'||bossRush;$('setupControls').hidden=m!=='setup';
 $('modeChoices').hidden=m!=='menu';$('links').hidden=m!=='menu';
+$('menu-profile').hidden=$('menu-daily').hidden=m!=='menu';
 $('menuTag').textContent=m==='setup'?(bossRush?'Boss Rush':variants[variant])+' / Match setup':'Zombie Survival';
 $('modal').hidden=menuVisible||m==='play'||m==='map';$('tools').hidden=m==='play'||m==='map';
 $('stage').style.cursor=m==='play'?'none':m==='map'?'pointer':'default';
@@ -2917,6 +3008,7 @@ saveProfile();requestCloudSave();
 });
 let guestSavePromptSeen=false;
 function finish(title){
+if(!sharedActive)dailyNextRefresh=0;
 if(sharedActive){
 const label=sharedRules[sharedRoom.mode];
 const scores=sharedCompetitive()?[p,...sharedPlayers()].sort((a,b)=>b.duelScore-a.duelScore).map(q=>[q.netId===sharedRoom.id?'You':q.duelName,q.duelScore+' eliminations']):[];
@@ -2978,7 +3070,7 @@ function aim(e){Object.assign(mouse,phonePoint(e));if(mode==='play')p.a=aimAngle
 function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=profile.settings.aimAssist,facing=0;
 const sticks=[{x:76,y:245,id:null,dx:0,dy:0},{x:564,y:245,id:null,dx:0,dy:0}];
-const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT']];
+const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT'],[422,191,'SKILL']];
 function phonePoint(e){
 let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
 return r.height>r.width?{x:y*640,y:(1-x)*360}:{x:x*640,y:y*360}}
@@ -3005,8 +3097,8 @@ if(y<36&&x>555){pause();return}
 if(y<36&&x>465){assist=!assist;profile.settings.aimAssist=assist;try{localStorage.setItem('deadshift-aim',assist?'on':'off')}catch{}saveProfile();requestCloudSave();return}
 if(!sharedActive&&x>=530&&y<111){setMode('map');return}
 if(y>=320){if(x>=171&&x<482)equip(Math.floor((x-171)/78));else if(x>=482)reload();return}
-let j=actions.findIndex(([a,b])=>Math.hypot(x-a,y-b)<24);
-if(j>=0){if(j===0){keys.Space=p.cd<=0}else if(j===1){touchAim();toss()}else if(j===2)pulse();else if(j===3)reload();else cycleThrowable();return}
+let j=actions.findIndex(([a,b],i)=>(i<5||p.legendarySkill)&&Math.hypot(x-a,y-b)<24);
+if(j>=0){if(j===0){keys.Space=p.cd<=0}else if(j===1){touchAim();toss()}else if(j===2)pulse();else if(j===3)reload();else if(j===4)cycleThrowable();else useLegendarySkill();return}
 let s=sticks[x<320?0:1];if(s.id!==null)return;
 s.id=e.pointerId;try{canvas.setPointerCapture(e.pointerId)}catch{}
 dragStick(s,q)}
@@ -3020,6 +3112,8 @@ h.beginPath();h.arc(s.x,s.y,43,0,tau);h.fillStyle='#07131b66';h.fill();h.strokeS
 h.beginPath();h.arc(s.x+28*s.dx,s.y+28*s.dy,17,0,tau);h.fillStyle=k+(active?'aa':'38');h.fill();h.stroke();
 if(!active)text(i?'FIRE':'MOVE',s.x,s.y,k,9,'center')}
 actions.forEach(([x,y,name],i)=>{
+if(i===5&&!p.legendarySkill)return;
+if(i===5&&p.legendaryUsed)name='USED';
 let cd=[p.cd,p.frag,0,p.reload,0][i],item=throwableDefinitions.find(v=>v.id===throwableSelection),label=i===1?(item?.name.toUpperCase()||'THROW')+' '+(throwableInventory[throwableSelection]||0):name,k=i===2?(p.wave?blue:'#9ba6b1'):cd?'#bac8cd':gold;
 h.beginPath();h.arc(x,y,20,0,tau);h.fillStyle='#061017bc';h.fill();h.strokeStyle=k+'c0';h.stroke();
 text(cd>0?(i===1?(item?.name.toUpperCase()||'THROW')+' '+cd.toFixed(1):cd.toFixed(1)):label,x,y,k,i===1?6.6:9,'center')});
@@ -3061,7 +3155,7 @@ if(k==='Escape'||k==='KeyP'){if(k==='Escape'&&(mode==='shared-room'||mode==='sha
 if(mode!=='play'){
 if(k==='Enter'&&!document.activeElement.matches('button,input,textarea,select,a[href]')){e.preventDefault();if(mode==='menu')document.querySelector(`[data-mode="${variant}"]`).click();else if(mode==='setup')$('start').click();else if(mode==='map')setMode('play');else $('go').click()}return}
 if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();keys[k]=true;
-if(k==='KeyR')reload();if(k==='KeyG')toss();if(k==='KeyT')cycleThrowable();if(k==='KeyQ')pulse();if(/^Digit[1-4]$/.test(k))equip(+k[5]-1)});
+if(k==='KeyR')reload();if(k==='KeyG')toss();if(k==='KeyT')cycleThrowable();if(k==='KeyQ')pulse();if(k==='KeyV')useLegendarySkill();if(/^Digit[1-4]$/.test(k))equip(+k[5]-1)});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{if(mode==='play'){if(sharedActive){held=false;keys={};resetPads()}else pause()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'){if(sharedActive){held=false;keys={};resetPads()}else pause()}});
@@ -3249,6 +3343,106 @@ if(!document.hidden&&!busy&&!document.activeElement?.matches('[data-friend-actio
 },20000);
 }
 
+const legendarySkills=[
+{id:'aegis',name:'Aegis',missions:3,description:'Absorb up to 120 damage for 10 seconds.'},
+{id:'overdrive',name:'Overdrive',missions:7,description:'Double weapon damage for 8 seconds.'},
+{id:'nova',name:'Nova',missions:12,description:'Blast infected around you and briefly freeze survivors.'}
+];
+let dailyState=null,dailyOwner=null,dailyBusy=false,dailyLoading=false,dailyNextRefresh=0;
+const utcMissionDay=()=>new Date().toISOString().slice(0,10);
+const missionUser=()=>authSession?.user?.id;
+function ownedLegendarySkill(){
+if(!dailyState||dailyOwner!==missionUser())return null;
+try{
+const chosen=localStorage.getItem('deadshift-legendary-'+dailyOwner);
+return legendarySkills.find(s=>s.id===chosen&&dailyState.total_claimed>=s.missions)||null
+}catch{return null}
+}
+function renderMenuStatus(){
+if(mode!=='menu')return;
+const ready=dailyOwner===missionUser()&&dailyState?.day===utcMissionDay();
+const playerText=authSession&&cloudReady?'LEVEL '+playerLevel():'GUEST';
+const coinsText=profile.coins.toLocaleString()+' COINS';
+const missionText=ready?dailyState.missions.filter(m=>m.claimed).length+' / '+dailyState.missions.length+' claimed':
+authSession?'Missions reset daily at 00:00 UTC':'Sign in for daily XP rewards';
+for(const [id,value] of [['menu-player-level',playerText],['menu-player-coins',coinsText],['menu-daily-progress',missionText]]){
+const node=$(id);if(node.textContent!==value)node.textContent=value;
+}
+if(authSession&&cloudReady&&!dailyLoading&&Date.now()>=dailyNextRefresh)refreshDailyMissions();
+}
+async function refreshDailyMissions(){
+const owner=missionUser();
+if(!owner||!cloudReady||dailyLoading||dailyBusy)return;
+dailyLoading=true;dailyNextRefresh=Date.now()+60000;
+try{
+const data=await supabaseRpc('get_daily_missions',{});
+if(missionUser()!==owner||!Array.isArray(data?.missions))return;
+dailyOwner=owner;dailyState=data;
+if(mode==='daily-missions')showDailyMissions();
+}catch{
+if(missionUser()===owner&&mode==='daily-missions')showDailyMissions('Daily missions are unavailable. Try again later.');
+}finally{dailyLoading=false}
+}
+function showDailyMissions(message=''){
+const current=dailyOwner===missionUser()&&dailyState?.day===utcMissionDay();
+const summary=!authSession?'<p>Sign in to earn account XP from daily missions.</p><button class="armory-action" id="daily-signin">Open Account</button>':
+!current?'<p>Loading daily missions…</p>':
+'<p>Resets at 00:00 UTC. Play solo to advance your missions, then return here to claim XP.</p>'+
+dailyState.missions.map(m=>'<div class="armory-row"><span>'+escapeHtml(m.label)+' <small>'+m.progress+' / '+m.target+' · +'+m.xp+' XP</small></span><button class="armory-action" data-claim-mission="'+escapeHtml(m.id)+'" '+(m.claimed||m.progress<m.target?'disabled':'')+'>'+(m.claimed?'Claimed':'Claim XP')+'</button></div>').join('')+
+'<h2>Legendary missions & skills</h2><p>'+dailyState.total_claimed+' daily missions claimed. Equip one skill for your next solo run. Use it once with V or the touch Skill button.</p>'+
+legendarySkills.map(skill=>{
+const equipped=ownedLegendarySkill()?.id===skill.id;
+return '<div class="armory-row"><span>'+skill.name+' <small>'+skill.description+'</small></span><button class="armory-action" data-legendary="'+skill.id+'" '+(dailyState.total_claimed<skill.missions?'disabled':'')+'>'+
+(dailyState.total_claimed<skill.missions?'Unlock at '+skill.missions:equipped?'Unequip':'Equip')+'</button></div>'
+}).join('');
+dialog('daily-missions','Dead Shift / Missions','Daily Missions',summary+(message?'<p class="account-message" role="status">'+escapeHtml(message)+'</p>':''),'Back to menu',()=>setMode('menu'));
+$('go').hidden=true;
+if($('daily-signin'))$('daily-signin').onclick=()=>showAccount();
+}
+async function claimDailyMission(id){
+const owner=missionUser();
+if(!owner||!cloudReady||dailyBusy||cloudBusy||cloudConflict)return;
+dailyBusy=true;
+let ownsCloud=false;
+try{
+if(!await requestCloudSave()||missionUser()!==owner)throw new Error('Sync your progress and try again.');
+if(cloudBusy)throw new Error('Wait for cloud sync and try again.');
+cloudBusy=ownsCloud=true;
+const result=await supabaseRpc('get_daily_missions',{p_claim:id,p_expected_revision:cloudRevision});
+if(missionUser()!==owner)return;
+if(result?.error==='40001')throw new Error('Cloud progress changed. Sync in Account and try again.');
+if(result?.error||!result?.awarded_xp)throw new Error('That mission is no longer available.');
+applyCloudResult(result);writeCloudCache(owner);
+dailyState=result;dailyOwner=owner;
+if(mode==='daily-missions')showDailyMissions('Mission complete · +'+result.awarded_xp+' XP');
+}catch(error){if(mode==='daily-missions')showDailyMissions(error.message)}
+finally{
+dailyBusy=false;
+if(ownsCloud)cloudBusy=false;
+if(ownsCloud&&cloudSaveQueued){cloudSaveQueued=false;requestCloudSave()}
+}
+}
+function useLegendarySkill(){
+if(mode!=='play'||sharedActive||!p?.legendarySkill||p.legendaryUsed||p.hp<=0)return;
+p.legendaryUsed=true;
+const id=p.legendarySkill;
+if(id==='aegis'){
+powerups.shield={remaining:Math.max(10,powerups.shield?.remaining||0),stacks:1};
+shieldDurability=Math.max(120,shieldDurability);
+}else if(id==='overdrive'){
+powerups.doubleDamage={remaining:Math.max(8,powerups.doubleDamage?.remaining||0),stacks:1};
+}else{
+for(const z of foes){
+if(z.hp<=0||D(p,z)>112)continue;
+z.hp-=damageAgainstInfected(z,150);z.freezeSlow=Math.max(2,z.freezeSlow||0);
+if(z.hp<=0)kill(z);
+}
+shock={x:p.x,y:p.y,t:0};
+}
+note(legendarySkills.find(s=>s.id===id).name.toUpperCase()+' / LEGENDARY');
+chime()
+}
+
 function sharedMenu(message=''){
 closeSharedRoom();
 setMode('shared-room');
@@ -3418,13 +3612,14 @@ sendShared({type:'input',x,y,aim:aimAngle(),fire:held||shotBuffer>0,gun:sharedCo
 shotBuffer=0;sharedControls.reload=keys.Space=false;
 }
 
+$('menu-daily').onclick=()=>{showDailyMissions();refreshDailyMissions()};
 $('shared-play').onclick=()=>sharedMenu();
 $('mp-back').onclick=()=>setMode('menu');
 let last=performance.now();
 function frame(now){
 updateMusic();
 let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;
-if(mode==='menu'||mode==='setup'){tick+=dt;preview()}
+if(mode==='menu'||mode==='setup'){tick+=dt;preview();renderMenuStatus()}
 if(mode==='play'){if(!sharedGuest()){tick+=dt;while(dt>0&&mode==='play'){let step=Math.min(dt,1/90);update(step);dt-=step}}if(mode==='play'){if(sharedActive)sharedFrame(now);draw()}}
 requestAnimationFrame(frame)}
 selectRun(0,0);setMode('menu');if(location.hash==='#multiplayer')sharedMenu();requestAnimationFrame(frame);

@@ -148,10 +148,13 @@ create table if not exists public.cosmetic_catalog (
 
 insert into public.cosmetic_catalog (id, price, purchasable) values
   ('survivor', 0, false),
-  ('arctic', 240, true),
-  ('hazmat', 360, true),
-  ('crimson', 260, true),
-  ('desert', 320, true),
+  ('arctic', 600, true),
+  ('hazmat', 900, true),
+  ('crimson', 750, true),
+  ('desert', 850, true),
+  ('nightwatch', 1200, true),
+  ('solar-flare', 1600, true),
+  ('spectral', 2200, true),
   ('cap', 120, true),
   ('helmet', 180, true),
   ('chrome', 220, true),
