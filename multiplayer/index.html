@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>Dead Shift Multiplayer</title><style>
-*{box-sizing:border-box}body{margin:0;background:#0b1318;color:#f5ead5;font:16px system-ui,sans-serif}main{padding:max(16px,env(safe-area-inset-top)) 16px;max-width:1020px;margin:auto}h1{font:900 clamp(34px,7vw,64px)/1 system-ui;margin:.4em 0;color:#ffc858}p{color:#c0cdd1}a{color:#9bdfef}label{display:grid;gap:6px}input,select,button{padding:10px;color:inherit;background:#1e343d;border:1px solid #63808a;font:inherit;min-height:44px}button{cursor:pointer}button:focus-visible{outline:3px solid #ffcd5d}button.primary{background:#ffcd5d;color:#15191d;font-weight:800}section{display:grid;gap:12px;max-width:520px}#roomCode{font-size:30px;letter-spacing:.2em;color:#ffc858}#canvas{display:block;width:100%;background:#142630;touch-action:none;aspect-ratio:16/9;border:1px solid #42606e}#hud{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0;min-height:24px}#controls{display:none;gap:8px;justify-content:space-between;margin-top:10px}#controls div{display:flex;gap:4px}#controls button{min-width:44px;touch-action:none}[hidden]{display:none!important}@media(pointer:coarse){#controls{display:flex}}footer{margin-top:12px}#server-settings{max-width:520px}#server-settings label{margin-top:8px}#server-settings summary{cursor:pointer;color:#c0cdd1}.actions{display:flex;gap:8px;flex-wrap:wrap}
+*{box-sizing:border-box}body{margin:0;background:#0b1318;color:#f5ead5;font:16px system-ui,sans-serif}main{padding:max(16px,env(safe-area-inset-top)) 16px;max-width:1020px;margin:auto}h1{font:900 clamp(34px,7vw,64px)/1 system-ui;margin:.4em 0;color:#ffc858}p{color:#c0cdd1}a{color:#9bdfef}label{display:grid;gap:6px}input,select,button{padding:10px;color:inherit;background:#1e343d;border:1px solid #63808a;font:inherit;min-height:44px}button{cursor:pointer}button:focus-visible{outline:3px solid #ffcd5d}button.primary{background:#ffcd5d;color:#15191d;font-weight:800}section{display:grid;gap:12px;max-width:520px}#roomCode{font-size:30px;letter-spacing:.2em;color:#ffc858}#canvas{display:block;width:100%;background:#142630;touch-action:none;aspect-ratio:16/9;border:1px solid #42606e}#hud{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0;min-height:24px}#controls{display:none;gap:8px;justify-content:space-between;margin-top:10px}#controls div{display:flex;gap:4px}#controls button{min-width:44px;touch-action:none}[hidden]{display:none!important}@media(pointer:coarse){#controls{display:flex}}footer{margin-top:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}
 
 main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .menu-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
@@ -11,17 +11,13 @@ main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;paddi
 @media(max-width:640px){.menu-grid{grid-template-columns:1fr}.menu-grid section{padding:14px}h1{margin:.3em 0}.menu-grid input,.menu-grid select{width:100%}.menu-grid button,#lobby button{flex:1}}
 </style></head><body><main>
 <a href="../">Back to solo</a><h1>Dead Shift Multiplayer</h1>
-<div class="menu-grid" id="signaling"><section><h2>Host a match</h2>
+<div class="menu-grid" id="signaling"><section><h2>Create a room</h2>
 <label>Game mode<select id="mode"><option value="coop">Co-op</option><option value="pvpvz">PvPvZ</option><option value="dark">Dark PvP</option></select></label>
-<button class="primary" id="create">Host game</button></section><section><h2>Join a match</h2><p>Enter the room code shared by the host.</p>
+<button class="primary" id="create">Create room</button></section><section><h2>Join a match</h2><p>Enter the room code shared by the host.</p>
 <label>Room code<input id="code" maxlength="6" placeholder="Enter six-character code" autocapitalize="characters" autocomplete="off"></label><button id="join">Join game</button></section></div>
 <section id="lobby" hidden><strong id="roomCode"></strong><span id="roster"></span><span id="instructions">Share the room code. Keep the host browser open.</span><div class="actions"><button class="primary" id="start">Start match</button><button id="leave">Leave room</button></div></section>
 <p id="status" role="status"></p>
-<details id="server-settings">
-<summary>Room server settings</summary>
-<label>Custom room server<input type="url" id="endpoint" placeholder="Use the default server" autocomplete="off"></label>
-</details>
 <div id="game" hidden><div id="hud"></div><canvas id="canvas" width="960" height="540" aria-label="Dead Shift multiplayer arena"></canvas>
 <div id="controls"><div><button data-move="left" aria-label="Move left">◀</button><button data-move="up" aria-label="Move up">▲</button><button data-move="down" aria-label="Move down">▼</button><button data-move="right" aria-label="Move right">▶</button></div><button id="fire">Fire</button></div>
 <footer><button id="quit">Leave match</button> <span>Move with WASD or arrows. Aim with the pointer. Hold Space or Fire to shoot.</span></footer></div>
-<script type="module" src="client.mjs"></script></main></body></html>
+<script type="module" src="client.mjs?v=official-relay"></script></main></body></html>
