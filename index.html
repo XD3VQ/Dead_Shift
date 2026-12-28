@@ -173,6 +173,40 @@ main{width:min(100vw,177.7778dvh)}
   .dialog-open.keyboard-short #panel{padding:6px}
   .dialog-open.keyboard-short #opts{padding-top:2px}
 }
+#multiplayer-screen{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 15% 0,#1b2a30 0,transparent 55%),#0b1217;color:#e4ece9;font:500 16px/1.5 'Segoe UI',Arial,sans-serif}
+.mp-shell{width:min(1320px,100%);margin:auto;padding:clamp(16px,4vw,56px);padding-bottom:max(32px,env(safe-area-inset-bottom))}
+.mp-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:26px;border-bottom:1px solid #3e5056;padding-bottom:16px}
+.mp-heading h1{margin:0;color:#fff3d2;font:clamp(39px,6vw,76px)/1 Impact,'Arial Black',sans-serif;letter-spacing:.035em;text-transform:uppercase}
+.mp-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(340px,1fr);align-items:start;gap:22px}
+.mp-card{min-width:0;padding:clamp(16px,2vw,25px);background:#121f25;border:1px solid #3b4e56;border-top:3px solid #ffce57}
+.mp-sidebar{display:grid;gap:18px;min-width:0}
+.mp-card h2,.mp-card h3{color:#fff3d2;margin:0 0 12px;line-height:1.25}
+.mp-card h2{font-size:24px}.mp-card h3{font-size:17px}
+.mp-card p{margin:8px 0;color:#b5c6ca}
+.mp-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#multiplayer-screen label{display:grid;gap:5px;color:#d8e4e3;font-weight:700}
+#multiplayer-screen input,#multiplayer-screen select{width:100%;min-height:44px;border:1px solid #536870;border-radius:0;padding:7px 10px;background:#0b161c;color:#fff5dc;font:inherit;user-select:text}
+#multiplayer-screen input:focus,#multiplayer-screen select:focus{outline:2px solid #ffce57;outline-offset:1px}
+#multiplayer-screen select:disabled{opacity:.52}
+#multiplayer-screen button{min-height:44px;border:1px solid #657b84;padding:7px 12px;font:700 14px/1.15 'Segoe UI',Arial,sans-serif}
+#multiplayer-screen button:hover{background:#233942}
+#multiplayer-screen button:disabled{opacity:.5;cursor:default}
+#multiplayer-screen .mp-primary{background:#ffce57;color:#151b1d;border-color:#ffce57}
+#multiplayer-screen .mp-primary:hover{background:#ffe292}
+.mp-join{border-top:1px solid #344851;margin-top:24px;padding-top:18px}
+.mp-form-row{display:flex;align-items:end;gap:9px}
+.mp-form-row label{flex:1;min-width:0}
+.mp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+#multiplayer-screen .mp-tabs button{flex:1 0 auto;padding-inline:8px;text-transform:none}
+#multiplayer-screen .mp-tabs button[aria-pressed=true]{background:#ffce57;color:#151b1d;border-color:#ffce57}
+#multiplayer-screen .armory-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #344851;padding:8px 0;font-size:14px}
+#multiplayer-screen .armory-row b{color:#ffdc82;overflow-wrap:anywhere}
+#multiplayer-screen .friend-actions{gap:6px}
+.mp-code{font:700 clamp(34px,5vw,55px)/1.2 Consolas,monospace;letter-spacing:.13em;color:#ffce57;user-select:text}
+#friend-status:empty,#shared-status:empty{display:none}
+#friend-inbox,#friend-list,#friend-requests,#friend-results,#friend-directory{margin-bottom:10px}
+@media(max-width:790px){.mp-layout{grid-template-columns:1fr}.mp-heading{align-items:flex-start}.mp-heading h1{font-size:clamp(31px,8vw,53px)}}
+@media(max-width:390px){.mp-form-row{flex-wrap:wrap}.mp-form-row label{flex-basis:100%}.mp-settings{grid-template-columns:1fr}}
 </style></head>
 <body>
 <main id="stage">
@@ -217,6 +251,20 @@ main{width:min(100vw,177.7778dvh)}
 <button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
 </div>
 </main>
+<section id="multiplayer-screen" aria-labelledby="mp-title" hidden>
+<div class="mp-shell">
+<header class="mp-heading"><h1 id="mp-title" tabindex="-1">Multiplayer</h1><button type="button" id="mp-back">Main menu</button></header>
+<div class="mp-layout">
+<section id="mp-room" class="mp-card" aria-label="Multiplayer room"></section>
+<aside class="mp-sidebar" aria-label="Friends and invites">
+<section id="mp-social" class="mp-card"></section>
+<section id="mp-invites" class="mp-card" aria-labelledby="mp-invites-title">
+<h2 id="mp-invites-title">Room invites</h2><div id="friend-inbox"></div>
+</section>
+</aside>
+</div>
+</div>
+</section>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('world'),c=canvas.getContext('2d',{alpha:false}),h=$('hud').getContext('2d'),bg=document.createElement('canvas'),b=bg.getContext('2d');
@@ -2812,6 +2860,11 @@ if(m!=='account')returnToMatchResults=null;
 resetPads();mode=m;if(m==='menu')bossRush=false;held=false;keys={};shotBuffer=0;
 const menuVisible=m==='menu'||m==='setup';
 const gameActive=m==='play'||m==='map';
+const multiplayerScreen=m==='shared-room'||m==='shared-lobby';
+$('multiplayer-screen').hidden=!multiplayerScreen;
+$('stage').hidden=multiplayerScreen;
+if(!multiplayerScreen)$('mp-social').replaceChildren();
+
 $('stage').classList.toggle('game-active',gameActive);
 $('stage').classList.toggle('dialog-open',!menuVisible&&!gameActive);
 scheduleDialogViewport();
@@ -3004,7 +3057,7 @@ if(k==='Tab'&&!sharedActive&&(mode==='play'||mode==='map')){e.preventDefault();i
 if(e.repeat)return;
 if(k==='KeyL'&&mode==='setup'&&!bossRush){$('leaderboardPanel').focus();loadLeaderboard(true);return}
 if(k==='KeyM')toggleSound();if(k==='KeyF')fullscreen();
-if(k==='Escape'||k==='KeyP'){if(mode==='audio'&&k==='Escape')$('go').click();else if(mode==='map-picker')setMode('setup');else if(mode==='help'||mode==='setup')setMode('menu');else if(mode==='map')setMode('play');else pause();return}
+if(k==='Escape'||k==='KeyP'){if(k==='Escape'&&(mode==='shared-room'||mode==='shared-lobby'))setMode('menu');else if(mode==='audio'&&k==='Escape')$('go').click();else if(mode==='map-picker')setMode('setup');else if(mode==='help'||mode==='setup')setMode('menu');else if(mode==='map')setMode('play');else pause();return}
 if(mode!=='play'){
 if(k==='Enter'&&!document.activeElement.matches('button,input,textarea,select,a[href]')){e.preventDefault();if(mode==='menu')document.querySelector(`[data-mode="${variant}"]`).click();else if(mode==='setup')$('start').click();else if(mode==='map')setMode('play');else $('go').click()}return}
 if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();keys[k]=true;
@@ -3058,25 +3111,39 @@ invite_cooldown:'Please wait 30 seconds before inviting this friend again.'
 function attachFriendsPanel(){
 const panel=document.createElement('section');
 panel.id='shared-friends';
-$('info').append(panel);
+$('mp-social').replaceChildren(panel);
+const inbox=$('friend-inbox');
+const sidebar=panel.closest('aside');
+sidebar.onclick=null;
+inbox.innerHTML='<p>No room invites.</p>';
 if(!authSession||!authProfile?.username){
 panel.innerHTML='<h2>Friends</h2><p>Sign in with a gaming username to find friends and send invites.</p><button class="armory-action">Open Account</button>';
 panel.querySelector('button').onclick=()=>{closeSharedRoom();showAccount()};
+inbox.textContent='Sign in to receive room invites.';
 return;
 }
 const owner=authSession.user.id;
 const current=()=>panel.isConnected&&authSession?.user?.id===owner;
 const canInvite=()=>mode==='shared-lobby'&&sharedRoom?.id===sharedRoom?.host;
-panel.innerHTML='<h2>Friends</h2><form class="account-form" id="friend-search"><label class="account-field" for="friend-prefix">Search gaming usernames<input id="friend-prefix" minlength="2" maxlength="16" pattern="[A-Za-z0-9_]{2,16}" autocomplete="off" required></label><button class="armory-action" type="submit">Search players</button></form><div id="friend-results"></div><p id="friend-status" role="status"></p><div id="friend-inbox"></div><div id="friend-list"></div><button id="friend-refresh" class="armory-action">Refresh friends</button>';
-let busy=false,loading=false,searched='';
+panel.innerHTML='<h2>Friends</h2><nav class="mp-tabs" aria-label="Friends views">'+
+'<button type="button" data-friend-view="current" aria-pressed="true">Current Friends</button>'+
+'<button type="button" data-friend-view="add" aria-pressed="false">Add Friends</button>'+
+'<button type="button" data-friend-view="all" aria-pressed="false">All Players</button></nav>'+
+'<div id="friend-view-current"><div id="friend-list"></div><button id="friend-refresh">Refresh friends</button></div>'+
+'<div id="friend-view-add" hidden><form id="friend-search" class="mp-form-row"><label for="friend-prefix">Gaming username<input id="friend-prefix" minlength="2" maxlength="16" pattern="[A-Za-z0-9_]{2,16}" autocomplete="off" required></label><button type="submit">Search players</button></form>'+
+'<div id="friend-results"></div><h3>Friend requests</h3><div id="friend-requests"></div></div>'+
+'<div id="friend-view-all" hidden><div id="friend-directory"></div><button id="friend-more" hidden>Load more players</button></div>'+
+'<p id="friend-status" role="status"></p>';
+let busy=false,loading=false,searched='',view='current';
+let directory=[],cursor=null,hasMore=false,directoryLoaded=false,directoryBusy=false;
 const status=$('friend-status');
 const render=(id,html)=>{const node=$(id);if(node.innerHTML!==html)node.innerHTML=html};
 const button=(action,username,label,code='')=>'<button class="armory-action" data-friend-action="'+action+'" data-friend-user="'+escapeHtml(username)+'" data-friend-code="'+escapeHtml(code)+'">'+label+'</button>';
-const rowsFor=(entries,list)=>entries.map(({username,relationship})=>{
+const rowsFor=(entries,viewName)=>entries.map(({username,relationship})=>{
 let actions='';
 if(relationship==='received')actions=button('accept',username,'Accept')+button('remove',username,'Decline');
-else if(relationship==='sent')actions=list?button('remove',username,'Cancel request'):'<span>Request sent</span>';
-else if(relationship==='friend')actions=(canInvite()?button('invite',username,'Invite'):'')+(list?button('remove',username,'Remove'):'');
+else if(relationship==='sent')actions=viewName==='requests'?button('remove',username,'Cancel request'):'<span>Request sent</span>';
+else if(relationship==='friend')actions=(canInvite()?button('invite',username,'Invite'):'')+(viewName==='search'?button('remove',username,'Remove'):'');
 else actions=button('request',username,'Add friend');
 return '<div class="armory-row"><b>'+escapeHtml(username)+'</b><span class="friend-actions">'+actions+'</span></div>';
 }).join('');
@@ -3086,8 +3153,15 @@ loading=true;
 try{
 const data=await supabaseRpc('get_my_friends',{});
 if(!current())return;
-render('friend-list','<h3>Your friends and requests</h3>'+(rowsFor(data.friends,true)||'<p>No friends or requests yet.</p>'));
-render('friend-inbox','<h3>Room invites</h3>'+(
+const friends=data.friends.filter(entry=>entry.relationship==='friend');
+render('friend-list',rowsFor(friends,'friends')||'<p>No friends yet.</p>');
+render('friend-requests',rowsFor(data.friends.filter(entry=>entry.relationship!=='friend'),'requests')||'<p>No pending requests.</p>');
+if(directoryLoaded){
+const known=new Map(data.friends.map(entry=>[entry.username.toLowerCase(),entry.relationship]));
+directory=directory.map(entry=>({...entry,relationship:known.get(entry.username.toLowerCase())||'none'}));
+renderDirectory();
+}
+render('friend-inbox',(
 data.invites.map(({username,code})=>'<div class="armory-row"><b>'+escapeHtml(username)+'</b><span class="friend-actions">'+
 (mode==='shared-room'?button('join',username,'Join room',code):'')+button('dismiss',username,'Dismiss',code)+'</span></div>').join('')||'<p>No room invites.</p>'));
 }catch{if(current())status.textContent='Friends are unavailable right now. Try refreshing.'}
@@ -3096,9 +3170,47 @@ finally{loading=false}
 async function search(prefix){
 try{
 const data=await supabaseRpc('find_game_players',{p_prefix:prefix});
-if(current()&&searched===prefix)$('friend-results').innerHTML=rowsFor(data,false)||'<p>No matching players.</p>';
+if(current()&&searched===prefix)$('friend-results').innerHTML=rowsFor(data,'search')||'<p>No matching players.</p>';
 }catch{if(current()&&searched===prefix)status.textContent='Player search is unavailable right now.'}
 }
+function renderDirectory(){
+render('friend-directory',rowsFor(directory,'directory')||'<p>No players found.</p>');
+$('friend-more').hidden=!hasMore;
+}
+async function loadDirectory(){
+if(directoryBusy||!current())return;
+directoryBusy=true;
+$('friend-more').disabled=true;
+if(!directoryLoaded)render('friend-directory','<p role="status">Loading players…</p>');
+try{
+const page=await supabaseRpc('list_game_players',{p_after:cursor});
+if(!current())return;
+const entries=page.slice(0,15);
+directory.push(...entries);
+cursor=entries.at(-1)?.username||cursor;
+hasMore=page.length>15;
+directoryLoaded=true;
+renderDirectory();
+}catch{
+if(current()&&!directoryLoaded)render('friend-directory','<p>All Players is unavailable. You can search by username in Add Friends.</p>');
+else if(current())status.textContent='Could not load more players. Try again.';
+}finally{
+directoryBusy=false;
+if(current())$('friend-more').disabled=false;
+}
+}
+panel.querySelector('.mp-tabs').onclick=event=>{
+const tab=event.target.closest('[data-friend-view]');
+if(!tab)return;
+view=tab.dataset.friendView;
+for(const control of panel.querySelectorAll('[data-friend-view]')){
+const selected=control===tab;
+control.setAttribute('aria-pressed',String(selected));
+$('friend-view-'+control.dataset.friendView).hidden=!selected;
+}
+if(view==='all'&&!directoryLoaded)loadDirectory();
+};
+$('friend-more').onclick=loadDirectory;
 $('friend-search').onsubmit=event=>{
 event.preventDefault();
 searched=$('friend-prefix').value.trim();
@@ -3106,9 +3218,9 @@ status.textContent='';
 search(searched);
 };
 $('friend-refresh').onclick=()=>refresh();
-panel.addEventListener('click',async event=>{
+sidebar.onclick=async event=>{
 const target=event.target.closest('button[data-friend-action]');
-if(!target||busy)return;
+if(!target||busy||!current())return;
 const {friendAction:action,friendUser:username,friendCode:code}=target.dataset;
 if(action==='join'){
 if(mode!=='shared-room'||sharedSocket)return;
@@ -3129,7 +3241,7 @@ await refresh();
 if(searched&&current())await search(searched);
 }catch{if(current())status.textContent='Could not complete that action. Try again.'}
 finally{busy=false;target.disabled=false}
-});
+};
 refresh();
 const polling=setInterval(()=>{
 if(!current()){clearInterval(polling);return}
@@ -3139,16 +3251,17 @@ if(!document.hidden&&!busy&&!document.activeElement?.matches('[data-friend-actio
 
 function sharedMenu(message=''){
 closeSharedRoom();
-dialog('shared-room','Multiplayer','Play together',
-'<p>Play the main Dead Shift game together. The room creator runs the match and must keep their game open. Shared runs are unranked.</p>'+
-'<div class="armory-row"><label for="shared-rules">Multiplayer mode</label><select id="shared-rules">'+Object.entries(sharedRules).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select></div>'+
-'<div class="armory-row"><label for="shared-mode">Run type</label><select id="shared-mode">'+variants.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></div>'+
-'<div class="armory-row"><label for="shared-difficulty">Difficulty</label><select id="shared-difficulty">'+difficulties.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></div>'+
-'<div class="armory-row"><label for="shared-map">Map</label><select id="shared-map"><option value="-1">Blackwater</option>'+mapThemes.map((map,i)=>'<option value="'+i+'">'+map.name+'</option>').join('')+'</select></div>'+
-'<p id="shared-rules-description"></p>'+
-'<div class="armory-row"><button id="shared-create" class="armory-action">Create room</button><label for="shared-code">Room code</label><input id="shared-code" maxlength="6" autocomplete="off" autocapitalize="characters" size="6"><button id="shared-join" class="armory-action">Join room</button></div>'+
-'<p id="shared-status" role="status">'+escapeHtml(message)+'</p>','Back to menu',()=>setMode('menu'));
-$('go').hidden=true;
+setMode('shared-room');
+$('mp-room').innerHTML='<h2>Create a room</h2><div class="mp-settings">'+
+'<label for="shared-rules">Multiplayer mode<select id="shared-rules">'+Object.entries(sharedRules).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select></label>'+
+'<label for="shared-mode">Run type<select id="shared-mode">'+variants.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></label>'+
+'<label for="shared-difficulty">Difficulty<select id="shared-difficulty">'+difficulties.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></label>'+
+'<label for="shared-map">Map<select id="shared-map"><option value="-1">Blackwater</option>'+mapThemes.map((map,i)=>'<option value="'+i+'">'+map.name+'</option>').join('')+'</select></label>'+
+'</div><p id="shared-rules-description"></p><button id="shared-create" class="mp-primary">Create room</button>'+
+'<form id="shared-join-form" class="mp-join"><h2>Join a room</h2><div class="mp-form-row"><label for="shared-code">Room code<input id="shared-code" maxlength="6" autocomplete="off" autocapitalize="characters"></label><button id="shared-join" type="submit">Join room</button></div></form>'+
+'<p id="shared-status" role="status">'+escapeHtml(message)+'</p>';
+$('multiplayer-screen').scrollTop=0;
+$('mp-title').focus({preventScroll:true});
 const reflectRules=()=>{
 const roomMode=$('shared-rules').value,isDark=roomMode==='dark';
 $('shared-mode').disabled=isDark;
@@ -3159,7 +3272,7 @@ $('shared-rules-description').textContent=isDark?'Two-minute PvP with limited vi
 $('shared-rules').onchange=$('shared-mode').onchange=reflectRules;
 reflectRules();
 $('shared-create').onclick=()=>connectSharedRoom('create');
-$('shared-join').onclick=()=>connectSharedRoom('join');
+$('shared-join-form').onsubmit=event=>{event.preventDefault();connectSharedRoom('join')};
 attachFriendsPanel();
 }
 function connectSharedRoom(type){
@@ -3183,11 +3296,15 @@ if(!packet)return;
 if(packet.type==='error'||packet.type==='ended'){sharedMenu(packet.message);return}
 if(packet.type==='joined'){
 clearTimeout(sharedTimer);sharedRoom=packet;
-dialog('shared-lobby','Multiplayer / '+sharedRules[packet.mode],'Room '+packet.code,
-'<p>Share this code with your friends.</p><p id="shared-count" role="status"></p>',
-'Start match',()=>sendShared({type:'start'}));
-$('go').hidden=packet.id!==packet.host;
-if(packet.id!==packet.host)$('shared-count').textContent='Waiting for the room creator.';
+setMode('shared-lobby');
+const isHost=packet.id===packet.host;
+$('mp-room').innerHTML='<h2>'+escapeHtml(sharedRules[packet.mode])+' room</h2><div class="mp-code">'+escapeHtml(packet.code)+'</div>'+
+'<p>'+ (isHost?'Share the room code or invite a friend. Keep this tab open while you play.':'Waiting for the room creator to start.')+'</p><p id="shared-count" role="status"></p>'+
+(isHost?'<button id="shared-start" class="mp-primary">Start match</button> ':'')+'<button id="shared-leave">Leave room</button>';
+$('shared-leave').onclick=()=>sharedMenu();
+if(isHost)$('shared-start').onclick=()=>sendShared({type:'start'});
+$('multiplayer-screen').scrollTop=0;
+$('mp-title').focus({preventScroll:true});
 attachFriendsPanel();
 }
 if(!sharedRoom)return;
@@ -3302,6 +3419,7 @@ shotBuffer=0;sharedControls.reload=keys.Space=false;
 }
 
 $('shared-play').onclick=()=>sharedMenu();
+$('mp-back').onclick=()=>setMode('menu');
 let last=performance.now();
 function frame(now){
 updateMusic();
