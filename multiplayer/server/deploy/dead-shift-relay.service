@@ -1,0 +1,33 @@
+[Unit]
+Description=Dead Shift multiplayer WebSocket relay
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/dead-shift-relay
+Environment=NODE_ENV=production
+Environment=BIND=127.0.0.1
+Environment=PORT=8787
+EnvironmentFile=/etc/dead-shift-relay.env
+ExecStart=/usr/bin/node --max-old-space-size=64 /opt/dead-shift-relay/server.mjs
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=10s
+MemoryAccounting=yes
+MemoryHigh=96M
+MemoryMax=128M
+CPUAccounting=yes
+CPUQuota=50%
+TasksMax=32
+LimitNOFILE=1024
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

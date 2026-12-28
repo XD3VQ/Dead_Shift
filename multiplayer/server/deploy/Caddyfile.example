@@ -1,0 +1,5 @@
+games.example.net {
+    @relay path /rooms /health
+    reverse_proxy @relay 127.0.0.1:8787
+    respond 404
+}
