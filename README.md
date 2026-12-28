@@ -155,3 +155,7 @@ in sequence. It's an unranked run without a resume slot. Each signature boss
 has a 1% chance to drop its own temporary legendary weapon. The Chain Gun
 drops only from the original Warden. The Armory’s **Boss Collection** tracks
 defeats, highest cleared tier, fastest kill, and legendary drops in this browser.
+
+## Multiplayer
+
+Play multiplayer through the **Multiplayer** link. [Oracle room relay setup](multiplayer/README.md)

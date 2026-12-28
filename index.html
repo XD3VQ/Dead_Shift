@@ -31,7 +31,7 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .action svg{width:2cqw;height:2cqw}
 #links{display:flex;gap:2cqw;margin-top:1.55cqw;flex-wrap:wrap}
 .minor{font-size:1.02cqw;letter-spacing:.09em;padding:.4cqw 0;display:flex;align-items:center;gap:.6cqw;color:#d0d9d6}
-.minor:hover{color:#ffce57}
+a.minor{text-decoration:none}.minor:hover{color:#ffce57}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:2.1;width:1.56cqw;height:1.56cqw}
 #tools{position:absolute;right:2.4%;top:4%;display:flex;gap:.6cqw}
 #tools button{padding:.7cqw;background:#081116cd;border:1px solid #bcd3cf55}
@@ -202,7 +202,7 @@ main{width:min(100vw,177.7778dvh)}
 <div id="sub">Two minutes. One last flight.<br>Outrun the horde. Hold the landing zone for 3 seconds.</div>
 <div id="setup-actions"><button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button><button class="minor" id="setupBack" type="button">Change mode</button></div>
 </div>
-<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
+<div id="links"><button class="minor" id="continue" hidden>Continue</button><a class="minor" href="multiplayer/">Multiplayer</a><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
 </div>
 <div id="credit">BLACKWATER &nbsp; / &nbsp; EVACUATION</div>
 </div>
