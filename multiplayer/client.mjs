@@ -7,11 +7,13 @@ const colors={walker:'#9dc578',bomber:'#eea650',hound:'#d3a687',bruteDog:'#ff776
 let socket=null,room=null,players=[],state=null,playing=false,last=0,accumulator=0,lastState=0,lastInput=0;
 let aim=0,point=null,shoot=false,touchFire=false;
 const roomServer='wss://deadshift.duckdns.org/rooms';
+let connectionTimer;
 const status=message=>{$('status').textContent=message};
 function send(message){
   if(socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<120000)socket.send(JSON.stringify(message));
 }
 function reset(message=''){
+  clearTimeout(connectionTimer);
   const connection=socket;socket=null;
   if(connection&&connection.readyState<=WebSocket.OPEN)connection.close();
   room=null;players=[];state=null;playing=false;inputs.clear();keys.clear();buttons.clear();
@@ -25,8 +27,15 @@ function connect(type){
   status('Connecting…');
   const connection=new WebSocket(roomServer);
   socket=connection;
-  connection.onopen=()=>send({type,mode:$('mode').value,code});
-  connection.onerror=()=>{if(connection===socket)reset('Could not connect to the room server.')};
+  connectionTimer=setTimeout(()=>{
+    if(connection===socket)reset('The room server took too long to respond. Try again.');
+  },10000);
+  connection.onopen=()=>{
+    if(connection!==socket)return;
+    status(type==='join'?'Joining room…':'Creating room…');
+    send({type,mode:$('mode').value,code});
+  };
+  connection.onerror=()=>{if(connection===socket)reset(room?'Lost the connection to the room server.':'Could not reach the room server. Try again.')};
   connection.onclose=()=>{if(connection===socket)reset('Disconnected from the room server.')};
   connection.onmessage=event=>{
     if(connection!==socket)return;
@@ -35,6 +44,7 @@ function connect(type){
     if(data.type==='error'){reset(data.message);return}
     if(data.type==='ended'){reset(data.message);return}
     if(data.type==='joined'){
+      clearTimeout(connectionTimer);
       room=data;$('signaling').hidden=true;$('lobby').hidden=false;$('roomCode').textContent=data.code;
       $('start').hidden=data.id!==data.host;status('');return;
     }

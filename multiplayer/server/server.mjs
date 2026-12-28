@@ -68,7 +68,7 @@ gateway.on('connection',peer=>{
     }else if(data.type==='input'&&room.started&&peer!==room.host){
       const {x,y,aim,fire}=data;
       if([x,y,aim].every(Number.isFinite)&&typeof fire==='boolean'){
-        send(room.host,{type:'input',id:peer.id,x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y)),aim,fire});
+        send(room.host,{type:'input',id:peer.id,x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y)),aim,fire,gun:Number.isInteger(data.gun)&&data.gun>=0&&data.gun<=3?data.gun:undefined,reload:data.reload===true,dash:data.dash===true});
       }
     }else if(data.type==='state'&&room.started&&peer===room.host&&data.state&&typeof data.state==='object'){
       broadcastFrame(room,raw,peer);
