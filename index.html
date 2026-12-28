@@ -225,6 +225,7 @@ main{width:min(100vw,177.7778dvh)}
 #armory-settings{min-width:0}
 #armory-settings .armory-row{flex-wrap:wrap}
 #armory-settings select{max-width:100%}
+[data-preview-cosmetic][aria-pressed=true]{border-color:#ffce57;color:#ffce57}
 @media(max-width:450px){#armory-preview{grid-template-columns:minmax(0,1fr) minmax(95px,.58fr);gap:.55em}#armory-preview-figure figcaption{font-size:12px}}
 .character-turn{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.7em}
 </style></head>
@@ -953,13 +954,18 @@ function rain(){
 for(let i=0;i<128;i++){let x=(i*119.1-tick*36%640+640)%640,y=(i*i*3.67+tick*154)%360;line(x,y,x-1,y+4,'#bee5ed29',.65)}}
 const titleZ=[[490,159,0],[521,175,1],[523,125,0],[469,101,2],[573,140,3],[555,205,0],[603,168,0],[499,252,0],[391,133,0],[360,186,1],[532,299,1],[337,235,0],[611,114,0],[466,276,0],[289,121,0]];
 const characterViews=['Front','Right side','Back','Left side'];
-function drawCharacterPortrait(x,y,scale,view=0){
-const skin=cosmeticColor('Skin','#ec8a29'),uniform=cosmeticColor('Outfit',skin);
-const weapon=cosmeticColor('Weapon Skin','#849398'),aura=profile.equipped['Player Aura'];
+function portraitColor(category,fallback,item){
+if(item?.category===category)return item.color;
+if(category==='Outfit'&&item?.category==='Skin')return fallback;
+return cosmeticColor(category,fallback);
+}
+function drawCharacterPortrait(x,y,scale,view=0,item=null){
+const skin=portraitColor('Skin','#ec8a29',item),uniform=portraitColor('Outfit',skin,item);
+const weapon=portraitColor('Weapon Skin','#849398',item),aura=portraitColor('Player Aura','',item);
 const side=view%2===1,back=view===2;
 local(x,y);g.scale(scale*(view===3?-1:1),scale);
 disk(0,64,51,'#03080c96',8);
-if(aura)glow(0,14,65,cosmeticColor('Player Aura',aqua)+'8c');
+if(aura)glow(0,14,65,aura+'8c');
 function form(points,color){
 g.beginPath();g.moveTo(...points[0]);for(const point of points.slice(1))g.lineTo(...point);
 g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#080f15';g.lineWidth=2;g.stroke()
@@ -1000,11 +1006,11 @@ form([[visorX,-48],[14,-48],[12,-37],[visorX+2,-37]],'#0b1924');
 box(visorX+2,-46,side?9:20,3,'#62e7e0');
 glow(side?11:0,-43,19,'#45ffdf52');
 }else{box(-7,-48,15,10,'#1d303e');box(-4,-44,8,2,skin)}
-if(profile.equipped.Helmet){
-form([[-16,-49],[-12,-57],[-7,-62],[12,-60],[17,-52],[16,-49]],'#809397');
+if(item?.category!=='Hat'&&(item?.category==='Helmet'||profile.equipped.Helmet)){
+form([[-16,-49],[-12,-57],[-7,-62],[12,-60],[17,-52],[16,-49]],portraitColor('Helmet','#809397',item));
 line(-14,-50,16,-50,'#a9b8b4',2);
-}else if(profile.equipped.Hat){
-box(-12,-58,24,5,cosmeticColor('Hat','#d19b54'));box(-13,-54,28,3,'#b48e5c')
+}else if(item?.category==='Hat'||profile.equipped.Hat){
+box(-12,-58,24,5,portraitColor('Hat','#d19b54',item));box(-13,-54,28,3,'#b48e5c')
 }
 if(!back){
 const gun=profile.loadout.gun;
@@ -1018,17 +1024,17 @@ out()
 }
 out()
 }
-function paintCharacterCanvas(canvas,view=0){
+function paintCharacterCanvas(canvas,view=0,item=null){
 const context=canvas.getContext('2d');
 context.clearRect(0,0,canvas.width,canvas.height);
 const before=g;g=context;
 try{
 local(canvas.width/2,canvas.height/2);
 const scale=Math.min(canvas.width/230,canvas.height/145);
-drawCharacterPortrait(0,0,scale,view);
+drawCharacterPortrait(0,0,scale,view,item);
 if(view===0){
-const trail=cosmeticColor('Bullet Trail','');
-const effect=cosmeticColor('Kill Effect','');
+const trail=portraitColor('Bullet Trail','',item);
+const effect=portraitColor('Kill Effect','',item);
 if(trail)line(43*scale,-13*scale,74*scale,-20*scale,trail,2*scale);
 if(effect){
 const x=78*scale,y=-21*scale;
@@ -1042,8 +1048,15 @@ line(x+Math.cos(a)*3*scale,y+Math.sin(a)*3*scale,x+Math.cos(a)*10*scale,y+Math.s
 out();
 }finally{g=before}
 }
+let shopPreview=null;
 function refreshArmoryPreview(){
-const portrait=$('armory-character');if(portrait)paintCharacterCanvas(portrait);
+const portrait=$('armory-character');
+if(!portrait)return;
+paintCharacterCanvas(portrait,0,shopPreview);
+$('armory-preview-label').textContent=shopPreview?'Previewing '+shopPreview.name:'Equipped gear';
+for(const button of $('info').querySelectorAll('[data-preview-cosmetic]')){
+button.setAttribute('aria-pressed',String(button.dataset.previewCosmetic===shopPreview?.id));
+}
 }
 function showCharacterView(){
 const close=()=>{setMode('menu');$('inspect-character').focus()};
@@ -2362,6 +2375,7 @@ function rows(list){return list.map(([x,y])=>'<div class="row"><span>'+x+'</span
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function armoryTabs(tab){return '<div class="armory-tabs">'+[['loadout','Loadout'],['weapons','Weapons & Perks'],['cosmetics','Cosmetics Shop'],['progress','Progress'],['bosses','Boss collection']].map(([id,label])=>'<button data-armory-tab="'+id+'" aria-current="'+(tab===id)+'">'+label+'</button>').join('')+'</div>'}
 function showArmory(tab=armoryTab){
+if(mode!=='armory'||tab!=='cosmetics')shopPreview=null;
 const scrollTop=mode==='armory'&&tab===armoryTab?$('info').scrollTop:0;
 armoryTab=tab;
 const accountLevel=playerLevel();
@@ -2382,12 +2396,12 @@ let options=cosmeticCatalog.filter(x=>x.category===category&&profile.ownedCosmet
 return '<div class="armory-row"><span>'+category+'</span><select data-cosmetic-category="'+category+'"><option value="">None / Default</option>'+options.map(x=>'<option value="'+x.id+'" '+(profile.equipped[category]===x.id?'selected':'')+'>'+x.name+'</option>').join('')+'</select></div>'
 }).join('')+'<h2>Shop</h2>'+cosmeticCatalog.filter(x=>x.price>0).map(item=>{
 let owned=profile.ownedCosmetics.includes(item.id),affordable=profile.coins>=item.price;
-return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+' • visual only</small></span><button class="armory-action" data-buy="'+item.id+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Buy • '+item.price+' coins':'Need '+item.price+' coins')+'</button></div>'}).join('')+(armoryMessage?'<p class="account-message" role="status">'+escapeHtml(armoryMessage)+'</p>':'');
+return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+' • visual only</small></span><span class="friend-actions"><button class="armory-action" data-preview-cosmetic="'+item.id+'" aria-pressed="false" aria-label="Preview '+escapeHtml(item.name)+'">Preview</button><button class="armory-action" data-buy="'+item.id+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Buy • '+item.price+' coins':'Need '+item.price+' coins')+'</button></span></div>'}).join('')+(armoryMessage?'<p class="account-message" role="status">'+escapeHtml(armoryMessage)+'</p>':'');
 }else{
 content='<p>'+progressionLabel()+' • <b>'+profile.coins+'</b> coins</p><p>Progress is cached on this device'+(authSession?' and synchronized to your account.':' and remains guest-only until you sign in.')+' It is not used to verify leaderboard scores; browser gameplay is not cheat-proof.</p><p class="account-private">'+(authSession?'Cloud: '+escapeHtml(cloudStatus):'Guest mode • no account required')+'</p><h2>Lifetime statistics</h2>'+rows([['Runs / Survival',profile.stats.runs+' / '+time(profile.stats.survivalSeconds)],['Infected / Wardens',profile.stats.kills+' / '+profile.stats.wardenKills],['Waves / Raider kills',profile.stats.waves+' / '+profile.stats.raiderKills],['Rescues',profile.stats.rescues]])+'<h2>Achievements</h2>'+rows([['First Blood',profile.achievements.includes('first_blood')?'Unlocked':'—'],['Warden Slayer',profile.achievements.includes('warden_slayer')?'Unlocked':'—'],['Wave 10',profile.achievements.includes('wave_10')?'Unlocked':'—'],['Survivor',profile.achievements.includes('survivor')?'Unlocked':'—']])+'<h2>Run challenges</h2>'+[['infected25','Kill 25 infected','+100 coins / 80 XP'],['warden','Defeat a Warden','+250 coins / 200 XP'],['survive','Survive 2 minutes','+150 coins / 120 XP']].map(([id,name,reward])=>'<div class="armory-row"><span>'+name+'<small>'+reward+' per run</small></span><b>'+ (profile.claimedChallenges.includes(id)?'Completed':'Available')+'</b></div>').join('')+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser. Check storage permissions.</p>':'');
 }
 if(tab==='loadout'||tab==='cosmetics'){
-content='<div id="armory-preview"><div id="armory-settings">'+content+'</div><figure id="armory-preview-figure"><canvas id="armory-character" width="360" height="270" aria-label="Live preview of equipped gear"></canvas><figcaption>Equipped gear</figcaption></figure></div>';
+content='<div id="armory-preview"><div id="armory-settings">'+content+'</div><figure id="armory-preview-figure"><canvas id="armory-character" width="360" height="270" aria-label="Live preview of equipped gear"></canvas><figcaption id="armory-preview-label" aria-live="polite">Equipped gear</figcaption></figure></div>';
 }
 dialog('armory','Blackwater / Armory','Progression & customization',armoryTabs(tab)+content,'Back to menu',()=>setMode('menu'));
 refreshArmoryPreview();
@@ -2411,6 +2425,10 @@ let gun=Number(button.dataset.gun),id=button.dataset.perk,list=profile.perks[gun
 if(!unlockedPerk(gun,id))return;
 profile.perks[gun]=list.includes(id)?list.filter(x=>x!==id):list.length<3?[...list,id]:list;
 saveProfile();requestCloudSave();showArmory('weapons');return}
+if(button.dataset.previewCosmetic){
+const item=cosmeticCatalog.find(entry=>entry.id===button.dataset.previewCosmetic);
+shopPreview=shopPreview===item?null:item;refreshArmoryPreview();return
+}
 if(button.dataset.buy){
 let item=cosmeticCatalog.find(x=>x.id===button.dataset.buy);
 if(!item||profile.ownedCosmetics.includes(item.id)||profile.coins<item.price)return;
@@ -2431,7 +2449,7 @@ profile.loadout.throwables=selected;saveProfile();requestCloudSave();return}
 if(e.target.matches('[data-cosmetic-category]')){
 let category=e.target.dataset.cosmeticCategory,id=e.target.value,item=cosmeticCatalog.find(x=>x.id===id);
 if(id&&(!item||item.category!==category||!profile.ownedCosmetics.includes(id)))return;
-profile.equipped[category]=id;refreshArmoryPreview();saveProfile();requestCloudSave()}
+profile.equipped[category]=id;shopPreview=null;refreshArmoryPreview();saveProfile();requestCloudSave()}
 });
 const leaderboardCache=new Map();
 let leaderboardSelection='', leaderboardRequest=0;
