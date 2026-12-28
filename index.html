@@ -219,14 +219,19 @@ main{width:min(100vw,177.7778dvh)}
 #inspect-character span{padding:.42em .75em;background:#101d25e8;border:1px solid #71858b}
 #inspect-character:hover span{border-color:#ffce57;color:#ffce57}
 #character-closeup,#armory-character{position:static;display:block;width:min(100%,440px);height:auto;margin:auto;background:radial-gradient(ellipse,#25424c88,transparent 70%)}
-#armory-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:1em;align-items:start}
-#armory-preview-figure{position:sticky;top:0;margin:0;min-width:0;background:#101d25;border:1px solid #4d626b}
-#armory-preview-figure figcaption{padding:.5em;text-align:center;color:#ffdc82}
-#armory-settings{min-width:0}
-#armory-settings .armory-row{flex-wrap:wrap}
-#armory-settings select{max-width:100%}
+#panel.armory-layout{display:grid;width:76cqw;height:92%;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:.65em 1.1em}
+.armory-layout>.tag,.armory-layout>h1,.armory-layout>#opts{grid-column:1/-1}
+.armory-layout>#info{grid-column:1;grid-row:3;margin:0;padding-right:.45em}
+#armory-preview-figure{grid-column:2;grid-row:3;align-self:start;margin:0;min-width:0;max-height:100%;display:flex;flex-direction:column;background:#101d25;border:1px solid #4d626b;overflow:hidden}
+#armory-preview-figure figcaption{flex:none;padding:.5em;text-align:center;color:#ffdc82;overflow-wrap:anywhere;font:600 max(12px,1.1cqw) 'Segoe UI',Arial,sans-serif}
+#armory-character{min-height:0;object-fit:contain}
+.armory-layout #info .armory-row{flex-wrap:wrap}
+.armory-layout #info select{max-width:100%}
 [data-preview-cosmetic][aria-pressed=true]{border-color:#ffce57;color:#ffce57}
-@media(max-width:450px){#armory-preview{grid-template-columns:minmax(0,1fr) minmax(95px,.58fr);gap:.55em}#armory-preview-figure figcaption{font-size:12px}}
+@media(pointer:coarse),(max-width:600px){
+  #stage.dialog-open #panel.armory-layout{width:min(100%,720px);height:100%;grid-template-columns:minmax(0,1.44fr) minmax(0,1fr);gap:6px 9px}
+  .armory-layout>#info{padding-right:4px}
+}
 .character-turn{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.7em}
 </style></head>
 <body>
@@ -267,7 +272,7 @@ main{width:min(100vw,177.7778dvh)}
 </div>
 <div id="modal" class="layer" hidden><div id="panel">
 <div class="tag"><span class="stripes"></span><span id="label"></span></div>
-<h1 id="title"></h1><div id="info"></div><div id="opts"><button class="action" id="go"></button><button id="submitScore" class="minor" hidden>Submit score</button><button id="save" class="minor" hidden>Save &amp; quit</button><button class="minor" id="back">Main menu</button></div>
+<h1 id="title"></h1><div id="info"></div><figure id="armory-preview-figure" hidden><canvas id="armory-character" width="360" height="270" aria-label="Live preview of equipped gear"></canvas><figcaption id="armory-preview-label" aria-live="polite">Equipped gear</figcaption></figure><div id="opts"><button class="action" id="go"></button><button id="submitScore" class="minor" hidden>Submit score</button><button id="save" class="minor" hidden>Save &amp; quit</button><button class="minor" id="back">Main menu</button></div>
 </div></div>
 <div id="tools">
 <button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z" fill="currentColor"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -1051,7 +1056,7 @@ out();
 let shopPreview=null;
 function refreshArmoryPreview(){
 const portrait=$('armory-character');
-if(!portrait)return;
+if(!portrait||mode!=='armory')return;
 paintCharacterCanvas(portrait,0,shopPreview);
 $('armory-preview-label').textContent=shopPreview?'Previewing '+shopPreview.name:'Equipped gear';
 for(const button of $('info').querySelectorAll('[data-preview-cosmetic]')){
@@ -2400,9 +2405,6 @@ return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+' •
 }else{
 content='<p>'+progressionLabel()+' • <b>'+profile.coins+'</b> coins</p><p>Progress is cached on this device'+(authSession?' and synchronized to your account.':' and remains guest-only until you sign in.')+' It is not used to verify leaderboard scores; browser gameplay is not cheat-proof.</p><p class="account-private">'+(authSession?'Cloud: '+escapeHtml(cloudStatus):'Guest mode • no account required')+'</p><h2>Lifetime statistics</h2>'+rows([['Runs / Survival',profile.stats.runs+' / '+time(profile.stats.survivalSeconds)],['Infected / Wardens',profile.stats.kills+' / '+profile.stats.wardenKills],['Waves / Raider kills',profile.stats.waves+' / '+profile.stats.raiderKills],['Rescues',profile.stats.rescues]])+'<h2>Achievements</h2>'+rows([['First Blood',profile.achievements.includes('first_blood')?'Unlocked':'—'],['Warden Slayer',profile.achievements.includes('warden_slayer')?'Unlocked':'—'],['Wave 10',profile.achievements.includes('wave_10')?'Unlocked':'—'],['Survivor',profile.achievements.includes('survivor')?'Unlocked':'—']])+'<h2>Run challenges</h2>'+[['infected25','Kill 25 infected','+100 coins / 80 XP'],['warden','Defeat a Warden','+250 coins / 200 XP'],['survive','Survive 2 minutes','+150 coins / 120 XP']].map(([id,name,reward])=>'<div class="armory-row"><span>'+name+'<small>'+reward+' per run</small></span><b>'+ (profile.claimedChallenges.includes(id)?'Completed':'Available')+'</b></div>').join('')+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser. Check storage permissions.</p>':'');
 }
-if(tab==='loadout'||tab==='cosmetics'){
-content='<div id="armory-preview"><div id="armory-settings">'+content+'</div><figure id="armory-preview-figure"><canvas id="armory-character" width="360" height="270" aria-label="Live preview of equipped gear"></canvas><figcaption id="armory-preview-label" aria-live="polite">Equipped gear</figcaption></figure></div>';
-}
 dialog('armory','Blackwater / Armory','Progression & customization',armoryTabs(tab)+content,'Back to menu',()=>setMode('menu'));
 refreshArmoryPreview();
 $('info').scrollTop=scrollTop;
@@ -3087,6 +3089,8 @@ let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';
 
 
 function setMode(m){
+$('panel').classList.toggle('armory-layout',m==='armory');
+$('armory-preview-figure').hidden=m!=='armory';
 if(m==='menu'&&sharedSocket)closeSharedRoom();
 if(m!=='account')returnToMatchResults=null;
 resetPads();mode=m;if(m==='menu')bossRush=false;held=false;keys={};shotBuffer=0;
