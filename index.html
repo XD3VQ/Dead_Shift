@@ -215,6 +215,24 @@ main{width:min(100vw,177.7778dvh)}
 #menu-daily small{color:#b7ced1;font:600 1.07cqw/1.3 'Segoe UI',Arial;text-transform:none}
 #menu-daily:hover{background:#25323a}
 @media(pointer:coarse){#menu:not(.setup) #logo{width:25cqw;height:15.97cqw}#menu-daily{position:static;max-width:100%;margin-top:.7cqw;font-size:1.9cqw;padding:.6cqw 1cqw}#menu-daily small{font-size:1.5cqw}}
+#inspect-character{position:absolute;right:12%;top:29%;width:31%;height:58%;display:flex;justify-content:center;align-items:end;padding:.6cqw;color:#fff3d1;font:bold max(11px,1.12cqw) Consolas,monospace}
+#inspect-character span{padding:.42em .75em;background:#101d25e8;border:1px solid #71858b}
+#inspect-character:hover span{border-color:#ffce57;color:#ffce57}
+#character-closeup,#armory-character{position:static;display:block;width:min(100%,440px);height:auto;margin:auto;background:radial-gradient(ellipse,#25424c88,transparent 70%)}
+#panel.armory-layout{display:grid;width:76cqw;height:92%;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:.65em 1.1em}
+.armory-layout>.tag,.armory-layout>h1,.armory-layout>#opts{grid-column:1/-1}
+.armory-layout>#info{grid-column:1;grid-row:3;margin:0;padding-right:.45em}
+#armory-preview-figure{grid-column:2;grid-row:3;align-self:start;margin:0;min-width:0;max-height:100%;display:flex;flex-direction:column;background:#101d25;border:1px solid #4d626b;overflow:hidden}
+#armory-preview-figure figcaption{flex:none;padding:.5em;text-align:center;color:#ffdc82;overflow-wrap:anywhere;font:600 max(12px,1.1cqw) 'Segoe UI',Arial,sans-serif}
+#armory-character{min-height:0;object-fit:contain}
+.armory-layout #info .armory-row{flex-wrap:wrap}
+.armory-layout #info select{max-width:100%}
+[data-preview-cosmetic][aria-pressed=true]{border-color:#ffce57;color:#ffce57}
+@media(pointer:coarse),(max-width:600px){
+  #stage.dialog-open #panel.armory-layout{width:min(100%,720px);height:100%;grid-template-columns:minmax(0,1.44fr) minmax(0,1fr);gap:6px 9px}
+  .armory-layout>#info{padding-right:4px}
+}
+.character-turn{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.7em}
 </style></head>
 <body>
 <main id="stage">
@@ -248,12 +266,13 @@ main{width:min(100vw,177.7778dvh)}
 <div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="shared-play" class="minor">Multiplayer</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
 <button type="button" id="menu-daily" hidden>Daily Missions <small id="menu-daily-progress"></small></button>
 </div>
+<button type="button" id="inspect-character" hidden><span>Inspect character</span></button>
 <div id="menu-profile" hidden aria-label="Player account"><span id="menu-player-level"></span><span id="menu-player-coins"></span></div>
 <div id="credit">BLACKWATER &nbsp; / &nbsp; EVACUATION</div>
 </div>
 <div id="modal" class="layer" hidden><div id="panel">
 <div class="tag"><span class="stripes"></span><span id="label"></span></div>
-<h1 id="title"></h1><div id="info"></div><div id="opts"><button class="action" id="go"></button><button id="submitScore" class="minor" hidden>Submit score</button><button id="save" class="minor" hidden>Save &amp; quit</button><button class="minor" id="back">Main menu</button></div>
+<h1 id="title"></h1><div id="info"></div><figure id="armory-preview-figure" hidden><canvas id="armory-character" width="360" height="270" aria-label="Live preview of equipped gear"></canvas><figcaption id="armory-preview-label" aria-live="polite">Equipped gear</figcaption></figure><div id="opts"><button class="action" id="go"></button><button id="submitScore" class="minor" hidden>Submit score</button><button id="save" class="minor" hidden>Save &amp; quit</button><button class="minor" id="back">Main menu</button></div>
 </div></div>
 <div id="tools">
 <button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z" fill="currentColor"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -939,15 +958,134 @@ out()}
 function rain(){
 for(let i=0;i<128;i++){let x=(i*119.1-tick*36%640+640)%640,y=(i*i*3.67+tick*154)%360;line(x,y,x-1,y+4,'#bee5ed29',.65)}}
 const titleZ=[[490,159,0],[521,175,1],[523,125,0],[469,101,2],[573,140,3],[555,205,0],[603,168,0],[499,252,0],[391,133,0],[360,186,1],[532,299,1],[337,235,0],[611,114,0],[466,276,0],[289,121,0]];
+const characterViews=['Front','Right side','Back','Left side'];
+function portraitColor(category,fallback,item){
+if(item?.category===category)return item.color;
+if(category==='Outfit'&&item?.category==='Skin')return fallback;
+return cosmeticColor(category,fallback);
+}
+function drawCharacterPortrait(x,y,scale,view=0,item=null){
+const skin=portraitColor('Skin','#ec8a29',item),uniform=portraitColor('Outfit',skin,item);
+const weapon=portraitColor('Weapon Skin','#849398',item),aura=portraitColor('Player Aura','',item);
+const side=view%2===1,back=view===2;
+local(x,y);g.scale(scale*(view===3?-1:1),scale);
+disk(0,64,51,'#03080c96',8);
+if(aura)glow(0,14,65,aura+'8c');
+function form(points,color){
+g.beginPath();g.moveTo(...points[0]);for(const point of points.slice(1))g.lineTo(...point);
+g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#080f15';g.lineWidth=2;g.stroke()
+}
+for(const i of side?[0]:[-1,1]){
+const n=side?-9:i*12-7;
+form([[n,16],[n+14,16],[n+13,54],[n-1,56]],'#314652');
+box(n+2,29,9,11,'#53656c');box(n+1,45,11,4,'#25353e');
+form([[n-1,51],[n+13,51],[n+17,63],[n-5,63]],'#18252f');
+box(n-2,60,16,2,'#576971');
+}
+if(back||side){
+form([[-21,-30],[7,-32],[15,-21],[13,14],[-25,12],[-25,-23]],'#263b45');
+box(-23,-23,10,28,'#536a70');box(-21,-19,7,3,'#8c9b95');
+}
+const shoulder=side?15:29;
+form([[-shoulder,-31],[shoulder,-31],[shoulder+5,-11],[side?14:20,17],[-18,17],[-shoulder-5,-11]],uniform);
+form([[-shoulder+6,-28],[shoulder-5,-28],[side?16:22,-5],[side?10:16,14],[-14,14],[-shoulder+7,-11]],'#233741');
+if(back){
+box(-16,-24,32,29,'#415b61');box(-13,-21,26,5,'#7a8b84');
+line(-11,-23,-11,10,uniform,3);line(11,-23,11,10,uniform,3);
+}else{
+box(side?-3:-17,-22,side?16:34,5,skin);
+box(-13,-13,26,11,'#3c525d');box(-9,-10,18,2,'#9eb4af');
+for(const j of [-1,1])box(j*8-3,1,6,10,'#617277');
+}
+box(-15,13,30,4,'#121f2a');box(-4,13,8,5,'#8e9d94');
+for(const i of side?[1]:[-1,1]){
+const n=i*(side?13:26);
+form([[n-6,-24],[n+6,-23],[n+8,1],[n+3,11],[n-5,9]],uniform);
+box(n-4,1,8,7,'#4d6166');
+}
+form([[-13,-49],[-8,-57],[10,-57],[16,-48],[13,-33],[6,-28],[-8,-30],[-14,-39]],'#314754');
+box(-9,-54,17,3,'#728686');
+if(!back){
+const visorX=side?2:-12;
+form([[visorX,-48],[14,-48],[12,-37],[visorX+2,-37]],'#0b1924');
+box(visorX+2,-46,side?9:20,3,'#62e7e0');
+glow(side?11:0,-43,19,'#45ffdf52');
+}else{box(-7,-48,15,10,'#1d303e');box(-4,-44,8,2,skin)}
+if(item?.category!=='Hat'&&(item?.category==='Helmet'||profile.equipped.Helmet)){
+form([[-16,-49],[-12,-57],[-7,-62],[12,-60],[17,-52],[16,-49]],portraitColor('Helmet','#809397',item));
+line(-14,-50,16,-50,'#a9b8b4',2);
+}else if(item?.category==='Hat'||profile.equipped.Hat){
+box(-12,-58,24,5,portraitColor('Hat','#d19b54',item));box(-13,-54,28,3,'#b48e5c')
+}
+if(!back){
+const gun=profile.loadout.gun;
+local(side?13:0,-1,-.24);
+box(-24,-5,[38,44,53,57][gun],9,'#0b171e');
+box(-22,-4,[35,40,49,54][gun],4,weapon);
+box(gun<2?11:26,-4,7,2,'#e5dcb5');
+box(-17,3,8,7,'#172530');
+box(-20,-6,8,9,'#62777b');box(12,-6,7,9,'#62777b');
+out()
+}
+out()
+}
+function paintCharacterCanvas(canvas,view=0,item=null){
+const context=canvas.getContext('2d');
+context.clearRect(0,0,canvas.width,canvas.height);
+const before=g;g=context;
+try{
+local(canvas.width/2,canvas.height/2);
+const scale=Math.min(canvas.width/230,canvas.height/145);
+drawCharacterPortrait(0,0,scale,view,item);
+if(view===0){
+const trail=portraitColor('Bullet Trail','',item);
+const effect=portraitColor('Kill Effect','',item);
+if(trail)line(43*scale,-13*scale,74*scale,-20*scale,trail,2*scale);
+if(effect){
+const x=78*scale,y=-21*scale;
+glow(x,y,15*scale,effect+'95');
+for(let i=0;i<6;i++){
+const a=i*tau/6;
+line(x+Math.cos(a)*3*scale,y+Math.sin(a)*3*scale,x+Math.cos(a)*10*scale,y+Math.sin(a)*10*scale,effect,scale);
+}
+}
+}
+out();
+}finally{g=before}
+}
+let shopPreview=null;
+function refreshArmoryPreview(){
+const portrait=$('armory-character');
+if(!portrait||mode!=='armory')return;
+paintCharacterCanvas(portrait,0,shopPreview);
+$('armory-preview-label').textContent=shopPreview?'Previewing '+shopPreview.name:'Equipped gear';
+for(const button of $('info').querySelectorAll('[data-preview-cosmetic]')){
+button.setAttribute('aria-pressed',String(button.dataset.previewCosmetic===shopPreview?.id));
+}
+}
+function showCharacterView(){
+const close=()=>{setMode('menu');$('inspect-character').focus()};
+dialog('character-view','Dead Shift / Character','Your character',
+'<canvas id="character-closeup" width="480" height="320" aria-label="Equipped character preview"></canvas>'+
+'<div class="character-turn"><button class="armory-action" id="character-left">Rotate left</button><output id="character-facing" aria-live="polite"></output><button class="armory-action" id="character-right">Rotate right</button></div>',
+'Done',close);
+$('back').hidden=true;
+const portrait=$('character-closeup');
+let view=0;
+const paint=()=>{
+paintCharacterCanvas(portrait,view);
+$('character-facing').textContent=characterViews[view];
+};
+$('character-left').onclick=()=>{view=(view+3)%4;paint()};
+$('character-right').onclick=()=>{view=(view+1)%4;paint()};
+paint();$('character-left').focus()
+}
+
 function preview(){
 if(mode==='menu'){
-c.drawImage(bg,0,0);
-const q={x:451,y:204,a:-.43+Math.sin(tick)*.045,gun:profile.loadout.gun,step:0,recoil:0,flash:0};
-g=c;const backdrop=c.createLinearGradient(290,0,640,360);
-backdrop.addColorStop(0,'#10232b');backdrop.addColorStop(1,'#071218');
-box(295,0,345,360,backdrop);
-glow(q.x,q.y,122,'#60cddd49');disk(q.x,q.y+60,88,'#092027',34);ring(q.x,q.y+49,68,'#74bbbf36',1);
-hero(q,5.1,true);
+g=c;c.drawImage(bg,0,0);
+glow(456,211,126,'#67d6e348');
+drawCharacterPortrait(456,206,1.24);
 return
 }
 c.drawImage(bg,0,0);let q={x:424,y:205,a:-.61+Math.sin(tick*.85)*.035,gun:3,step:0,recoil:0,flash:1};
@@ -2242,6 +2380,7 @@ function rows(list){return list.map(([x,y])=>'<div class="row"><span>'+x+'</span
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function armoryTabs(tab){return '<div class="armory-tabs">'+[['loadout','Loadout'],['weapons','Weapons & Perks'],['cosmetics','Cosmetics Shop'],['progress','Progress'],['bosses','Boss collection']].map(([id,label])=>'<button data-armory-tab="'+id+'" aria-current="'+(tab===id)+'">'+label+'</button>').join('')+'</div>'}
 function showArmory(tab=armoryTab){
+if(mode!=='armory'||tab!=='cosmetics')shopPreview=null;
 const scrollTop=mode==='armory'&&tab===armoryTab?$('info').scrollTop:0;
 armoryTab=tab;
 const accountLevel=playerLevel();
@@ -2262,11 +2401,12 @@ let options=cosmeticCatalog.filter(x=>x.category===category&&profile.ownedCosmet
 return '<div class="armory-row"><span>'+category+'</span><select data-cosmetic-category="'+category+'"><option value="">None / Default</option>'+options.map(x=>'<option value="'+x.id+'" '+(profile.equipped[category]===x.id?'selected':'')+'>'+x.name+'</option>').join('')+'</select></div>'
 }).join('')+'<h2>Shop</h2>'+cosmeticCatalog.filter(x=>x.price>0).map(item=>{
 let owned=profile.ownedCosmetics.includes(item.id),affordable=profile.coins>=item.price;
-return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+' • visual only</small></span><button class="armory-action" data-buy="'+item.id+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Buy • '+item.price+' coins':'Need '+item.price+' coins')+'</button></div>'}).join('')+(armoryMessage?'<p class="account-message" role="status">'+escapeHtml(armoryMessage)+'</p>':'');
+return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+' • visual only</small></span><span class="friend-actions"><button class="armory-action" data-preview-cosmetic="'+item.id+'" aria-pressed="false" aria-label="Preview '+escapeHtml(item.name)+'">Preview</button><button class="armory-action" data-buy="'+item.id+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Buy • '+item.price+' coins':'Need '+item.price+' coins')+'</button></span></div>'}).join('')+(armoryMessage?'<p class="account-message" role="status">'+escapeHtml(armoryMessage)+'</p>':'');
 }else{
 content='<p>'+progressionLabel()+' • <b>'+profile.coins+'</b> coins</p><p>Progress is cached on this device'+(authSession?' and synchronized to your account.':' and remains guest-only until you sign in.')+' It is not used to verify leaderboard scores; browser gameplay is not cheat-proof.</p><p class="account-private">'+(authSession?'Cloud: '+escapeHtml(cloudStatus):'Guest mode • no account required')+'</p><h2>Lifetime statistics</h2>'+rows([['Runs / Survival',profile.stats.runs+' / '+time(profile.stats.survivalSeconds)],['Infected / Wardens',profile.stats.kills+' / '+profile.stats.wardenKills],['Waves / Raider kills',profile.stats.waves+' / '+profile.stats.raiderKills],['Rescues',profile.stats.rescues]])+'<h2>Achievements</h2>'+rows([['First Blood',profile.achievements.includes('first_blood')?'Unlocked':'—'],['Warden Slayer',profile.achievements.includes('warden_slayer')?'Unlocked':'—'],['Wave 10',profile.achievements.includes('wave_10')?'Unlocked':'—'],['Survivor',profile.achievements.includes('survivor')?'Unlocked':'—']])+'<h2>Run challenges</h2>'+[['infected25','Kill 25 infected','+100 coins / 80 XP'],['warden','Defeat a Warden','+250 coins / 200 XP'],['survive','Survive 2 minutes','+150 coins / 120 XP']].map(([id,name,reward])=>'<div class="armory-row"><span>'+name+'<small>'+reward+' per run</small></span><b>'+ (profile.claimedChallenges.includes(id)?'Completed':'Available')+'</b></div>').join('')+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser. Check storage permissions.</p>':'');
 }
 dialog('armory','Blackwater / Armory','Progression & customization',armoryTabs(tab)+content,'Back to menu',()=>setMode('menu'));
+refreshArmoryPreview();
 $('info').scrollTop=scrollTop;
 if(tab==='loadout')for(let [i,id] of (profile.loadout.throwables||[]).entries()){let select=$('info').querySelector('[data-throw-slot="'+i+'"]');if(select)select.value=id}
 }
@@ -2287,6 +2427,10 @@ let gun=Number(button.dataset.gun),id=button.dataset.perk,list=profile.perks[gun
 if(!unlockedPerk(gun,id))return;
 profile.perks[gun]=list.includes(id)?list.filter(x=>x!==id):list.length<3?[...list,id]:list;
 saveProfile();requestCloudSave();showArmory('weapons');return}
+if(button.dataset.previewCosmetic){
+const item=cosmeticCatalog.find(entry=>entry.id===button.dataset.previewCosmetic);
+shopPreview=shopPreview===item?null:item;refreshArmoryPreview();return
+}
 if(button.dataset.buy){
 let item=cosmeticCatalog.find(x=>x.id===button.dataset.buy);
 if(!item||profile.ownedCosmetics.includes(item.id)||profile.coins<item.price)return;
@@ -2307,7 +2451,7 @@ profile.loadout.throwables=selected;saveProfile();requestCloudSave();return}
 if(e.target.matches('[data-cosmetic-category]')){
 let category=e.target.dataset.cosmeticCategory,id=e.target.value,item=cosmeticCatalog.find(x=>x.id===id);
 if(id&&(!item||item.category!==category||!profile.ownedCosmetics.includes(id)))return;
-profile.equipped[category]=id;saveProfile();requestCloudSave()}
+profile.equipped[category]=id;shopPreview=null;refreshArmoryPreview();saveProfile();requestCloudSave()}
 });
 const leaderboardCache=new Map();
 let leaderboardSelection='', leaderboardRequest=0;
@@ -2945,6 +3089,8 @@ let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';
 
 
 function setMode(m){
+$('panel').classList.toggle('armory-layout',m==='armory');
+$('armory-preview-figure').hidden=m!=='armory';
 if(m==='menu'&&sharedSocket)closeSharedRoom();
 if(m!=='account')returnToMatchResults=null;
 resetPads();mode=m;if(m==='menu')bossRush=false;held=false;keys={};shotBuffer=0;
@@ -2962,7 +3108,7 @@ $('audioSettings').hidden=!menuVisible&&m!=='pause';
 $('menu').hidden=!menuVisible;$('menu').classList.toggle('setup',m==='setup');
 $('leaderboardPanel').hidden=m!=='setup'||bossRush;$('setupControls').hidden=m!=='setup';
 $('modeChoices').hidden=m!=='menu';$('links').hidden=m!=='menu';
-$('menu-profile').hidden=$('menu-daily').hidden=m!=='menu';
+$('menu-profile').hidden=$('menu-daily').hidden=$('inspect-character').hidden=m!=='menu';
 $('menuTag').textContent=m==='setup'?(bossRush?'Boss Rush':variants[variant])+' / Match setup':'Zombie Survival';
 $('modal').hidden=menuVisible||m==='play'||m==='map';$('tools').hidden=m==='play'||m==='map';
 $('stage').style.cursor=m==='play'?'none':m==='map'?'pointer':'default';
@@ -3151,7 +3297,7 @@ if(k==='Tab'&&!sharedActive&&(mode==='play'||mode==='map')){e.preventDefault();i
 if(e.repeat)return;
 if(k==='KeyL'&&mode==='setup'&&!bossRush){$('leaderboardPanel').focus();loadLeaderboard(true);return}
 if(k==='KeyM')toggleSound();if(k==='KeyF')fullscreen();
-if(k==='Escape'||k==='KeyP'){if(k==='Escape'&&(mode==='shared-room'||mode==='shared-lobby'))setMode('menu');else if(mode==='audio'&&k==='Escape')$('go').click();else if(mode==='map-picker')setMode('setup');else if(mode==='help'||mode==='setup')setMode('menu');else if(mode==='map')setMode('play');else pause();return}
+if(k==='Escape'||k==='KeyP'){if(k==='Escape'&&mode==='character-view')$('go').click();else if(k==='Escape'&&(mode==='shared-room'||mode==='shared-lobby'))setMode('menu');else if(mode==='audio'&&k==='Escape')$('go').click();else if(mode==='map-picker')setMode('setup');else if(mode==='help'||mode==='setup')setMode('menu');else if(mode==='map')setMode('play');else pause();return}
 if(mode!=='play'){
 if(k==='Enter'&&!document.activeElement.matches('button,input,textarea,select,a[href]')){e.preventDefault();if(mode==='menu')document.querySelector(`[data-mode="${variant}"]`).click();else if(mode==='setup')$('start').click();else if(mode==='map')setMode('play');else $('go').click()}return}
 if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();keys[k]=true;
@@ -3612,6 +3758,7 @@ sendShared({type:'input',x,y,aim:aimAngle(),fire:held||shotBuffer>0,gun:sharedCo
 shotBuffer=0;sharedControls.reload=keys.Space=false;
 }
 
+$('inspect-character').onclick=showCharacterView;
 $('menu-daily').onclick=()=>{showDailyMissions();refreshDailyMissions()};
 $('shared-play').onclick=()=>sharedMenu();
 $('mp-back').onclick=()=>setMode('menu');
