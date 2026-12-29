@@ -184,3 +184,10 @@ it once in a solo run.
 
 Uncollected pickups expire after ten seconds. Endless bosses grow stronger each wave,
 with stronger attack patterns and extra health at waves 50 and 100.
+
+## Character models
+
+Skin variants have distinct headgear, armor and equipment in the menu,
+Armory and in-game sprite. Try on any item from the Cosmetics Shop.
+Apply `supabase-character-skins.sql` before publishing to make Foundry
+and Marsh Scout purchasable in the account shop.

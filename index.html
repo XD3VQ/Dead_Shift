@@ -333,6 +333,8 @@ const cosmeticCatalog=[
 {id:'nightwatch',name:'Nightwatch',category:'Skin',price:1200,color:'#7569a3'},
 {id:'solar-flare',name:'Solar Flare',category:'Skin',price:1600,color:'#f5793d'},
 {id:'spectral',name:'Spectral',category:'Skin',price:2200,color:'#63d4c9'},
+{id:'foundry',name:'Foundry',category:'Skin',price:1450,color:'#ac8159'},
+{id:'marsh-scout',name:'Marsh Scout',category:'Skin',price:1050,color:'#84905b'},
 {id:'cap',name:'Field Cap',category:'Hat',price:120,color:'#d19b54'},
 {id:'helmet',name:'Combat Helmet',category:'Helmet',price:180,color:'#829698'},
 {id:'chrome',name:'Chrome',category:'Weapon Skin',price:220,color:'#a8e4ed'},
@@ -934,9 +936,10 @@ for(let j of [-1,1]){box(-3,j*7-2,8,5,ink);box(-3,j*7-2,7,4,q.role?(q.ally?aqua:
 let len=[9,13,15,16][q.gun]+(player&&powerupActive('chaingun')?8:0),end=len+7-q.recoil;
 box(6-q.recoil,-2,len,5,'#040b10');box(7-q.recoil,-2,len-3,2,weapon);box(8-q.recoil,-1,len-5,2,'#36454c');box(end-2,-1,3,3,ink);box(7,-2,2,1,gold);
 if(q.gun===2)box(12,-1,5,3,'#a36d3a');
+box(-4,-5,9,11,ink);box(-5,-3,11,7,ink);box(-4,-4,8,8,'#314552');box(-3,-4,5,1,'#829497');box(-3,-3,2,6,'#4c6268');box(3,-4,2,8,'#101a24');box(5,-3,1,6,'#6fffff');box(4,-2,2,2,'#d4ffff');box(-2,-6,3,2,'#788585');box(-2,4,3,2,'#788585');
+if(player)drawTopDownSkin(profile.equipped.Skin);
 if(player&&profile.equipped.Hat){let hat=profile.equipped.Hat==='helmet';box(-5,-11,11,4,hat?'#798b8d':'#765235');box(-6,-8,13,2,hat?'#b9cbca':'#d19b54')}
 if(player&&profile.equipped.Helmet){box(-6,-11,13,5,'#819698');box(-7,-8,15,2,'#d0d5c6')}
-box(-4,-5,9,11,ink);box(-5,-3,11,7,ink);box(-4,-4,8,8,'#314552');box(-3,-4,5,1,'#829497');box(-3,-3,2,6,'#4c6268');box(3,-4,2,8,'#101a24');box(5,-3,1,6,'#6fffff');box(4,-2,2,2,'#d4ffff');box(-2,-6,3,2,'#788585');box(-2,4,3,2,'#788585');
 if(q.flash>0){
 glow(end+4,0,27,'#ffa02790');for(let i=0;i<5;i++){local(end+2,0,(i-2)*.56);box(0,-1,i===2?12:6,2,'#ff9823');out()}disk(end+3,0,4,'#ffe552');box(end,-1,10,2,'#fffbd0')}
 out()}
@@ -964,31 +967,122 @@ if(item?.category===category)return item.color;
 if(category==='Outfit'&&item?.category==='Skin')return fallback;
 return cosmeticColor(category,fallback);
 }
+const skinModels={
+survivor:{name:'Utility vest, radio and field pack',visor:'#73ede2',shell:'#314754'},
+arctic:{name:'Insulated hood, snow goggles and quilted gear',visor:'#ffc07d',shell:'#496a79'},
+hazmat:{name:'Sealed respirator, gloves and air tanks',visor:'#d5ff82',shell:'#53683b'},
+nightwatch:{name:'Stealth hood, face shroud and night optics',visor:'#b79cff',shell:'#2e2b49'},
+'solar-flare':{name:'Heat shield, plated shoulders and power core',visor:'#ffbd57',shell:'#66362b'},
+spectral:{name:'Translucent cowl and segmented light armor',visor:'#aafff5',shell:'#285658'},
+foundry:{name:'Welding mask, steel apron and reinforced gauntlets',visor:'#ffb66c',shell:'#39434a'},
+'marsh-scout':{name:'Wide-brim hat, poncho and field satchel',visor:'#cbe292',shell:'#3b523b'}
+};
+function characterForm(points,color,stroke='#080f15',width=2){
+g.beginPath();g.moveTo(...points[0]);for(const point of points.slice(1))g.lineTo(...point);
+g.closePath();g.fillStyle=color;g.fill();
+if(width){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}
+}
+function portraitSkinDetails(id,view,skin){
+const side=view%2===1,back=view===2;
+const model=skinModels[id]||skinModels.survivor;
+switch(id){
+case 'arctic':
+characterForm([[-20,-38],[-21,-50],[-13,-63],[12,-63],[21,-52],[18,-35],[12,-30],[15,-48],[8,-55],[-9,-54],[-15,-44],[-11,-32]],'#dceceb');
+for(const y of [-29,-23,-17])line(-18,y,side?12:18,y,'#86aebf',2);
+for(const x of side?[-5]:[-15,9])box(x,48,9,5,'#d3e8ec');
+break;
+case 'hazmat':
+for(const x of side?[-28]:[-28,19]){
+characterForm([[x,-22],[x+9,-22],[x+11,3],[x+8,11],[x+1,11],[x-2,3]],'#647649');
+box(x+2,-25,5,5,'#99a582');box(x+2,-12,4,12,'#b4c766');
+}
+if(!back){
+disk(side?11:0,-36,7,'#111c20',5);
+box(side?8:-4,-38,8,3,'#92a78a');line(side?15:6,-36,side?22:18,-21,'#819c70',3);
+}
+break;
+case 'nightwatch':
+characterForm([[-20,-43],[-18,-58],[-9,-64],[8,-63],[17,-55],[19,-37],[9,-30],[-7,-32]],'#252538');
+if(!back)for(const x of side?[7,13]:[-10,0,10]){
+disk(x,-47,5,'#100f1e');disk(x,-47,3,model.visor);disk(x-1,-48,1,'#f2eaff');
+}
+line(-13,-30,14,-30,'#605b84',3);
+for(const x of [-18,13])box(x,4,5,8,'#493f61');
+break;
+case 'solar-flare':
+for(const k of side?[1]:[-1,1]){
+local(k*(side?15:26),-23,k*.24);
+characterForm([[-9,-5],[0,-10],[11,-6],[13,4],[8,10],[-8,5]],'#a74932');
+line(-7,-5,8,-7,'#ffb764',2);out();
+}
+if(!back){disk(0,-10,9,'#2e2525');disk(0,-10,5,'#ff9e42');disk(0,-10,2,'#fff2b8')}
+line(-13,-50,14,-50,'#f89046',3);
+break;
+case 'spectral':
+characterForm([[-17,-40],[-17,-54],[-4,-65],[13,-60],[18,-43],[9,-31],[-10,-33]],'#23494d','#84ece0');
+if(!back){line(-10,-49,12,-45,model.visor,2);line(-8,-38,12,-45,'#62b6b9',2)}
+for(const y of [-22,-14,-6])characterForm([[-14,y],[0,y+5],[15,y],[12,y+6],[0,y+11],[-12,y+6]],'#448e8c','#91e9d8',1);
+break;
+case 'foundry':
+if(!back){
+characterForm([[-15,-53],[12,-53],[18,-45],[13,-32],[-12,-32]],'#48535b');
+box(-9,-48,side?16:18,5,'#161f24');box(-7,-47,side?12:14,2,'#ffb56b');
+}
+characterForm([[-13,-23],[13,-23],[17,24],[-17,24]],'#626364');
+for(const y of [-19,0,19])for(const x of [-10,10])disk(x,y,1.5,'#c7b28f');
+for(const x of side?[12]:[-27,24])box(x-4,-4,8,11,'#9a8e7b');
+break;
+case 'marsh-scout':
+characterForm([[-29,-26],[-14,-31],[16,-31],[28,-22],[side?19:24,16],[-20,23],[-31,10]],'#445338');
+line(-20,-23,-15,13,'#889474',2);line(11,-25,19,13,'#80906c',3);
+box(side?-12:-22,2,12,12,'#7c6544');
+characterForm([[-24,-51],[-13,-55],[-9,-63],[10,-64],[15,-54],[24,-51],[21,-46],[-22,-46]],'#687254');
+line(-19,-49,20,-49,'#b3a776',2);
+break;
+default:
+box(-27,-27,7,16,'#1b3039');line(-24,-25,-24,-34,'#a5b5a9',2);
+box(-26,-22,4,2,'#71d79e');
+for(const x of [-13,9]){box(x,-3,7,9,'#58635b');box(x,-2,7,2,skin)}
+}
+}
+function drawTopDownSkin(id){
+const model=skinModels[id]||skinModels.survivor;
+switch(id){
+case 'arctic':ring(0,0,8,'#dceceb',2);box(-3,-9,5,2,'#84b3c6');box(-3,8,5,2,'#84b3c6');break;
+case 'hazmat':for(const y of [-8,5]){box(-11,y,8,4,'#607449');box(-10,y+1,6,1,'#c1cb89')}disk(5,0,3,'#263126');break;
+case 'nightwatch':characterForm([[-9,-3],[-4,-8],[4,-6],[5,6],[-4,8]],'#272433','#141222',1);for(const y of [-3,0,3])disk(5,y,1.25,model.visor);break;
+case 'solar-flare':for(const y of [-10,7]){box(-5,y,9,4,'#8f402c');box(-4,y,7,1,'#ffae53')}disk(-6,0,2,'#ffbe57');break;
+case 'spectral':characterForm([[-9,0],[-5,-7],[4,-5],[7,0],[4,5],[-5,7]],'#2a5458','#9af2e8',1);line(4,-3,4,3,model.visor,1.25);break;
+case 'foundry':box(-4,-6,10,12,'#515b61');box(2,-4,3,8,'#1c252a');box(5,-3,1,6,model.visor);break;
+case 'marsh-scout':disk(-1,0,9,'#6c7354',7);disk(-1,0,6,'#47543c',4);box(-11,4,6,4,'#826745');break;
+default:box(-10,-8,5,5,'#38524f');box(-9,-7,2,2,'#a8b799');break;
+}
+if(!['nightwatch','spectral','foundry','marsh-scout'].includes(id))box(5,-3,1,6,model.visor);
+}
 function drawCharacterPortrait(x,y,scale,view=0,item=null){
+const skinId=item?.category==='Skin'?item.id:profile.equipped.Skin;
+const model=skinModels[skinId]||skinModels.survivor;
+const outfit=item?.category==='Skin'?'':item?.category==='Outfit'?item.id:profile.equipped.Outfit;
 const skin=portraitColor('Skin','#ec8a29',item),uniform=portraitColor('Outfit',skin,item);
 const weapon=portraitColor('Weapon Skin','#849398',item),aura=portraitColor('Player Aura','',item);
 const side=view%2===1,back=view===2;
 local(x,y);g.scale(scale*(view===3?-1:1),scale);
 disk(0,64,51,'#03080c96',8);
 if(aura)glow(0,14,65,aura+'8c');
-function form(points,color){
-g.beginPath();g.moveTo(...points[0]);for(const point of points.slice(1))g.lineTo(...point);
-g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#080f15';g.lineWidth=2;g.stroke()
-}
 for(const i of side?[0]:[-1,1]){
 const n=side?-9:i*12-7;
-form([[n,16],[n+14,16],[n+13,54],[n-1,56]],'#314652');
+characterForm([[n,16],[n+14,16],[n+13,54],[n-1,56]],'#314652');
 box(n+2,29,9,11,'#53656c');box(n+1,45,11,4,'#25353e');
-form([[n-1,51],[n+13,51],[n+17,63],[n-5,63]],'#18252f');
+characterForm([[n-1,51],[n+13,51],[n+17,63],[n-5,63]],'#18252f');
 box(n-2,60,16,2,'#576971');
 }
 if(back||side){
-form([[-21,-30],[7,-32],[15,-21],[13,14],[-25,12],[-25,-23]],'#263b45');
+characterForm([[-21,-30],[7,-32],[15,-21],[13,14],[-25,12],[-25,-23]],'#263b45');
 box(-23,-23,10,28,'#536a70');box(-21,-19,7,3,'#8c9b95');
 }
-const shoulder=side?15:29;
-form([[-shoulder,-31],[shoulder,-31],[shoulder+5,-11],[side?14:20,17],[-18,17],[-shoulder-5,-11]],uniform);
-form([[-shoulder+6,-28],[shoulder-5,-28],[side?16:22,-5],[side?10:16,14],[-14,14],[-shoulder+7,-11]],'#233741');
+const shoulder=(side?15:29)+(skinId==='solar-flare'?3:0);
+characterForm([[-shoulder,-31],[shoulder,-31],[shoulder+5,-11],[side?14:20,17],[-18,17],[-shoulder-5,-11]],uniform);
+characterForm([[-shoulder+6,-28],[shoulder-5,-28],[side?16:22,-5],[side?10:16,14],[-14,14],[-shoulder+7,-11]],'#233741');
 if(back){
 box(-16,-24,32,29,'#415b61');box(-13,-21,26,5,'#7a8b84');
 line(-11,-23,-11,10,uniform,3);line(11,-23,11,10,uniform,3);
@@ -1000,19 +1094,27 @@ for(const j of [-1,1])box(j*8-3,1,6,10,'#617277');
 box(-15,13,30,4,'#121f2a');box(-4,13,8,5,'#8e9d94');
 for(const i of side?[1]:[-1,1]){
 const n=i*(side?13:26);
-form([[n-6,-24],[n+6,-23],[n+8,1],[n+3,11],[n-5,9]],uniform);
+characterForm([[n-6,-24],[n+6,-23],[n+8,1],[n+3,11],[n-5,9]],uniform);
 box(n-4,1,8,7,'#4d6166');
 }
-form([[-13,-49],[-8,-57],[10,-57],[16,-48],[13,-33],[6,-28],[-8,-30],[-14,-39]],'#314754');
+characterForm([[-13,-49],[-8,-57],[10,-57],[16,-48],[13,-33],[6,-28],[-8,-30],[-14,-39]],model.shell);
 box(-9,-54,17,3,'#728686');
 if(!back){
 const visorX=side?2:-12;
-form([[visorX,-48],[14,-48],[12,-37],[visorX+2,-37]],'#0b1924');
-box(visorX+2,-46,side?9:20,3,'#62e7e0');
-glow(side?11:0,-43,19,'#45ffdf52');
+characterForm([[visorX,-48],[14,-48],[12,-37],[visorX+2,-37]],'#0b1924');
+box(visorX+2,-46,side?9:20,3,model.visor);
+glow(side?11:0,-43,19,model.visor+'52');
 }else{box(-7,-48,15,10,'#1d303e');box(-4,-44,8,2,skin)}
+portraitSkinDetails(skinId,view,skin);
+if(outfit==='crimson'){
+ const sign=back?-1:1;
+ line(-12,-24,sign*14,12,'#ee5d71',4);box(-8,10,16,4,'#a23748');
+}else if(outfit==='desert'){
+ for(const y of [-26,-21,-16])line(-17+(y+26)*.45,y,17,y+5,'#ddbb85',3);
+ box(-19,7,8,9,'#b58b57');
+}
 if(item?.category!=='Hat'&&(item?.category==='Helmet'||profile.equipped.Helmet)){
-form([[-16,-49],[-12,-57],[-7,-62],[12,-60],[17,-52],[16,-49]],portraitColor('Helmet','#809397',item));
+characterForm([[-16,-49],[-12,-57],[-7,-62],[12,-60],[17,-52],[16,-49]],portraitColor('Helmet','#809397',item));
 line(-14,-50,16,-50,'#a9b8b4',2);
 }else if(item?.category==='Hat'||profile.equipped.Hat){
 box(-12,-58,24,5,portraitColor('Hat','#d19b54',item));box(-13,-54,28,3,'#b48e5c')
@@ -2402,7 +2504,7 @@ let options=cosmeticCatalog.filter(x=>x.category===category&&profile.ownedCosmet
 return '<div class="armory-row"><span>'+category+'</span><select data-cosmetic-category="'+category+'"><option value="">None / Default</option>'+options.map(x=>'<option value="'+x.id+'" '+(profile.equipped[category]===x.id?'selected':'')+'>'+x.name+'</option>').join('')+'</select></div>'
 }).join('')+'<h2>Shop</h2>'+cosmeticCatalog.filter(x=>x.price>0).map(item=>{
 let owned=profile.ownedCosmetics.includes(item.id),affordable=profile.coins>=item.price;
-return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+' • visual only</small></span><span class="friend-actions"><button class="armory-action" data-preview-cosmetic="'+item.id+'" aria-pressed="false" aria-label="Preview '+escapeHtml(item.name)+'">Preview</button><button class="armory-action" data-buy="'+item.id+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Buy • '+item.price+' coins':'Need '+item.price+' coins')+'</button></span></div>'}).join('')+(armoryMessage?'<p class="account-message" role="status">'+escapeHtml(armoryMessage)+'</p>':'');
+return '<div class="armory-row"><span>'+item.name+' <small>'+item.category+(skinModels[item.id]?' · '+skinModels[item.id].name:' • visual only')+'</small></span><span class="friend-actions"><button class="armory-action" data-preview-cosmetic="'+item.id+'" aria-pressed="false" aria-label="Preview '+escapeHtml(item.name)+'">Preview</button><button class="armory-action" data-buy="'+item.id+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Buy • '+item.price+' coins':'Need '+item.price+' coins')+'</button></span></div>'}).join('')+(armoryMessage?'<p class="account-message" role="status">'+escapeHtml(armoryMessage)+'</p>':'');
 }else{
 content='<p>'+progressionLabel()+' • <b>'+profile.coins+'</b> coins</p><p>Progress is cached on this device'+(authSession?' and synchronized to your account.':' and remains guest-only until you sign in.')+' It is not used to verify leaderboard scores; browser gameplay is not cheat-proof.</p><p class="account-private">'+(authSession?'Cloud: '+escapeHtml(cloudStatus):'Guest mode • no account required')+'</p><h2>Lifetime statistics</h2>'+rows([['Runs / Survival',profile.stats.runs+' / '+time(profile.stats.survivalSeconds)],['Infected / Wardens',profile.stats.kills+' / '+profile.stats.wardenKills],['Waves / Raider kills',profile.stats.waves+' / '+profile.stats.raiderKills],['Rescues',profile.stats.rescues]])+'<h2>Achievements</h2>'+rows([['First Blood',profile.achievements.includes('first_blood')?'Unlocked':'—'],['Warden Slayer',profile.achievements.includes('warden_slayer')?'Unlocked':'—'],['Wave 10',profile.achievements.includes('wave_10')?'Unlocked':'—'],['Survivor',profile.achievements.includes('survivor')?'Unlocked':'—']])+'<h2>Run challenges</h2>'+[['infected25','Kill 25 infected','+100 coins / 80 XP'],['warden','Defeat a Warden','+250 coins / 200 XP'],['survive','Survive 2 minutes','+150 coins / 120 XP']].map(([id,name,reward])=>'<div class="armory-row"><span>'+name+'<small>'+reward+' per run</small></span><b>'+ (profile.claimedChallenges.includes(id)?'Completed':'Available')+'</b></div>').join('')+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser. Check storage permissions.</p>':'');
 }
