@@ -970,7 +970,7 @@ box(-4,-5,9,11,ink);box(-5,-3,11,7,ink);box(-4,-4,8,8,'#314552');box(-3,-4,5,1,'
 if(look)drawTopDownSkin(look.Skin);
 if(look?.Hat){let hat=look.Hat==='helmet';box(-5,-11,11,4,hat?'#798b8d':'#765235');box(-6,-8,13,2,hat?'#b9cbca':'#d19b54')}
 if(look?.Helmet){box(-6,-11,13,5,'#819698');box(-7,-8,15,2,'#d0d5c6')}
-if(q.flash>0){
+if(q.flash>0||sharedGuest()&&(sharedFlashes.get(q.netId)||0)>0){
 glow(end+4,0,27,'#ffa02790');for(let i=0;i<5;i++){local(end+2,0,(i-2)*.56);box(0,-1,i===2?12:6,2,'#ff9823');out()}disk(end+3,0,4,'#ffe552');box(end,-1,10,2,'#fffbd0')}
 out()}
 function beam(q,len){
@@ -1481,7 +1481,9 @@ for(let i=0;i<16;i++){let a=i*2.4,d=s*r*(.38+(i%4)*.14);disk(x+Math.cos(a)*d,y+M
 disk(x,y,31*(1-f),ivory);g.restore()}
 }
 
-function burst(x,y,k,n=8,power=55){for(let i=0;i<n;i++){let a=R(0,tau),v=R(12,power);sparks.push({x,y,k,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:R(.1,.33)})}}
+function burst(x,y,k,n=8,power=55){
+queueSharedEffect(['burst',x,y,k,n,power]);
+for(let i=0;i<n;i++){let a=R(0,tau),v=R(12,power);sparks.push({x,y,k,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:R(.1,.33)})}}
 function damageAgainstInfected(z,amount){return difficulty===2&&z.t<4?amount*.25:amount}
 function enemyDamage(z){return Math.round(z.damage*1.5**powerBalanceStacks)}
 function enemySlowFactor(z){return (z.freezeSlow>0 ? .25 : 1)*(z.electricSlow>0 ? .7 : 1)}
@@ -2049,7 +2051,7 @@ if(z.hp<=0||z===u||z.role&&z.ally===u.ally)continue;
 let x=z.x-u.x,y=z.y-u.y,d=x*dx+y*dy,side=x*dy-y*dx;
 if(d>0&&d<len&&Math.abs(side)<z.r+1){hit=z;len=d}}
 let x=u.x+dx*len,y=u.y+dy*len;
-shots.push({x,y,u:u.x,v:u.y,life:.12,color:u.ally?aqua:pink});
+emitTracer(x,y,u.x,u.y,.12,u.ally?aqua:pink);
 u.flash=.067;u.recoil=3;fx(u.ally?1560:950,94,.17,.48,'noise');fx(182,47,.17,.37,'triangle');
 if(hit)crossfire(hit,hit===p?(u.sniper?26:12):u.ally?36:52);
 burst(x,y,u.ally?aqua:pink,4,34)}
@@ -2364,7 +2366,8 @@ if(z===boss)boss=livingBosses().find(other=>other!==z)||z;
 note(spec.name.toUpperCase()+' DOWN');shake=3;chime()
 }
 burst(z.x,z.y,cosmeticColor('Kill Effect',red),12,95);
-g=b;blood(z.x,z.y,z.r*1.15);g=c;
+paintBlood(z.x,z.y,z.r*1.15);
+queueSharedEffect(['blood',z.x,z.y,z.r*1.15]);
 if(rand()<.055*optionalDropRate&&loot.length<14)loot.push({x:z.x,y:z.y,t:0,born:elapsed});
 powerupDrop(z);updateChallenges();
 fx(330,65,.15,.29,'noise')}
@@ -2377,7 +2380,8 @@ let k=p.gun,base=gunStats(k),chained=powerupActive('chaingun'),infinite=!!legend
 let gun=legendary?{...base,delay:legendary.gun[0],dmg:base.dmg*legendary.gun[1],n:legendary.gun[2],range:legendary.gun[3],spread:legendary.gun[2]>1?.29:.018}:chained?{...base,name:'Chain Gun',delay:.055,dmg:base.dmg*2,spread:Math.max(.035,base.spread),n:1,range:Math.max(330,base.range)}:base;
 if(!infinite&&!p.ammo[k]){if(p.stock[k])reload();return}
 shotBuffer=0;p.cool=gun.delay;if(!infinite)p.ammo[k]--;p.flash=.057;p.recoil=(k===2?4:2)*(hasPerk(k,'recoil') ? .65 : 1);shake=Math.max(shake,[.56,.45,1.55,.83][k]);
-fx([2300,3200,1400,2550][k],140,[.15,.1,.36,.21][k],.64,'noise');fx([180,240,104,148][k],34,k===2?.29:.16,.8,'triangle');
+playGunfire(k);
+queueSharedEffect(['fire',p.netId,k,p.x,p.y]);
 for(let j=0;j<gun.n;j++){
 let a=p.a+gun.spread*(gun.n===1?R(-1,1):((j+.5)/gun.n*2-1)+R(-.07,.07)),dx=Math.cos(a),dy=Math.sin(a),len=wallDist(p.x,p.y,dx,dy,gun.range),hits=[];
 for(let z of sharedCompetitive()?hostileTargets().concat(sharedOpponents()):hostileTargets()){
@@ -2386,7 +2390,7 @@ let x=z.x-p.x,y=z.y-p.y,d=x*dx+y*dy,side=x*dy-y*dx,r=z.r+1.8;
 if(d>=0&&Math.abs(side)<r){let dist=Math.max(0,d-Math.sqrt(r*r-side*side));if(dist<len)hits.push({z,dist})}}
 hits.sort((a,b)=>a.dist-b.dist);let selected=hits.slice(0,hasPerk(k,'penetration')?2:1),travel=selected.length?selected[0].dist:len,x=p.x+dx*travel,y=p.y+dy*travel;
 let trail=cosmeticColor('Bullet Trail',undefined);
-shots.push({x,y,u:p.x+dx*Math.min(travel,15),v:p.y+dy*Math.min(travel,15),life:.057,color:legendary?.color|| (powerupActive('electric')?'#54d3ff':powerupActive('freezeBullets')?'#a9f5ff':trail)});
+emitTracer(x,y,p.x+dx*Math.min(travel,15),p.y+dy*Math.min(travel,15),.057,legendary?.color||(powerupActive('electric')?'#54d3ff':powerupActive('freezeBullets')?'#a9f5ff':trail));
 if(selected.length){for(let {z} of selected){
 let damage=gun.dmg*(gun.n===2 ? .56 : 1)*(powerupActive('electric')?1.35:1)*(powerupActive('doubleDamage')?2:1);
 if(hasPerk(k,'critical')&&rand()<.08)damage*=2;
@@ -3561,6 +3565,42 @@ let sharedHostPlayer=null,enemyPathTarget=null;
 const sharedRoomServer='wss://deadshift.duckdns.org/rooms';
 let sharedSocket=null,sharedRoom=null,sharedActive=false,sharedPeers=new Map();
 let sharedTimer,sharedSendAt=0,sharedMapKey='',sharedControls={},sharedEnemySerial=0;
+const sharedEffects=[];
+const sharedFlashes=new Map();
+function queueSharedEffect(effect){
+  if(!sharedActive||sharedGuest())return;
+  if(sharedEffects.length>=96)sharedEffects.shift();
+  sharedEffects.push(effect);
+}
+function emitTracer(x,y,u,v,life,color){
+  shots.push({x,y,u,v,life,color});
+  queueSharedEffect(['trail',x,y,u,v,life,color]);
+}
+function playGunfire(gun,volume=1){
+  fx([2300,3200,1400,2550][gun],140,[.15,.1,.36,.21][gun],.64*volume,'noise');
+  fx([180,240,104,148][gun],34,gun===2?.29:.16,.8*volume,'triangle');
+}
+function playSharedEffects(effects){
+  if(mode!=='play'||!Array.isArray(effects))return;
+  for(const item of effects.slice(0,96)){
+    if(!Array.isArray(item))continue;
+    const [kind,a,b,c,d,e,f]=item;
+    if(kind==='burst'&&[a,b,d,e].every(Number.isFinite)&&typeof c==='string'){
+      burst(a,b,c,clamp(d,0,48),clamp(e,12,180));
+    }else if(kind==='trail'&&[a,b,c,d,e].every(Number.isFinite)){
+      emitTracer(a,b,c,d,clamp(e,.075,.12),typeof f==='string'?f:undefined);
+    }else if(kind==='blood'&&[a,b,c].every(Number.isFinite)){
+      paintBlood(a,b,clamp(c,1,35));
+    }else if(kind==='fire'&&typeof a==='string'&&Number.isInteger(b)&&guns[b]&&[c,d].every(Number.isFinite)){
+      if(a===p.netId||sharedPeers.has(a)){
+        sharedFlashes.set(a,.085);
+        const distance=D(p,{x:c,y:d});
+        if(distance<550)playGunfire(b,a===p.netId?1:.65*(1-distance/550));
+      }
+    }
+  }
+}
+function paintBlood(x,y,r){g=b;blood(x,y,r);g=c}
 const sharedGuest=()=>sharedActive&&sharedRoom.id!==sharedRoom.host;
 const sharedPlayers=()=>Array.from(sharedPeers.values(),entry=>entry.player).filter(Boolean);
 const sharedCoop=()=>sharedActive&&sharedRoom.mode==='coop';
@@ -3618,6 +3658,7 @@ function closeSharedRoom(){
 clearTimeout(sharedTimer);
 const socket=sharedSocket;
 sharedSocket=sharedRoom=sharedHostPlayer=enemyPathTarget=null;sharedActive=false;sharedPeers.clear();
+sharedEffects.length=0;sharedFlashes.clear();
 if(socket&&socket.readyState<=WebSocket.OPEN)socket.close();
 }
 const friendMessages={
@@ -4026,6 +4067,7 @@ if(peer.player&&Array.isArray(packet.look))peer.player.look=sharedLook(Object.fr
 if(packet.type==='state'&&sharedGuest()){
 if(packet.state?.engine!==1){sharedMenu('That room uses the separate arena. Ask your friend to create a room from the main menu.');return}
 if(packet.state.result){finish(packet.state.result,packet.state.teamScore);return}
+if(packet.state.effectsOnly){playSharedEffects(packet.state.effects);return}
 applySharedArena(packet.state);
 }
 };
@@ -4071,7 +4113,7 @@ function publishSharedArena(){
 // Skip replaceable snapshots when a previous frame is still queued.
 if(sharedSocket?.bufferedAmount>0)return;
 sendShared({type:'state',state:{engine:1,variant,difficulty,level,elapsed,clock,extracted,kills,points,seed,tick,mt,msg,dark,generator,
-p,players:sharedPlayers(),foes,humans,shots,loot,hazards,bossZones,padZone,shock,
+effectsVersion:1,p,players:sharedPlayers(),foes,humans,loot,hazards,bossZones,padZone,shock,
 grenade,blast,blackHoles,decoys,molotovs,flight,radio,strikes,cache:cache?{...cache,rival:null}:null,powerups,powerBalanceStacks,
 shieldDurability,throwableInventory,throwableSelection,environmentSeed,timedMap,mapLayout,mapWarning,environmentBannerUntil}});
 }
@@ -4082,9 +4124,12 @@ incoming.x=previous.x;incoming.y=previous.y;
 }
 }
 function advanceSharedView(dt){
-const blend=1-Math.exp(-Math.min(dt,.1)*28);
+shots=shots.filter(o=>(o.life-=dt)>0);
+sparks=sparks.filter(o=>{o.x+=o.vx*dt;o.y+=o.vy*dt;return(o.life-=dt)>0});
+for(const [id,life] of sharedFlashes)if(life>dt)sharedFlashes.set(id,life-dt);else sharedFlashes.delete(id);
 for(const q of [p,...sharedPlayers(),...foes]){
 if(q.targetX===undefined)continue;
+const blend=1-Math.exp(-Math.min(dt,.1)*(q===p?42:28));
 q.x+=(q.targetX-q.x)*blend;
 q.y+=(q.targetY-q.y)*blend;
 }
@@ -4100,9 +4145,10 @@ const previousPlayers=new Map(first?[]:[p,...sharedPlayers()].map(q=>[q.netId,q]
 const previousEnemies=new Map(first?[]:foes.filter(q=>q.netEntity!==undefined).map(q=>[q.netEntity,q]));
 for(const q of [s.p,...s.players])smoothSharedPosition(q,previousPlayers.get(q.netId));
 for(const q of s.foes)smoothSharedPosition(q,previousEnemies.get(q.netEntity));
-({variant,difficulty,level,elapsed,clock,extracted,kills,points,seed,tick,mt,msg,dark,foes,humans,shots,loot,hazards,bossZones,padZone,
+({variant,difficulty,level,elapsed,clock,extracted,kills,points,seed,tick,mt,msg,dark,foes,humans,loot,hazards,bossZones,padZone,
 shock,grenade,blast,blackHoles,decoys,molotovs,flight,radio,strikes,cache,powerups,powerBalanceStacks,shieldDurability,
 throwableInventory,throwableSelection,environmentSeed,timedMap,mapLayout,mapWarning,environmentBannerUntil}=s);
+if(!s.effectsVersion)shots=Array.isArray(s.shots)?s.shots:[];
 generator=s.generator||null;
 p=own;p.stock[0]=Infinity;
 sharedPeers.clear();
@@ -4115,12 +4161,21 @@ if(sharedMapKey!==mapKey){
 sharedMapKey=mapKey;configureRunEnvironment(timedMap);city();
 }
 camera();
-if(first){clearTimeout(sharedTimer);sparks=[];pops=[];shake=hurt=0;setMode('play')}
+if(first){clearTimeout(sharedTimer);shots=[];sparks=[];pops=[];shake=hurt=0;setMode('play')}
 }
 function sharedFrame(now){
-if(now-sharedSendAt<(sharedGuest()?33:66))return;
+if(!sharedGuest()){
+  if(now-sharedSendAt>=66){
+    sharedSendAt=now;
+    publishSharedArena();
+  }
+  if(sharedEffects.length&&sharedSocket?.readyState===WebSocket.OPEN&&sharedSocket.bufferedAmount<65536){
+    sendShared({type:'state',state:{engine:1,effectsOnly:true,effects:sharedEffects.splice(0)}});
+  }
+  return;
+}
+if(now-sharedSendAt<33)return;
 sharedSendAt=now;
-if(!sharedGuest()){publishSharedArena();return}
 let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
 let y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
 if(mobile&&sticks[0].id!==null){x=sticks[0].dx;y=sticks[0].dy}

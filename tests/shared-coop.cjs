@@ -106,6 +106,37 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
     points=1234;kills=5;
    });
    await guest.waitForFunction(()=>p.hp===50);
+   await guest.evaluate(()=>{
+    const receive=playSharedEffects;
+    window.combatEffectsSeen={};
+    playSharedEffects=effects=>{
+     receive(effects);
+     if(effects.some(effect=>effect[0]==='fire')){
+      window.combatEffectsSeen={
+       flash:sharedFlashes.has(sharedRoom.host),
+       trail:shots.some(shot=>shot.life>=.075),
+       blood:effects.some(effect=>effect[0]==='blood'),
+       sparks:sparks.some(spark=>spark.k==='#dc4034')
+      };
+     }
+    };
+   });
+   await host.evaluate(()=>{
+    foes=[];walls=[];
+    Object.assign(p,{x:640,y:360,a:0,hp:50,gun:0,cool:0,dash:0,reload:0});
+    p.ammo[0]=10;
+    const target=enemy(0,{x:684,y:360});
+    target.hp=1;
+    fire();
+    // The tracer and flash expire before the next full snapshot.
+    shots=[];p.flash=0;
+    sharedFrame(performance.now());
+   });
+   await guest.waitForFunction(()=>combatEffectsSeen.flash);
+   assert.deepEqual(await guest.evaluate(()=>combatEffectsSeen),{
+    flash:true,trail:true,blood:true,sparks:true
+   });
+   await host.evaluate(()=>{points=1234;kills=5});
   }else{
    const result=await host.evaluate(()=>{
     const guest=sharedPlayers()[0];
