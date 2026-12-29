@@ -829,13 +829,21 @@ for(let x of [60,307,550,803,1040,1220])for(let y of [15,H-16]){box(x-7,y,14,2,'
 box(0,0,W,H,'#23333d22');
 }
 if(wideArena()){
-  // Both ends share a clear stretch of road, hiding the coordinate wrap.
+  // Match the terrain on opposite edges so the camera can scroll across the seam.
   const theme=themedArena()?mapThemes[mapThemeIndex]:null;
   for(const edge of [0,W-48]){
     box(edge,16,48,H-32,theme?.floor||'#293b42');
     for(const y of [166,360,553]){
       box(edge,y-25,48,50,theme?.shade||'#202f36');
       for(const side of [-1,1])box(edge,y+side*23,48,1,theme?theme.light+'55':'#bdac6e55');
+    }
+  }
+  const ground=theme?.floor||'#293b42',road=theme?.shade||'#202f36';
+  for(const edge of [0,H-32]){
+    box(0,edge,W,32,ground);
+    for(let x=640;x<W;x+=sectorWidth){
+      box(x-31,edge,62,32,road);
+      for(const side of [-1,1])box(x+side*28,edge,1,32,theme?theme.light+'55':'#bdac6e55');
     }
   }
 }
@@ -853,7 +861,7 @@ if(layoutCandidates.some(([a,b,c,e])=>x<a+c+22&&x+w>a-22&&y<b+e+22&&y+d>b-22))co
 layoutCandidates.push(candidate)}
 mapLayout=extendLayout(layoutCandidates,oldSeed);city();seed=oldSeed;
 grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);pathTimer=0;
-for(let q of [p,...foes])if(q.hp>0&&!valid(q.x,q.y,q.r)){let spot=free(q.x,q.y,q.r+2);q.x=spot.x;q.y=spot.y}
+for(let q of [p,...foes])if(q.hp>0&&!valid(q.x,q.y,q.r,wideArena()&&q===p)){let spot=free(q.x,q.y,q.r+2);q.x=spot.x;q.y=spot.y}
 note('OBSTACLES RECONFIGURED  /  PATHS OPEN');mapWarning=0}
 function updateEnvironment(wave){
 if(!setEnvironment(wave))return;
@@ -862,7 +870,7 @@ city();seed=oldSeed;
 }
 function camera(){
 cam.x=Math.round(wideArena()?p.x-320:clamp(p.x-320,-40,W-600));
-cam.y=Math.round(clamp(p.y-180,-76,H-284))}
+cam.y=Math.round(wideArena()?p.y-180:clamp(p.y-180,-76,H-284))}
 function aimAngle(){if(mobile)return touchAim();return Math.atan2(mouse.y+cam.y-p.y,mouse.x+cam.x-p.x)}
 
 
@@ -1375,14 +1383,16 @@ function chime(){fx(600,870,.13);fx(900,1400,.23,.22,'sine',.09)}
 function note(s){msg=s;mt=1.65}
 
 function valid(x,y,r,wrap=false){
-return (wrap||x>=16+r&&x<=W-16-r)&&y>=16+r&&y<=H-16-r&&!walls.some(([a,b,w,d])=>x>a-r&&x<a+w+r&&y>b-r&&y<b+d+r)}
+return (wrap||x>=16+r&&x<=W-16-r&&y>=16+r&&y<=H-16-r)&&!walls.some(([a,b,w,d])=>x>a-r&&x<a+w+r&&y>b-r&&y<b+d+r)}
+const wrapCoordinate=(value,size)=>((value%size)+size)%size;
 function move(q,x,y){
 const blocked=(u,v)=>bossZones.some(o=>o.kind==='wall'&&o.delay<=0&&Math.abs(u-o.x)<14+q.r&&Math.abs(v-o.y)<40*o.scale+q.r)&&
 !bossZones.some(o=>o.kind==='wall'&&o.delay<=0&&Math.abs(q.x-o.x)<14+q.r&&Math.abs(q.y-o.y)<40*o.scale+q.r);
-let nextX=q.x+x;
-if(wideArena()&&q===p)nextX=(nextX+W)%W;
-if(valid(nextX,q.y,q.r,wideArena()&&q===p)&&!blocked(nextX,q.y))q.x=nextX;
-if(valid(q.x,q.y+y,q.r)&&!blocked(q.x,q.y+y))q.y+=y
+const wrap=wideArena()&&q===p;
+const nextX=wrap?wrapCoordinate(q.x+x,W):q.x+x;
+const nextY=wrap?wrapCoordinate(q.y+y,H):q.y+y;
+if(valid(nextX,q.y,q.r,wrap)&&!blocked(nextX,q.y))q.x=nextX;
+if(valid(q.x,nextY,q.r,wrap)&&!blocked(q.x,nextY))q.y=nextY
 }
 function free(x,y,r=10){for(let i=0;i<1000;i++){
 let u=x+Math.round(R(-1,1)*i*.3),v=y+Math.round(R(-1,1)*i*.3);
@@ -2545,11 +2555,13 @@ const previousX=p.x,previousY=p.y;
 if(p.hp>0&&p.dash>0){move(p,p.vx*dt*341,p.vy*dt*341);burst(p.x,p.y,'#a6c4bd',1,22)}
 else if(p.hp>0&&themedArena()){moveThroughEnvironment(dx,dy,dt);if(d)p.step+=dt*16}
 else if(p.hp>0&&d){move(p,dx*dt*98,dy*dt*98);p.step+=dt*16}
-let travelX=p.x-previousX;if(wideArena()&&Math.abs(travelX)>W/2){
-  travelX-=Math.sign(travelX)*W;
+let travelX=p.x-previousX,travelY=p.y-previousY;
+if(wideArena()&&(Math.abs(travelX)>W/2||Math.abs(travelY)>H/2)){
+  travelX=wrapCoordinate(travelX+W/2,W)-W/2;
+  travelY=wrapCoordinate(travelY+H/2,H)-H/2;
   pathTimer=0;
 }
-p.moveX=clamp(travelX/dt,-130,130);p.moveY=clamp((p.y-previousY)/dt,-130,130);
+p.moveX=clamp(travelX/dt,-130,130);p.moveY=clamp(travelY/dt,-130,130);
 camera();p.a=aimAngle();
 if(p.reload>0){if(powerupActive('infiniteAmmo')||powerupActive('chaingun'))p.reload=0;else{p.reload-=dt;if(p.reload<=0){let k=p.gun,gun=gunStats(k),take=Math.min(p.stock[k],gun.mag-p.ammo[k]);p.stock[k]-=take;p.ammo[k]+=take;p.reload=0;fx(1390,420,.1,.28,'noise')}}}
 airUpdate(dt);updateGenerator(dt);if(teamOverrun()){finish('Overrun');return}
@@ -3152,8 +3164,11 @@ function draw(){
 c.fillStyle='#0b1419';c.fillRect(0,0,640,360);
 local(-cam.x+R(-shake,shake),-cam.y+R(-shake,shake));c.drawImage(bg,0,0);
 if(wideArena()){
-  if(cam.x<shake)c.drawImage(bg,-W,0);
-  if(cam.x+640+shake>W)c.drawImage(bg,W,0);
+  const side=cam.x<shake?-W:cam.x+640+shake>W?W:0;
+  const vertical=cam.y<shake?-H:cam.y+360+shake>H?H:0;
+  if(side)c.drawImage(bg,side,0);
+  if(vertical)c.drawImage(bg,0,vertical);
+  if(side&&vertical)c.drawImage(bg,side,vertical);
 }
 beam(p,175);drawBossZones();
 if(themedArena())drawEnvironmentZones();
@@ -3281,7 +3296,12 @@ let X=a=>x+a*s,Y=a=>y+a*s;
 for(let road of [166,360,553])panel(x,Y(road-40),w,80*s,'#0e2029');
 panel(X(594),y,92*s,d,'#0e2029');
 for(let [a,b,u,v,t] of walls)panel(X(a),Y(b),u*s,v*s,t===1?'#925848':'#627981');
-h.strokeStyle='#bbd2d77a';h.lineWidth=big?1:.6;h.strokeRect(X(cam.x),Y(cam.y+32),640*s,292*s);
+h.strokeStyle='#bbd2d77a';h.lineWidth=big?1:.6;
+const mapSides=wideArena()?[-W,0,W]:[0],mapHeights=wideArena()?[-H,0,H]:[0];
+for(const dx of mapSides)for(const dy of mapHeights){
+  const left=cam.x+dx,top=cam.y+32+dy;
+  if(left<W&&left+640>0&&top<H&&top+292>0)h.strokeRect(X(left),Y(top),640*s,292*s);
+}
 function mark(o,r,k){h.fillStyle=k;h.beginPath();h.arc(X(o.x),Y(o.y),r,0,tau);h.fill()}
 if(big&&themedArena())for(const zone of environmentZones){
 const {x:a,y:b,radius,active}=hazardState(zone);
