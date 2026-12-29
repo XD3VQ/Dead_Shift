@@ -150,19 +150,32 @@ main{width:min(100vw,177.7778dvh)}
 .touch-preview button svg{width:57%;height:57%;stroke-width:1.75}
 .touch-preview button[data-touch-control="0"]{color:#deeeef}
 .touch-preview button[data-touch-control="1"],.touch-preview button[data-touch-control="8"]{color:#ffce57}
-.touch-layout-panel #go{touch-action:manipulation}
+#stage.touch-editor-open{position:fixed;inset:0;width:100vw;height:100dvh;aspect-ratio:auto;transform:none}
+.touch-editor-open #modal{padding:0;background:#172931;backdrop-filter:none}
+.touch-editor-open #panel.touch-layout-panel{width:100%;height:100%;max-height:none;padding:0;border:0;background:none;box-shadow:none;pointer-events:none}
+.touch-editor-open #panel>.tag,.touch-editor-open #title{display:none}
+.touch-editor-open #info{position:static;margin:0;padding:0;overflow:visible;pointer-events:none}
+.touch-editor-open .touch-preview{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:auto}
+@media(orientation:portrait){
+  .touch-editor-open .touch-preview{inset:auto;left:50%;top:50%;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
+}
+.touch-pause-zone{position:absolute;left:86.71875%;top:0;width:13.28125%;height:10%;display:grid;place-items:center;background:#0a121bdd;border:1px solid #647682;color:#d6dede;font:700 clamp(9px,2vmin,14px) Consolas,monospace;pointer-events:none}
+.touch-editor-open .touch-preview button{z-index:1}
+.touch-editor-open .touch-preview button[aria-pressed=true]{z-index:2}
+#stage.touch-editor-open #opts{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));padding:0;border:0;z-index:3;pointer-events:none;justify-content:flex-end}
+#stage.touch-editor-open #opts #go{pointer-events:auto;touch-action:manipulation;min-height:44px;width:auto;padding:0 13px;font:800 14px Arial,sans-serif}
+#stage.touch-editor-open.touch-dock-bottom #opts{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+.touch-editor-tools{position:absolute;z-index:3;pointer-events:auto;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(272px,58vw);max-height:calc(100dvh - 66px);overflow:auto;padding:7px 9px;background:#101b20f5;border:1px solid #546970;color:#e2e9df;font:500 13px/1.25 Arial,sans-serif}
+.touch-dock-bottom .touch-editor-tools{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+.touch-editor-tools summary{cursor:pointer;color:#ffce57;font-weight:700;padding:4px 1px;touch-action:manipulation}
+.touch-editor-tools p{margin:6px 0}
+.touch-editor-tools button{font:700 12px Arial,sans-serif;margin:4px 6px 1px 0;min-height:32px;padding:4px 6px}
+.touch-editor-tools select{min-height:28px;font-size:14px;user-select:auto}
 .touch-preview button[aria-pressed=true]{border:2px solid #ffce57;color:#ffce57;z-index:1}
 .touch-edit-fields{display:grid;gap:6px;margin:.65em 0}
 .touch-edit-fields label{display:grid;grid-template-columns:5.3em minmax(0,1fr) auto;gap:8px;align-items:center;min-height:32px}
 .touch-edit-fields input,.touch-edit-fields select{width:100%;accent-color:#ffce57}
 .touch-edit-fields output{text-align:right;min-width:3em}
-@media (orientation:landscape) and (pointer:coarse) and (min-width:690px){
-  .dialog-open #panel.touch-layout-panel{width:min(100%,760px)}
-  .touch-editor{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start;gap:12px}
-  .touch-edit-fields{margin:0}
-}
-
-
 @media(pointer:coarse){.choices button{height:3.9cqw;font-size:1.28cqw}#splash{top:8.5%}#links .minor,#opts .minor{font-size:1.32cqw;padding:.85cqw}#scoreName{font-size:1.35cqw}#scoreStatus,.score-submit label,.score-submit p{font-size:1.2cqw}#tools button{padding:1.3cqw}.action{height:5.1cqw}#opts .action{width:14cqw}#panel{width:53cqw}#info{font-size:1.4cqw}}
 
 /* Menus with form fields stay upright, even when the arena is rotated for play. */
@@ -234,6 +247,8 @@ main{width:min(100vw,177.7778dvh)}
 @media(max-width:390px){.mp-form-row{flex-wrap:wrap}.mp-form-row label{flex-basis:100%}.mp-settings{grid-template-columns:1fr}}
 #menu:not(.setup) #logo{width:28cqw;height:17.88cqw}
 #menu-profile{position:absolute;right:7%;top:19%;width:38%;display:flex;justify-content:flex-end;gap:1.2cqw;color:#ffce57;font:bold 1.48cqw/1.35 Consolas,monospace;white-space:nowrap}
+#menu-player-level{display:flex;align-items:center;gap:.35em}
+#menu-player-level svg{width:1.25em;height:1.25em}
 #menu-profile span{background:#0c1b22e8;border:1px solid #51656b;padding:.55cqw .85cqw}
 #menu:not(.setup) #splash{bottom:5%}
 #menu-daily{position:absolute;bottom:0;left:0;display:grid;text-align:left;gap:.2cqw;border-left:.24cqw solid #ffce57;padding:.55cqw 1cqw;background:#101e27ed;color:#ffecb4;font:bold 1.3cqw/1.2 Consolas,monospace}
@@ -432,7 +447,18 @@ try{localStorage.setItem(progressionKey,JSON.stringify(profile));profileSaveFail
 catch{profileSaveFailed=true}}
 function levelFromXp(xp){return 1+Math.floor(xp/400)}
 function playerLevel(){return authSession&&cloudReady?levelFromXp(profile.xp):1}
-function progressionLabel(){return authSession&&cloudReady?'Level '+playerLevel()+' • '+profile.xp+' XP':profile.xp+' XP saved for an account'}
+const playerRanks=[
+  {name:'Bronze',color:'#d29b71',level:1,path:'M5 9l7 5 7-5'},
+  {name:'Iron',color:'#a6b4ba',level:5,path:'M5 6l7 5 7-5M5 12l7 5 7-5'},
+  {name:'Silver',color:'#d5e5ed',level:10,path:'M3 6l9 5 9-5M3 12l9 6 9-6M12 2v4'},
+  {name:'Gold',color:'#ffce57',level:15,path:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6Z'},
+  {name:'Titanium',color:'#88e8e0',level:20,path:'M12 2l9 5v10l-9 5-9-5V7l9-5ZM7 10l5 4 5-4'}
+];
+function playerRank(){
+  const level=playerLevel();
+  for(let i=playerRanks.length-1;i>=0;i--)if(level>=playerRanks[i].level)return playerRanks[i];
+}
+function progressionLabel(){return authSession&&cloudReady?playerRank().name+' • '+profile.xp+' XP':profile.xp+' XP saved for an account'}
 function awardPoints(n){let earned=Math.floor(n*(powerups.doublePoints&&powerups.doublePoints.remaining>0?2:1));points+=earned;return earned}
 function awardCoins(n){if(sharedActive)return;profile.coins=Math.max(0,profile.coins+Math.floor(n));profileDirty=true}
 function awardPlayerXp(n){if(sharedActive)return;profile.xp=Math.max(0,profile.xp+Math.floor(n));profileDirty=true}
@@ -3414,7 +3440,7 @@ text(isEndless()?'Endless • a new wave every 30s. Shockwave recharges each min
 else{panel(x-2,y+d+1,w+4,12);text(mobile?'TAP FOR MAP':'TAB / TAP   MAP',x+w/2,y+d+7,ivory,7,'center')}}
 function hud(){
 h.clearRect(0,0,640,360);worldTags();
-panel(0,0,640,31);panel(0,324,640,36);
+panel(0,0,640,31);panel(0,324,mobile?158:640,36);
 text(bossRush?'BOSS '+bossRushRound+'/12':isEndless()?'WAVE '+pad(waveNumber()):'0'+(level+1)+' / 04',10,10,gold,8);
 text(isEndless()?environmentTiers[environmentTier].name.toUpperCase():phaseName(),10,21,ivory,9.2);
 text((sharedActive?sharedRules[sharedRoom.mode]:variants[variant]).toUpperCase()+' / '+difficulties[difficulty].toUpperCase(),99,10,'#acc1ca',7);
@@ -3432,13 +3458,16 @@ bar(344,y+6,81,z.hp/z.max,spec.color);
 }
 text('HP '+Math.max(0,p.hp),9,336,p.hp<=30?red:ivory,11);bar(9,346,69,p.hp/100,red);
 text('ARMOR '+p.armor,89,336,blue,9);bar(89,346,64,p.armor/100,blue);
+const n=p.gun;
+if(!mobile){
 text('SPACE  DASH',166,334,ivory,7);bar(166,340,55,1-p.cd/2.15,ivory);
 let throwable=throwableDefinitions.find(v=>v.id===throwableSelection);text('G '+(throwable?.name.toUpperCase()||'THROW')+' '+(p.frag>0?p.frag.toFixed(1)+'s':'×'+(throwableInventory[throwableSelection]||0)),166,351,p.frag>0?'#adc3c8':gold,7.2);
 text('Q  SHOCKWAVE',235,335,p.wave?blue:ivory,8);text(p.wave?'READY • 1':isEndless()?'IN '+Math.ceil(60-elapsed%60)+'s':level<2?'AT 01:00':'USED',235,348,p.wave?blue:'#adc3c8',8.6);
-guns.forEach((v,i)=>{let x=314+i*46,k=i===p.gun?gold:p.ammo[i]+p.stock[i]?'#b2c4c7':red;text(i+1,x,334,k,8);text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase(),x,346,k,7.6);text('LV'+weaponLevel(i),x+38,327,k,5.8,'right');if(i===p.gun)bar(x,354,38,1,k)});
-let n=p.gun,noCost=powerupActive('chaingun')||powerupActive('infiniteAmmo'),stats=gunStats(n);text(powerupActive('chaingun')?'CHAIN GUN':p.reload?'RELOAD':!p.ammo[n]?'EMPTY':noCost?'INFINITE':'AMMO',508,341,p.reload?gold:ivory,7.2);
+guns.forEach((v,i)=>{let x=314+i*46,k=i===p.gun?gold:p.ammo[i]+p.stock[i]?'#b2c4c7':red;text(i+1,x,334,k,8);text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase(),x,346,k,7.6);if(i===p.gun)bar(x,354,38,1,k)});
+let noCost=powerupActive('chaingun')||powerupActive('infiniteAmmo'),stats=gunStats(n);text(powerupActive('chaingun')?'CHAIN GUN':p.reload?'RELOAD':!p.ammo[n]?'EMPTY':noCost?'INFINITE':'AMMO',508,341,p.reload?gold:ivory,7.2);
 text(noCost?'∞':p.ammo[n],581,341,!noCost&&p.ammo[n]<=3?red:gold,17,'right');text('/ '+(noCost?'∞':n?p.stock[n]:'∞'),586,342,ivory,11);
 bar(554,352,76,p.reload?1-p.reload/p.reloadMax:noCost?1:p.ammo[n]/stats.mag,gold);
+}
 radioHUD();if(!sharedDark())mapView();if(mobile)phoneHUD();powerupHud();
 let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';h.shadowBlur=4;h.strokeStyle=p.confirm>0?red:ivory;h.lineWidth=1.15;h.beginPath();for(let i of [-1,1]){h.moveTo(x+i*gap,y);h.lineTo(x+i*(gap+4),y);h.moveTo(x,y+i*gap);h.lineTo(x,y+i*(gap+4))}h.stroke();panel(x-.7,y-.7,1.4,1.4,gold);h.restore()}
 
@@ -3446,6 +3475,8 @@ let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';
 function setMode(m){
 $('panel').classList.toggle('armory-layout',m==='armory');
 $('panel').classList.toggle('touch-layout-panel',m==='touch-settings');
+$('stage').classList.toggle('touch-editor-open',m==='touch-settings');
+$('stage').classList.remove('touch-dock-bottom');
 $('armory-preview-figure').hidden=m!=='armory';
 if(m==='menu'&&sharedSocket)closeSharedRoom();
 if(m!=='account'){returnToMatchResults=null;returnToSetup=false}
@@ -3575,7 +3606,10 @@ function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=profile.settings.aimAssist,facing=0;
 const sticks=[{x:76,y:245,id:null,dx:0,dy:0},{x:564,y:245,id:null,dx:0,dy:0}];
 const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT'],[422,191,'SKILL'],[616,292,'SHOOT']];
-const touchDefaults=[['MOVE',76,245,43],['FIRE',564,245,43],...actions.map(([x,y,name])=>[name,x,y,20])];
+const weaponControlStart=2+actions.length;
+const pauseArea={x:555,y:0,w:85,h:36};
+const touchDefaults=[['MOVE',76,245,43],['FIRE',564,245,43],...actions.map(([x,y,name])=>[name,x,y,20]),
+  ...guns.map((gun,i)=>[gun.name.toUpperCase(),184+65*i,337,17])];
 const touchSettingsKey='deadshift-touch-layout-1';
 const touchIcons=Object.fromEntries(Object.entries({
   MOVE:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3',
@@ -3586,7 +3620,11 @@ const touchIcons=Object.fromEntries(Object.entries({
   PULSE:'M2 12h5l3-7 4 14 3-7h5',
   LOAD:'M20 10A8 8 0 0 0 6 6L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5',
   NEXT:'M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4',
-  SKILL:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z'
+  SKILL:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z',
+  PISTOL:'M3 7h18v4h-8l-4 7H4l3-7H3V7Zm10 4v4h4v-4',
+  SMG:'M3 9h3V6h14v2h3v3h-8l-2 7h-4l2-7H6v4H3V9Zm8-3V4h3',
+  SHOTGUN:'M2 9h4l2-3h14v3H11l-2 3H6l-1 4H2V9Zm9 0h8v3h-8',
+  RIFLE:'M2 8h5l2-2h11v2h3v2h-8l1 6h-4l-1-6H8l-2 4H2V8Zm10-2V4h4'
 }).map(([name,d])=>[name,{d,path:new Path2D(d)}]));
 function touchIconName(index){
   return index===1?(touchSettings.separateFire?'AIM':'SHOOT'):touchDefaults[index][0];
@@ -3618,9 +3656,15 @@ function readTouchSettings(){
 }
 function limitTouchControl(index,control){
   const size=clamp(control.size,70,150),radius=touchDefaults[index][3]*size/100;
-  const x=clamp(control.x,radius+2,638-radius);
-  const top=x+radius>530?112:70;
-  return {size,x,y:clamp(control.y,top+radius,320-radius)};
+  const view=window.visualViewport;
+  const width=view?.width||innerWidth,height=view?.height||innerHeight;
+  const radiusX=radius*Math.max(1,Math.min(width,height)*640/(Math.max(width,height)*360));
+  let x=clamp(control.x,radiusX,640-radiusX),y=clamp(control.y,radius,360-radius);
+  if(x+radiusX>pauseArea.x&&y-radius<pauseArea.h){
+    const left=pauseArea.x-radiusX,below=pauseArea.h+radius;
+    if(x-left<=below-y)x=left;else y=below;
+  }
+  return {size,x,y};
 }
 let touchSettings=readTouchSettings(),shootPointer=null;
 function saveTouchSettings(){
@@ -3638,26 +3682,27 @@ applyTouchLayout();
 function showTouchSettings(){
   const returnMode=mode;
   dialog('touch-settings','Settings','Touch controls',
-    '<p>Drag the icons to move your controls. Tap one to resize it or fine-tune its position.</p>'+
-    '<div class="touch-editor"><div class="touch-preview" id="touch-preview" aria-label="Control layout preview">'+touchDefaults.map(([name],i)=>
+    '<div class="touch-preview" id="touch-preview" aria-label="Control layout preview"><span class="touch-pause-zone">PAUSE</span>'+touchDefaults.map(([name],i)=>
       '<button type="button" data-touch-control="'+i+'" aria-label="'+name+'" aria-pressed="false">'+touchIconMarkup(i)+'</button>').join('')+'</div>'+
-    '<div class="touch-edit-fields"><label><span>Control</span><select id="touch-control">'+touchDefaults.map(([name],i)=>
+    '<details class="touch-editor-tools"><summary>Control settings</summary><p>Drag an icon to move it.</p><div class="touch-edit-fields"><label><span>Control</span><select id="touch-control">'+touchDefaults.map(([name],i)=>
       '<option value="'+i+'">'+name+'</option>').join('')+'</select></label>'+
     '<label><span>Size</span><input id="touch-size" type="range" min="70" max="150" step="5"><output id="touch-size-value"></output></label>'+
     '<label><span>Left / right</span><input id="touch-x" type="range" min="0" max="640"><output id="touch-x-value"></output></label>'+
     '<label><span>Up / down</span><input id="touch-y" type="range" min="0" max="360"><output id="touch-y-value"></output></label>'+
     '<label><span>Firing</span><select id="touch-firing"><option value="stick">Aim stick fires</option><option value="button">Separate shoot button</option></select></label>'+
-    '<label><span>Screen fit</span><select id="touch-fit"><option value="fill">Fill screen</option><option value="original">Original proportions</option></select></label></div></div>'+
-    '<button type="button" class="armory-action" id="touch-reset">Reset controls</button>',
+    '<label><span>Screen fit</span><select id="touch-fit"><option value="fill">Fill screen</option><option value="original">Original proportions</option></select></label></div>'+
+    '<button type="button" class="armory-action" id="touch-reset">Reset controls</button><button type="button" class="armory-action" id="touch-dock">Move panel</button></details>',
     'Save layout',()=>{
       touchSettings.setupComplete=true;saveTouchSettings();
       if(returnMode==='pause')showPausedRun();else setMode(returnMode);
     });
   $('back').hidden=true;
   const preview=$('touch-preview'),selection=$('touch-control');
+  const buttons=preview.querySelectorAll('[data-touch-control]');
+  $('touch-dock').onclick=()=>$('stage').classList.toggle('touch-dock-bottom');
   let selected=0,drag=null;
   function render(){
-    for(const button of preview.children){
+    for(const button of buttons){
       const i=Number(button.dataset.touchControl),control=touchSettings.controls[i],radius=touchDefaults[i][3]*control.size/100;
       button.hidden=i===8&&!touchSettings.separateFire;
       if(i===1){
@@ -3696,20 +3741,18 @@ function showTouchSettings(){
     saveTouchSettings();render();
   };
   $('touch-fit').onchange=event=>{touchSettings.fill=event.target.value==='fill';saveTouchSettings()};
-  for(const button of preview.children){
+  for(const button of buttons){
     button.onclick=()=>{selected=Number(button.dataset.touchControl);render()};
     button.onpointerdown=event=>{
       selected=Number(button.dataset.touchControl);
-      const bounds=preview.getBoundingClientRect(),control=touchSettings.controls[selected];
-      drag={id:event.pointerId,x:control.x-(event.clientX-bounds.left)*640/bounds.width,
-        y:control.y-(event.clientY-bounds.top)*360/bounds.height};
+      const point=touchPoint(event,preview),control=touchSettings.controls[selected];
+      drag={id:event.pointerId,x:control.x-point.x,y:control.y-point.y};
       button.setPointerCapture(event.pointerId);render();
     };
     button.onpointermove=event=>{
       if(drag?.id!==event.pointerId)return;
-      const bounds=preview.getBoundingClientRect();
-      update({x:(event.clientX-bounds.left)*640/bounds.width+drag.x,
-        y:(event.clientY-bounds.top)*360/bounds.height+drag.y});
+      const point=touchPoint(event,preview);
+      update({x:point.x+drag.x,y:point.y+drag.y});
     };
     button.onlostpointercapture=()=>{drag=null;saveTouchSettings()};
   }
@@ -3723,8 +3766,9 @@ $('touchSettings').onclick=$('pauseTouchSettings').onclick=showTouchSettings;
 function touchShapeRatio(){
   return canvas.clientHeight*640/Math.max(1,canvas.clientWidth*360);
 }
-function phonePoint(e){
-let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+function phonePoint(e){return touchPoint(e,canvas)}
+function touchPoint(e,target){
+let r=target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
 return matchMedia('(orientation: portrait)').matches?{x:y*640,y:(1-x)*360}:{x:x*640,y:y*360}}
 function resetPads(){
   for(const s of sticks){s.id=null;s.dx=s.dy=0}
@@ -3758,13 +3802,21 @@ function touchDown(e){
 e.preventDefault();mobile=true;syncTouchFit();
 if(mode==='map'){setMode('play');return}
 let q=phonePoint(e),{x,y}=q;
-if(y<36&&x>555){pause();return}
-if(y<36&&x>465){assist=!assist;profile.settings.aimAssist=assist;try{localStorage.setItem('deadshift-aim',assist?'on':'off')}catch{}saveProfile();requestCloudSave();return}
-if(!sharedActive&&x>=530&&y<111){setMode('map');return}
-if(y>=320){if(x>=171&&x<482)equip(Math.floor((x-171)/78));else if(x>=482)reload();return}
+if(y<pauseArea.h&&x>pauseArea.x){pause();return}
 const ratio=touchShapeRatio();
 const distance=control=>Math.hypot((x-control.x)/ratio,y-control.y);
-let j=actions.findIndex((_,i)=>touchActionVisible(i)&&distance(touchSettings.controls[i+2])<24*touchSettings.controls[i+2].size/100);
+let hit=-1,nearest=Infinity;
+for(const [i,control] of touchSettings.controls.entries()){
+  if(i>=2&&i<weaponControlStart&&!touchActionVisible(i-2))continue;
+  const d=distance(control);
+  if(d<=touchDefaults[i][3]*control.size/100&&d<nearest){hit=i;nearest=d}
+}
+if(hit>=weaponControlStart){equip(hit-weaponControlStart);return}
+if(hit<0){
+  if(y<36&&x>465){assist=!assist;profile.settings.aimAssist=assist;try{localStorage.setItem('deadshift-aim',assist?'on':'off')}catch{}saveProfile();requestCloudSave();return}
+  if(!sharedActive&&x>=530&&y<111){setMode('map');return}
+}
+const j=hit>=2?hit-2:-1;
 if(j===6){
   if(shootPointer!==null)return;
   shootPointer=e.pointerId;
@@ -3773,7 +3825,7 @@ if(j===6){
   return;
 }
 if(j>=0){if(j===0){keys.Space=p.cd<=0}else if(j===1){touchAim();toss()}else if(j===2)pulse();else if(j===3)reload();else if(j===4)cycleThrowable();else useLegendarySkill();return}
-let s=distance(sticks[0])<=distance(sticks[1])?sticks[0]:sticks[1];if(s.id!==null)return;
+let s=hit===0||hit===1?sticks[hit]:distance(sticks[0])<=distance(sticks[1])?sticks[0]:sticks[1];if(s.id!==null)return;
 s.id=e.pointerId;try{canvas.setPointerCapture(e.pointerId)}catch{}
 dragStick(s,q)}
 function releaseTouch(e){
@@ -3802,10 +3854,17 @@ actions.forEach((_,i)=>{
   drawTouchIcon(i+2,x,y-(status?4*scale:0),19*scale,ratio,color);
   if(status)text(status,x,y+10*scale,color,7*scale,'center');
 });
-panel(423,0,217,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
-panel(158,323,482,37,'#081318');
-guns.forEach((v,i)=>{let x=171+78*i,k=i===p.gun?gold:ivory;panel(x+1,325,76,34,i===p.gun?'#433a23':'#13222a');text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase()+' LV'+weaponLevel(i),x+39,338,k,8,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[i])+' / '+(i?p.stock[i]:'∞'),x+39,350,k,8,'center')});
-text(p.reload?'RELOADING':powerupActive('chaingun')?'CHAIN GUN':'RELOAD',561,333,ivory,7.2,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[p.gun])+' / '+(powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.gun?p.stock[p.gun]:'∞'),561,348,gold,12,'center');
+const infinite=powerupActive('chaingun')||powerupActive('infiniteAmmo');
+text(p.reload?'RELOAD':(infinite?'∞':p.ammo[p.gun])+' / '+(infinite||!p.gun?'∞':p.stock[p.gun]),440,16,gold,9,'center');
+panel(465,0,175,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
+for(let i=0;i<guns.length;i++){
+  const index=weaponControlStart+i,{x,y,size}=touchSettings.controls[index],scale=size/100;
+  const selected=i===p.gun;
+  h.beginPath();h.ellipse(x,y,17*scale*ratio,17*scale,0,0,tau);
+  h.fillStyle=selected?'#5b4726e8':'#061017bc';h.fill();
+  h.strokeStyle=selected?gold:'#a2bdc8';h.stroke();
+  drawTouchIcon(index,x,y,23*scale,ratio,selected?gold:ivory);
+}
 h.restore()}
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')mobile=true},true);
 addEventListener('pointermove',e=>{
@@ -4118,11 +4177,16 @@ return legendarySkills.find(s=>s.id===chosen&&dailyState.total_claimed>=s.missio
 function renderMenuStatus(){
 if(mode!=='menu')return;
 const ready=dailyOwner===missionUser()&&dailyState?.day===utcMissionDay();
-const playerText=authSession&&cloudReady?'LEVEL '+playerLevel():'GUEST';
+const rank=authSession&&cloudReady?playerRank():null,rankBadge=$('menu-player-level');
+const rankName=rank?.name||'Guest';
+if(rankBadge.dataset.rank!==rankName){
+  rankBadge.dataset.rank=rankName;
+  rankBadge.innerHTML=rank?'<svg viewBox="0 0 24 24" aria-hidden="true" style="color:'+rank.color+'"><path d="'+rank.path+'"/></svg>'+rank.name:'GUEST';
+}
 const coinsText=profile.coins.toLocaleString()+' COINS';
 const missionText=ready?dailyState.missions.filter(m=>m.claimed).length+' / '+dailyState.missions.length+' claimed':
 authSession?'Missions reset daily at 00:00 UTC':'Sign in for daily XP rewards';
-for(const [id,value] of [['menu-player-level',playerText],['menu-player-coins',coinsText],['menu-daily-progress',missionText]]){
+for(const [id,value] of [['menu-player-coins',coinsText],['menu-daily-progress',missionText]]){
 const node=$(id);if(node.textContent!==value)node.textContent=value;
 }
 if(authSession&&cloudReady&&!dailyLoading&&Date.now()>=dailyNextRefresh)refreshDailyMissions();
