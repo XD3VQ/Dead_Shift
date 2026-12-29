@@ -29,6 +29,7 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .action{display:flex;align-items:center;justify-content:space-between;width:22cqw;padding:0 1.5cqw;height:4.5cqw;color:#121617;background:#ffce57;clip-path:polygon(0 0,100% 0,100% 75%,95% 100%,0 100%);font:900 1.52cqw 'Arial Black',Arial;letter-spacing:.04em}
 .action:hover{background:#ffe899;transform:translateX(.3cqw)}
 .action svg{width:2cqw;height:2cqw}
+#setup-account{margin-top:.75cqw;text-align:left;color:#ffce57}
 #links{display:flex;gap:2cqw;margin-top:1.55cqw;flex-wrap:wrap}
 .minor{font-size:1.02cqw;letter-spacing:.09em;padding:.4cqw 0;display:flex;align-items:center;gap:.6cqw;color:#d0d9d6}
 a.minor{text-decoration:none}.minor:hover{color:#ffce57}
@@ -144,7 +145,11 @@ main{width:min(100vw,177.7778dvh)}
 #stage.game-active.touch-fill{width:100vw;height:100dvh;aspect-ratio:auto}
 @media(orientation:portrait){#stage.game-active.touch-fill{width:100dvh;height:100vw}}
 .touch-preview{aspect-ratio:16/9;position:relative;touch-action:none;overflow:hidden;background:linear-gradient(#13252b 10%,transparent 10% 89%,#13252b 89%),repeating-linear-gradient(90deg,#14252b 0 1px,transparent 1px 10%),#233a40;border:1px solid #546970}
-.touch-preview button{appearance:none;position:absolute;transform:translate(-50%,-50%);touch-action:none;border-radius:50%;background:#081318d9;border:1px solid #9eaab1;color:#fff6db;padding:0;font:700 clamp(8px,1.7vw,12px) Consolas,monospace}
+.touch-preview button{appearance:none;position:absolute;display:grid;place-items:center;aspect-ratio:1;transform:translate(-50%,-50%);touch-action:none;border-radius:50%;background:#081318d9;border:1px solid #9eaab1;color:#fff6db;padding:0}
+.touch-preview button svg{width:57%;height:57%;stroke-width:1.75}
+.touch-preview button[data-touch-control="0"]{color:#deeeef}
+.touch-preview button[data-touch-control="1"],.touch-preview button[data-touch-control="8"]{color:#ffce57}
+.touch-layout-panel #go{touch-action:manipulation}
 .touch-preview button[aria-pressed=true]{border:2px solid #ffce57;color:#ffce57;z-index:1}
 .touch-edit-fields{display:grid;gap:6px;margin:.65em 0}
 .touch-edit-fields label{display:grid;grid-template-columns:5.3em minmax(0,1fr) auto;gap:8px;align-items:center;min-height:32px}
@@ -281,8 +286,9 @@ main{width:min(100vw,177.7778dvh)}
 <div id="run-tools"><button type="button" id="mapPicker">Map: Blackwater</button><span id="rotation-label" hidden>Automatic map rotation</span></div>
 <div id="sub">Two minutes. One last flight.<br>Outrun the horde. Hold the landing zone for 3 seconds.</div>
 <div id="setup-actions"><button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button><button class="minor" id="setupBack" type="button">Change mode</button></div>
+<button type="button" id="setup-account" class="minor" hidden>Set up an account to save progress and add friends</button>
 </div>
-<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="shared-play" class="minor">Multiplayer</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
+<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="shared-play" class="minor">Multiplayer</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Save progress &amp; add friends</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
 <button type="button" id="menu-daily" hidden>Daily Missions <small id="menu-daily-progress"></small></button>
 </div>
 <button type="button" id="inspect-character" hidden><span>Inspect character</span></button>
@@ -3036,14 +3042,15 @@ let conflict=cloudConflict?'<p class="account-message">The cloud save changed on
 let deletion=accountDeleteConfirm?'<p class="account-message">This deletes the Supabase account and cloud progression. Existing leaderboard rows remain but are anonymized.</p><button class="account-danger" data-account-action="delete-confirm">Confirm permanent deletion</button>':'<button data-account-action="delete-request">Delete account</button>';
 return '<p>Signed in as <b>'+escapeHtml(authProfile?.username||'Choose a gaming username')+'</b></p><p class="account-private">Private account email: '+escapeHtml(authSession.user.email||'not provided')+'</p>'+usernameField+'<p class="account-private">Cloud status: '+escapeHtml(cloudStatus)+'</p>'+conflict+(authRecoveryMode?'<form id="accountForm" class="account-form"><label class="account-field">New password<input id="authNewPassword" type="password" minlength="8" autocomplete="new-password" required></label><div class="account-actions"><button type="submit" data-auth-action="password-update">Update password</button></div></form>':'')+'<div class="account-actions"><button data-account-action="sync">Sync now</button><button data-account-action="logout">Sign out</button>'+deletion+'</div>';
 }
-let returnToMatchResults=null;
+let returnToMatchResults=null,returnToSetup=false;
 function showAccount(message='',confirmDelete=false){
 if(message)accountMessage=message;if(confirmDelete)accountDeleteConfirm=true;
 let html=(accountMessage?'<p class="account-message" role="status">'+escapeHtml(accountMessage)+'</p>':'')+accountFormHtml();
-dialog('account','Blackwater / Account',authSession?'Account & cloud progression':'Guest / Account',html,returnToMatchResults?'Back to results':'Back to menu',()=>{
+dialog('account','Blackwater / Account',authSession?'Account & cloud progression':'Guest / Account',html,returnToMatchResults?'Back to results':returnToSetup?'Back to setup':'Back to menu',()=>{
 accountDeleteConfirm=false;
-if(returnToMatchResults)returnToMatchResults();else setMode('menu')
+if(returnToMatchResults)returnToMatchResults();else setMode(returnToSetup?'setup':'menu')
 });
+if(returnToSetup)$('back').hidden=true;
 }
 async function signUpAccount(form){
 let username=form.querySelector('#authUsername').value.trim(),email=form.querySelector('#authEmail').value.trim(),password=form.querySelector('#authPassword').value;
@@ -3059,7 +3066,7 @@ persistSession(result);accountMessage='Signed in.';await completeAuthentication(
 async function handleAccountAction(action){
 accountMessage='';
 try{
-if(action==='guest'){if(returnToMatchResults)returnToMatchResults();else setMode('menu');return}
+if(action==='guest'){if(returnToMatchResults)returnToMatchResults();else setMode(returnToSetup?'setup':'menu');return}
 if(action==='recover'){
 let email=$('authEmail')?.value.trim();if(!email){showAccount('Enter your email first, then choose Send password reset.');return}
 let redirect=location.origin+location.pathname;
@@ -3126,6 +3133,7 @@ await authRequest('/user',{method:'PUT',token:(await ensureSession()).access_tok
 authRecoveryMode=false;showAccount('Password updated.')}
 }catch(error){showAccount(error.message)}})()});
 $('account').onclick=()=>{accountMessage='';showAccount()};
+$('setup-account').onclick=()=>{returnToSetup=true;accountMessage='';showAccount()};
 async function initializeAuth(){
 try{await processAuthCallback()}catch(error){accountMessage=error.message}
 if(!authSession){try{let stored=JSON.parse(localStorage.getItem(authSessionKey)||'null');if(stored?.access_token&&stored?.refresh_token&&stored?.user?.id)authSession=stored}catch{}}
@@ -3424,7 +3432,7 @@ $('panel').classList.toggle('armory-layout',m==='armory');
 $('panel').classList.toggle('touch-layout-panel',m==='touch-settings');
 $('armory-preview-figure').hidden=m!=='armory';
 if(m==='menu'&&sharedSocket)closeSharedRoom();
-if(m!=='account')returnToMatchResults=null;
+if(m!=='account'){returnToMatchResults=null;returnToSetup=false}
 resetPads();mode=m;if(m==='menu')bossRush=false;held=false;keys={};shotBuffer=0;
 const menuVisible=m==='menu'||m==='setup';
 const gameActive=m==='play'||m==='map';
@@ -3443,6 +3451,8 @@ $('pauseTouchSettings').hidden=m!=='pause';
 $('menu').hidden=!menuVisible;$('menu').classList.toggle('setup',m==='setup');
 $('leaderboardPanel').hidden=m!=='setup'||bossRush;$('setupControls').hidden=m!=='setup';
 $('modeChoices').hidden=m!=='menu';$('links').hidden=m!=='menu';
+$('account').textContent=authSession?'Account':'Save progress & add friends';
+$('setup-account').hidden=m!=='setup'||!!authSession;
 $('menu-profile').hidden=$('menu-daily').hidden=$('inspect-character').hidden=m!=='menu';
 $('menuTag').textContent=m==='setup'?(bossRush?'Boss Rush':variants[variant])+' / Match setup':'Zombie Survival';
 $('modal').hidden=menuVisible||m==='play'||m==='map';$('tools').hidden=m==='play'||m==='map';
@@ -3561,11 +3571,34 @@ const sticks=[{x:76,y:245,id:null,dx:0,dy:0},{x:564,y:245,id:null,dx:0,dy:0}];
 const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT'],[422,191,'SKILL'],[616,292,'SHOOT']];
 const touchDefaults=[['MOVE',76,245,43],['FIRE',564,245,43],...actions.map(([x,y,name])=>[name,x,y,20])];
 const touchSettingsKey='deadshift-touch-layout-1';
+const touchIcons=Object.fromEntries(Object.entries({
+  MOVE:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3',
+  AIM:'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v6m0 8v6M2 12h6m8 0h6',
+  SHOOT:'M5 17l2-5 8-8 5-1-1 5-8 8-6 1Zm2-5 4 4M3 21l2-2m6 2 1-3M2 13l3-1',
+  DASH:'M3 5l6 7-6 7m8-14 6 7-6 7m8-14 3 7-3 7',
+  THROW:'M15 5l3 3m-6-1 4-4 3 3-3 4M9 20a6 6 0 1 1 7-10 6 6 0 0 1-7 10Zm-3-5 6-2m-3 5 6-2',
+  PULSE:'M2 12h5l3-7 4 14 3-7h5',
+  LOAD:'M20 10A8 8 0 0 0 6 6L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5',
+  NEXT:'M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4',
+  SKILL:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z'
+}).map(([name,d])=>[name,{d,path:new Path2D(d)}]));
+function touchIconName(index){
+  return index===1?(touchSettings.separateFire?'AIM':'SHOOT'):touchDefaults[index][0];
+}
+function touchIconMarkup(index){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><path d="'+touchIcons[touchIconName(index)].d+'"/></svg>';
+}
+function drawTouchIcon(index,x,y,size,ratio,color){
+  h.save();h.translate(x,y);h.scale(size*ratio/24,size/24);h.translate(-12,-12);
+  h.strokeStyle=color;h.lineWidth=1.75;h.lineCap=h.lineJoin='round';
+  h.stroke(touchIcons[touchIconName(index)].path);h.restore();
+}
 function readTouchSettings(){
   let saved;
   try{saved=JSON.parse(localStorage.getItem(touchSettingsKey))}catch{}
   return {
     fill:saved?.fill!==false,
+    setupComplete:saved?.setupComplete===true,
     separateFire:saved?.separateFire===true,
     controls:touchDefaults.map(([,x,y],i)=>{
       const entry=saved?.controls?.[i];
@@ -3599,9 +3632,9 @@ applyTouchLayout();
 function showTouchSettings(){
   const returnMode=mode;
   dialog('touch-settings','Settings','Touch controls',
-    '<p>Drag a control to move it. Select it to change its size or fine-tune its position.</p>'+
+    '<p>Drag the icons to move your controls. Tap one to resize it or fine-tune its position.</p>'+
     '<div class="touch-editor"><div class="touch-preview" id="touch-preview" aria-label="Control layout preview">'+touchDefaults.map(([name],i)=>
-      '<button type="button" data-touch-control="'+i+'" aria-pressed="false">'+name+'</button>').join('')+'</div>'+
+      '<button type="button" data-touch-control="'+i+'" aria-label="'+name+'" aria-pressed="false">'+touchIconMarkup(i)+'</button>').join('')+'</div>'+
     '<div class="touch-edit-fields"><label><span>Control</span><select id="touch-control">'+touchDefaults.map(([name],i)=>
       '<option value="'+i+'">'+name+'</option>').join('')+'</select></label>'+
     '<label><span>Size</span><input id="touch-size" type="range" min="70" max="150" step="5"><output id="touch-size-value"></output></label>'+
@@ -3610,7 +3643,10 @@ function showTouchSettings(){
     '<label><span>Firing</span><select id="touch-firing"><option value="stick">Aim stick fires</option><option value="button">Separate shoot button</option></select></label>'+
     '<label><span>Screen fit</span><select id="touch-fit"><option value="fill">Fill screen</option><option value="original">Original proportions</option></select></label></div></div>'+
     '<button type="button" class="armory-action" id="touch-reset">Reset controls</button>',
-    'Done',()=>{if(returnMode==='pause')showPausedRun();else setMode(returnMode)});
+    'Save layout',()=>{
+      touchSettings.setupComplete=true;saveTouchSettings();
+      if(returnMode==='pause')showPausedRun();else setMode(returnMode);
+    });
   $('back').hidden=true;
   const preview=$('touch-preview'),selection=$('touch-control');
   let selected=0,drag=null;
@@ -3618,9 +3654,14 @@ function showTouchSettings(){
     for(const button of preview.children){
       const i=Number(button.dataset.touchControl),control=touchSettings.controls[i],radius=touchDefaults[i][3]*control.size/100;
       button.hidden=i===8&&!touchSettings.separateFire;
-      if(i===1)button.textContent=touchSettings.separateFire?'AIM':'FIRE';
+      if(i===1){
+        button.setAttribute('aria-label',touchSettings.separateFire?'Aim stick':'Aim and fire stick');
+        if(button.dataset.icon!==touchIconName(i)){
+          button.dataset.icon=touchIconName(i);button.innerHTML=touchIconMarkup(i);
+        }
+      }
       button.style.left=control.x/6.4+'%';button.style.top=control.y/3.6+'%';
-      button.style.width=radius/3.2+'%';button.style.height=radius/1.8+'%';
+      button.style.height=radius/1.8+'%';
       button.setAttribute('aria-pressed',String(i===selected));
     }
     const {x,y,size}=touchSettings.controls[selected];
@@ -3667,7 +3708,7 @@ function showTouchSettings(){
     button.onlostpointercapture=()=>{drag=null;saveTouchSettings()};
   }
   $('touch-reset').onclick=()=>{
-    touchSettings={fill:true,separateFire:false,controls:touchDefaults.map(([,x,y],i)=>limitTouchControl(i,{x,y,size:100}))};
+    touchSettings={fill:true,setupComplete:touchSettings.setupComplete,separateFire:false,controls:touchDefaults.map(([,x,y],i)=>limitTouchControl(i,{x,y,size:100}))};
     saveTouchSettings();render();
   };
   render();
@@ -3742,14 +3783,19 @@ for(let [i,s] of sticks.entries()){
 let active=s.id!==null,k=i?gold:'#deeeef',scale=s.size/100;
 h.beginPath();h.ellipse(s.x,s.y,43*scale*ratio,43*scale,0,0,tau);h.fillStyle='#07131b66';h.fill();h.strokeStyle=k+'99';h.lineWidth=1.2;h.stroke();
 h.beginPath();h.ellipse(s.x+28*scale*ratio*s.dx,s.y+28*scale*s.dy,17*scale*ratio,17*scale,0,0,tau);h.fillStyle=k+(active?'aa':'38');h.fill();h.stroke();
-if(!active)text(i?(touchSettings.separateFire?'AIM':'FIRE'):'MOVE',s.x,s.y,k,9*scale,'center')}
-actions.forEach(([, , name],i)=>{
-const {x,y,size}=touchSettings.controls[i+2],scale=size/100;
-if(!touchActionVisible(i))return;
-if(i===5&&p.legendaryUsed)name='USED';
-let cd=[p.cd,p.frag,0,p.reload,0][i],item=throwableDefinitions.find(v=>v.id===throwableSelection),label=i===1?(item?.name.toUpperCase()||'THROW')+' '+(throwableInventory[throwableSelection]||0):name,k=i===2?(p.wave?blue:'#9ba6b1'):cd?'#bac8cd':gold;
-h.beginPath();h.ellipse(x,y,20*scale*ratio,20*scale,0,0,tau);h.fillStyle=i===6&&shootPointer!==null?'#8e6829de':'#061017bc';h.fill();h.strokeStyle=k+'c0';h.stroke();
-text(cd>0?(i===1?(item?.name.toUpperCase()||'THROW')+' '+cd.toFixed(1):cd.toFixed(1)):label,x,y,k,(i===1?6.6:9)*scale,'center')});
+drawTouchIcon(i,s.x,s.y,21*scale,ratio,active?k+'aa':k)}
+actions.forEach((_,i)=>{
+  if(!touchActionVisible(i))return;
+  const {x,y,size}=touchSettings.controls[i+2],scale=size/100;
+  const cd=i===0?p.cd:i===1?p.frag:i===3?p.reload:0;
+  const color=i===2?(p.wave?blue:'#9ba6b1'):cd>0||i===5&&p.legendaryUsed?'#bac8cd':gold;
+  h.beginPath();h.ellipse(x,y,20*scale*ratio,20*scale,0,0,tau);
+  h.fillStyle=i===6&&shootPointer!==null?'#8e6829de':'#061017bc';h.fill();
+  h.strokeStyle=color+'c0';h.stroke();
+  const status=cd>0?cd.toFixed(1):i===1?String(throwableInventory[throwableSelection]||0):i===5&&p.legendaryUsed?'USED':'';
+  drawTouchIcon(i+2,x,y-(status?4*scale:0),19*scale,ratio,color);
+  if(status)text(status,x,y+10*scale,color,7*scale,'center');
+});
 panel(423,0,217,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
 panel(158,323,482,37,'#081318');
 guns.forEach((v,i)=>{let x=171+78*i,k=i===p.gun?gold:ivory;panel(x+1,325,76,34,i===p.gun?'#433a23':'#13222a');text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase()+' LV'+weaponLevel(i),x+39,338,k,8,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[i])+' / '+(i?p.stock[i]:'∞'),x+39,350,k,8,'center')});
@@ -4430,6 +4476,12 @@ let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;
 if(mode==='menu'||mode==='setup'){tick+=dt;preview();renderMenuStatus()}
 if(mode==='play'){if(sharedGuest()){advanceSharedView(dt)}else{tick+=dt;while(dt>0&&mode==='play'){let step=Math.min(dt,1/90);update(step);dt-=step}}if(mode==='play'){if(sharedActive)sharedFrame(now);draw()}}
 requestAnimationFrame(frame)}
-selectRun(0,0);setMode('menu');if(location.hash==='#multiplayer')sharedMenu();requestAnimationFrame(frame);
+selectRun(0,0);setMode('menu');
+if(location.hash==='#multiplayer')sharedMenu();
+else if(!location.hash&&!new URLSearchParams(location.search).has('code')&&!touchSettings.setupComplete&&(
+  matchMedia('(pointer:coarse)').matches||navigator.userAgentData?.mobile||
+  navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+))showTouchSettings();
+requestAnimationFrame(frame);
 
 </script></body></html>

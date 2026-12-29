@@ -357,6 +357,7 @@ async function rpc(id,name,params=[]){
  await guestContext.close();
  const mobileGuest=await context({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
  const mg=await page(mobileGuest);
+ await mg.waitForFunction(()=>mode==='touch-settings');await mg.tap('#go');
  assert.equal(await mg.locator('#leaderboardPanel').isVisible(),false);
  await mg.tap('#account');
  assert.equal(await mg.locator('#stage').evaluate(el=>getComputedStyle(el).transform),'none');
@@ -500,7 +501,8 @@ async function rpc(id,name,params=[]){
  await p.waitForFunction(()=>!cloudBusy);
  await p.click('#submitScore');await p.getByText(/submitted/i).first().waitFor();
  const mobile=await context({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
- const m=await page(mobile);await m.tap('#account');
+ const m=await page(mobile);
+ await m.waitForFunction(()=>mode==='touch-settings');await m.tap('#go');await m.tap('#account');
  await m.fill('#authEmail','runner@example.test');await m.fill('#authPassword','fixture-password');await m.tap('[data-auth-action=login]');
  await m.waitForFunction(()=>cloudReady);
  assert.equal(await m.evaluate(()=>profile.ownedCosmetics.includes('arctic')),true);

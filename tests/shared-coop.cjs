@@ -34,6 +34,10 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
     }]});
    });
    await page.goto(origin+'/');
+   if(page===guest){
+    await page.waitForFunction(()=>mode==='touch-settings');
+    await page.tap('#go');
+   }
    await page.getByRole('button',{name:'Multiplayer',exact:true}).click();
    assert.equal(await page.locator('#stage').isVisible(),false);
    assert.equal(await page.locator('#multiplayer-screen').isVisible(),true);
