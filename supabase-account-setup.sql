@@ -155,6 +155,8 @@ insert into public.cosmetic_catalog (id, price, purchasable) values
   ('nightwatch', 1200, true),
   ('solar-flare', 1600, true),
   ('spectral', 2200, true),
+  ('foundry', 1450, true),
+  ('marsh-scout', 1050, true),
   ('cap', 120, true),
   ('helmet', 180, true),
   ('chrome', 220, true),
