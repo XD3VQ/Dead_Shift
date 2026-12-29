@@ -303,7 +303,7 @@ const $=id=>document.getElementById(id),canvas=$('world'),c=canvas.getContext('2
 bg.width=640;bg.height=360;h.scale(3,3);
 let g=c,seed=10;
 const rand=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296,
-R=(x,y)=>x+rand()*(y-x),I=(x,y)=>Math.floor(R(x,y+1)),pick=a=>a[Math.floor(rand()*a.length)],clamp=(x,a,z)=>Math.max(a,Math.min(z,x)),D=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),ang=(p,q)=>Math.atan2(q.y-p.y,q.x-p.x),tau=Math.PI*2;
+R=(x,y)=>x+rand()*(y-x),I=(x,y)=>Math.floor(R(x,y+1)),pick=a=>a[Math.floor(rand()*a.length)],clamp=(x,a,z)=>Math.max(a,Math.min(z,x)),D=(p,q)=>Math.hypot(arenaDelta(p.x-q.x,W),arenaDelta(p.y-q.y,H)),ang=(p,q)=>Math.atan2(arenaDelta(q.y-p.y,H),arenaDelta(q.x-p.x,W)),tau=Math.PI*2;
 function box(x,y,w,d,k){g.fillStyle=k;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(d))}
 function disk(x,y,r,k,s=r){g.beginPath();g.ellipse(x,y,r,s,0,0,tau);g.fillStyle=k;g.fill()}
 function line(x,y,u,v,k,w=1){g.beginPath();g.strokeStyle=k;g.lineWidth=w;g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
@@ -1385,10 +1385,18 @@ function note(s){msg=s;mt=1.65}
 function valid(x,y,r,wrap=false){
 return (wrap||x>=16+r&&x<=W-16-r&&y>=16+r&&y<=H-16-r)&&!walls.some(([a,b,w,d])=>x>a-r&&x<a+w+r&&y>b-r&&y<b+d+r)}
 const wrapCoordinate=(value,size)=>((value%size)+size)%size;
+function arenaDelta(delta,size){
+  if(!wideArena()||Math.abs(delta)<=size/2)return delta;
+  return delta-Math.round(delta/size)*size;
+}
+function visibleWorldPosition(q){
+  const centerX=cam.x+320,centerY=cam.y+180;
+  return {x:centerX+arenaDelta(q.x-centerX,W),y:centerY+arenaDelta(q.y-centerY,H)};
+}
 function move(q,x,y){
-const blocked=(u,v)=>bossZones.some(o=>o.kind==='wall'&&o.delay<=0&&Math.abs(u-o.x)<14+q.r&&Math.abs(v-o.y)<40*o.scale+q.r)&&
-!bossZones.some(o=>o.kind==='wall'&&o.delay<=0&&Math.abs(q.x-o.x)<14+q.r&&Math.abs(q.y-o.y)<40*o.scale+q.r);
-const wrap=wideArena()&&q===p;
+const blocked=(u,v)=>bossZones.some(o=>o.kind==='wall'&&o.delay<=0&&Math.abs(arenaDelta(u-o.x,W))<14+q.r&&Math.abs(arenaDelta(v-o.y,H))<40*o.scale+q.r)&&
+!bossZones.some(o=>o.kind==='wall'&&o.delay<=0&&Math.abs(arenaDelta(q.x-o.x,W))<14+q.r&&Math.abs(arenaDelta(q.y-o.y,H))<40*o.scale+q.r);
+const wrap=wideArena();
 const nextX=wrap?wrapCoordinate(q.x+x,W):q.x+x;
 const nextY=wrap?wrapCoordinate(q.y+y,H):q.y+y;
 if(valid(nextX,q.y,q.r,wrap)&&!blocked(nextX,q.y))q.x=nextX;
@@ -1396,32 +1404,56 @@ if(valid(q.x,nextY,q.r,wrap)&&!blocked(q.x,nextY))q.y=nextY
 }
 function free(x,y,r=10){for(let i=0;i<1000;i++){
 let u=x+Math.round(R(-1,1)*i*.3),v=y+Math.round(R(-1,1)*i*.3);
+if(wideArena()){u=wrapCoordinate(u,W);v=wrapCoordinate(v,H)}
 if(valid(u,v,r))return {x:u,y:v}}
 return {x:640,y:360}}
 function wallDist(x,y,dx,dy,len){
 dx=dx||1e-8;dy=dy||1e-8;
-for(let [a,b,w,d] of walls){
-let x1=(a-x)/dx,x2=(a+w-x)/dx,y1=(b-y)/dy,y2=(b+d-y)/dy;
-let near=Math.max(Math.min(x1,x2),Math.min(y1,y2)),far=Math.min(Math.max(x1,x2),Math.max(y1,y2));if(near<=far&&far>=0)len=Math.min(len,Math.max(0,near))}
+const endX=x+dx*len,endY=y+dy*len;
+const minCol=wideArena()?Math.floor(Math.min(x,endX)/W):0;
+const maxCol=wideArena()?Math.floor(Math.max(x,endX)/W):0;
+const minRow=wideArena()?Math.floor(Math.min(y,endY)/H):0;
+const maxRow=wideArena()?Math.floor(Math.max(y,endY)/H):0;
+for(let col=minCol;col<=maxCol;col++)for(let row=minRow;row<=maxRow;row++){
+  const u=x-col*W,v=y-row*H;
+  for(const [a,b,w,d] of walls){
+    const x1=(a-u)/dx,x2=(a+w-u)/dx,y1=(b-v)/dy,y2=(b+d-v)/dy;
+    const near=Math.max(Math.min(x1,x2),Math.min(y1,y2));
+    const far=Math.min(Math.max(x1,x2),Math.max(y1,y2));
+    if(near<=far&&far>=0)len=Math.min(len,Math.max(0,near));
+  }
+}
 return len}
-function clearPath(z,q,r=0){let d=D(z,q),dx=(q.x-z.x)/(d||1),dy=(q.y-z.y)/(d||1);
-for(let j of r?[-r,r]:[0])if(wallDist(z.x-dy*j,z.y+dx*j,dx,dy,d)<d)return false;return true}
+function clearPath(z,q,r=0){
+const x=arenaDelta(q.x-z.x,W),y=arenaDelta(q.y-z.y,H),d=Math.hypot(x,y),dx=x/(d||1),dy=y/(d||1);
+for(const j of r?[-r,r]:[0])if(wallDist(z.x-dy*j,z.y+dx*j,dx,dy,d)<d)return false;return true}
 let grids=[],teamGrids=[],pathTimer=0;
 function mapGrid(radius){
 const cols=W/8,size=cols*(H/8);
 const validCells=new Uint8Array(size);
-for(let i=0;i<size;i++)validCells[i]=valid((i%cols)*8+4,Math.floor(i/cols)*8+4,radius);
+for(let i=0;i<size;i++)validCells[i]=valid((i%cols)*8+4,Math.floor(i/cols)*8+4,radius,wideArena());
 return {cols,validCells,dist:new Int16Array(size),queue:new Uint16Array(size)}}
 function route({cols,validCells,dist,queue},target=p){
 let end=0,min=1e9,origin=0;dist.fill(9999);
 for(let i=0;i<validCells.length;i++)if(validCells[i]){let a=((i%cols)*8+4-target.x)**2+(Math.floor(i/cols)*8+4-target.y)**2;if(a<min){min=a;origin=i}}
 queue[end++]=origin;dist[origin]=0;
-for(let j=0;j<end;j++){let v=queue[j];for(let k of [v+1,v-1,v+cols,v-cols])if(validCells[k]&&dist[k]===9999){queue[end++]=k;dist[k]=dist[v]+1}}}
+const wrap=wideArena(),size=validCells.length;
+for(let j=0;j<end;j++){
+  const v=queue[j],col=v%cols;
+  const right=col<cols-1?v+1:wrap?v-cols+1:-1;
+  const left=col>0?v-1:wrap?v+cols-1:-1;
+  const down=v+cols<size?v+cols:wrap?v+cols-size:-1;
+  const up=v>=cols?v-cols:wrap?v-cols+size:-1;
+  for(const k of [right,left,down,up])if(validCells[k]&&dist[k]===9999){queue[end++]=k;dist[k]=dist[v]+1}
+}}
 function steer(z,target=p,targetGrids=grids){
 if(clearPath(z,target,z.r*.97))return ang(z,target);
-let grid=targetGrids[z.r>12?2:z.r>8?1:0],i=Math.floor(z.x/8)+W/8*Math.floor(z.y/8),best=9999,a=ang(z,target);
+let grid=targetGrids[z.r>12?2:z.r>8?1:0],col=Math.floor(z.x/8),row=Math.floor(z.y/8),rows=H/8,best=9999,a=ang(z,target);
 for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){
-let k=i+u+v*grid.cols;if(grid.dist[k]>=best)continue;
+let x=col+u,y=row+v;
+if(wideArena()){x=wrapCoordinate(x,grid.cols);y=wrapCoordinate(y,rows)}
+if(x<0||x>=grid.cols||y<0||y>=rows)continue;
+let k=x+y*grid.cols;if(grid.dist[k]>=best)continue;
 let q={x:k%grid.cols*8+4,y:Math.floor(k/grid.cols)*8+4},d=D(q,z),score=grid.dist[k]+d*.054;
 if(d>1&&score<best&&clearPath(z,q,z.r*.8)){best=score;a=ang(z,q)}}
 return a}
@@ -1691,7 +1723,7 @@ function castBossAttack(z,action){
     case 'disrupt': queue('disrupt');break;
     case 'wall': queue('wall',x,y,.9,ang(z,p));break;
     case 'storm': case 'pool': case 'gravity': queue(action);break;
-    case 'trail': for(let i=0;i<3;i++)queue('pool',z.x+(x-z.x)*i*.27,z.y+(y-z.y)*i*.27,.65+i*.16);break;
+    case 'trail': for(let i=0;i<3;i++)queue('pool',z.x+arenaDelta(x-z.x,W)*i*.27,z.y+arenaDelta(y-z.y,H)*i*.27,.65+i*.16);break;
     case 'slam': case 'charge': windUp(z,action,action==='slam'?.67:.82);break;
     case 'freeze': case 'projectile': bossVolley(z,action==='freeze');break;
     case 'barrage': for(let i=0;i<3;i++)queue('burst',x+(i-1)*46,y+(i%2?18:-18),.7+i*.17);break;
@@ -1736,7 +1768,7 @@ function updateBossMove(z,dt,d){
   return true;
 }
 function bossZoneContains(o,q=p){
-  const dx=q.x-o.x,dy=q.y-o.y;
+  const dx=arenaDelta(q.x-o.x,W),dy=arenaDelta(q.y-o.y,H);
   if(o.kind==='line'||o.kind==='push'){
     const c=Math.cos(o.direction),s=Math.sin(o.direction),along=dx*c+dy*s;
     return along>=0&&along<=395&&Math.abs(dx*s-dy*c)<14*o.scale;
@@ -1764,15 +1796,16 @@ function updateBossZones(dt){
 }
 function drawBossZones(){
   for(const o of bossZones){
+    const {x,y}=visibleWorldPosition(o);
     const color=o.color+(o.delay>0?'66':'bc');
     if(o.kind==='line'||o.kind==='push'){
-      line(o.x,o.y,o.x+395*Math.cos(o.direction),o.y+395*Math.sin(o.direction),color,28*o.scale);
+      line(x,y,x+395*Math.cos(o.direction),y+395*Math.sin(o.direction),color,28*o.scale);
     }else if(o.kind==='wall'){
-      box(o.x-14,o.y-40*o.scale,28,80*o.scale,color);
+      box(x-14,y-40*o.scale,28,80*o.scale,color);
     }else{
       const radius=(o.kind==='storm'||o.kind==='gravity'?78:49)*o.scale;
-      disk(o.x,o.y,radius,o.color+(o.delay>0?'23':'53'));
-      ring(o.x,o.y,radius,color,o.kind==='wall'?5:2);
+      disk(x,y,radius,o.color+(o.delay>0?'23':'53'));
+      ring(x,y,radius,color,o.kind==='wall'?5:2);
     }
   }
 }
@@ -2396,7 +2429,7 @@ for(let j=0;j<gun.n;j++){
 let a=p.a+gun.spread*(gun.n===1?R(-1,1):((j+.5)/gun.n*2-1)+R(-.07,.07)),dx=Math.cos(a),dy=Math.sin(a),len=wallDist(p.x,p.y,dx,dy,gun.range),hits=[];
 for(let z of sharedCompetitive()?hostileTargets().concat(sharedOpponents()):hostileTargets()){
 if(z.hp<=0)continue;
-let x=z.x-p.x,y=z.y-p.y,d=x*dx+y*dy,side=x*dy-y*dx,r=z.r+1.8;
+let x=arenaDelta(z.x-p.x,W),y=arenaDelta(z.y-p.y,H),d=x*dx+y*dy,side=x*dy-y*dx,r=z.r+1.8;
 if(d>=0&&Math.abs(side)<r){let dist=Math.max(0,d-Math.sqrt(r*r-side*side));if(dist<len)hits.push({z,dist})}}
 hits.sort((a,b)=>a.dist-b.dist);let selected=hits.slice(0,hasPerk(k,'penetration')?2:1),travel=selected.length?selected[0].dist:len,x=p.x+dx*travel,y=p.y+dy*travel;
 let trail=cosmeticColor('Bullet Trail',undefined);
@@ -2511,7 +2544,7 @@ if(z.rush>0){
 z.rush-=dt;let slow=enemySlowFactor(z),x=z.x,y=z.y;move(z,dt*235*slow*Math.cos(z.aim),dt*235*slow*Math.sin(z.aim));
 if(D(z,p)<z.r+8)wound(enemyDamage(z));
 if(sharedActive)for(const {player} of sharedPeers.values())if(player&&player!==p&&D(z,player)<z.r+8)crossfire(player,enemyDamage(z));
-if(z.rush<=0||Math.hypot(z.x-x,z.y-y)<dt*147){z.rush=0;z.stun=.74;burst(z.x,z.y,gold,14)}continue}
+if(z.rush<=0||Math.hypot(arenaDelta(z.x-x,W),arenaDelta(z.y-y,H))<dt*147){z.rush=0;z.stun=.74;burst(z.x,z.y,gold,14)}continue}
 let victim=null,closest=Math.min(d,88);
 if(z.t<2)for(let u of [...humans,...(sharedActive?sharedPlayers().filter(q=>q!==p):[])]){let v=D(u,z);if(v<closest&&u.hp>0&&clearPath(z,u,z.r)){closest=v;victim=u}}
 if(victim){
@@ -2531,9 +2564,9 @@ if(z.t===2&&sight&&d<125){a=ang(z,p);v=d<66?-18:0}
 else if(sight)a=pressureAngle(z,d,a);
 if(d<z.r+6&&v>0)v=0;
 z.a=a;let sx=0,sy=0;
-for(let e of foes){let dx=z.x-e.x,dy=z.y-e.y,gap=e.r+z.r+1;if(Math.abs(dx)>gap||Math.abs(dy)>gap)continue;let dist=Math.hypot(dx,dy);if(dist>0&&dist<gap){sx+=dx*(gap-dist)/dist;sy+=dy*(gap-dist)/dist}}
+for(let e of foes){let dx=arenaDelta(z.x-e.x,W),dy=arenaDelta(z.y-e.y,H),gap=e.r+z.r+1;if(Math.abs(dx)>gap||Math.abs(dy)>gap)continue;let dist=Math.hypot(dx,dy);if(dist>0&&dist<gap){sx+=dx*(gap-dist)/dist;sy+=dy*(gap-dist)/dist}}
 move(z,(Math.cos(a)*v+sx*4)*dt,(Math.sin(a)*v+sy*4)*dt)}
-hazards=hazards.filter(o=>{o.l-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.l<=0||!valid(o.x,o.y,2))return false;if(sharedActive)for(const {player} of sharedPeers.values())if(player?.hp>0&&player!==p&&D(o,player)<11){crossfire(player,o.damage||13);return false}if(D(o,p)<11){wound(o.damage||13);if(o.freeze)p.bossSlow=.75;burst(o.x,o.y,o.bossColor||green,11);return false}return true})}
+hazards=hazards.filter(o=>{o.l-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;if(wideArena()){o.x=wrapCoordinate(o.x,W);o.y=wrapCoordinate(o.y,H)}if(o.l<=0||!valid(o.x,o.y,2,wideArena()))return false;if(sharedActive)for(const {player} of sharedPeers.values())if(player?.hp>0&&player!==p&&D(o,player)<11){crossfire(player,o.damage||13);return false}if(D(o,p)<11){wound(o.damage||13);if(o.freeze)p.bossSlow=.75;burst(o.x,o.y,o.bossColor||green,11);return false}return true})}
 function update(dt){
 if(sharedCompetitive())respawnSharedPlayer(p,dt);
 if(sharedActive)moveSharedPlayers(dt);
@@ -3179,11 +3212,17 @@ ring(x,y,58+Math.sin(tick*3)*3,'#79ffc684');
 for(let j=0;j<8;j++){let a=j*tau/8;disk(x+56*Math.cos(a),y+56*Math.sin(a),2.6,mint)}
 ring(x,y,44,ivory,4,Math.min(1,extracted/3))}
 for(let o of loot){
+const q=visibleWorldPosition(o);local(q.x-o.x,q.y-o.y);
 if(o.born&&elapsed-o.born<4){let f=(elapsed-o.born)%1;ring(o.x,o.y,12+8*f,lootColorFor(o)+'7e',1.2)}
-if(elapsed-(o.born??elapsed)>8){c.save();c.globalAlpha=.45+.55*Math.abs(Math.sin(elapsed*18));drop(o);c.restore()}else drop(o)}
-for(let z of foes)if(z.wind>0)warn(z);
+if(elapsed-(o.born??elapsed)>8){c.save();c.globalAlpha=.45+.55*Math.abs(Math.sin(elapsed*18));drop(o);c.restore()}else drop(o);out()}
+for(const z of foes)if(z.wind>0){
+const q=visibleWorldPosition(z);local(q.x-z.x,q.y-z.y);warn(z);out();
+}
 for(let z of foes){
-if(z.hp<=0||Math.abs(z.x-cam.x-320)>356||Math.abs(z.y-cam.y-180)>209)continue;
+if(z.hp<=0)continue;
+const q=visibleWorldPosition(z);
+if(Math.abs(q.x-cam.x-320)>356||Math.abs(q.y-cam.y-180)>209)continue;
+local(q.x-z.x,q.y-z.y);
 if(z.t===4)drawBossArmor(z);
 else if(powerupActive('changingTeams'))ring(z.x,z.y,z.r+4,mint,1.5);
 if(z.crow){const flap=3+Math.abs(Math.sin(tick*17))*8;line(z.x-flap,z.y-4,z.x,z.y+3,'#d6a9ff',2);line(z.x,z.y+3,z.x+flap,z.y-4,'#d6a9ff',2)}
@@ -3192,8 +3231,8 @@ else zombie(z);
 if(z.t===4)drawBossSilhouette(z);
 if(z.miniBoss!==undefined)ring(z.x,z.y,z.r+5,minibosses[z.miniBoss].color,2);
 if(z.disguise)ring(z.x,z.y,19,bossById[z.disguise].color,1.3);
-if(z.stun>0){for(let j=0;j<3;j++){let a=tick*6+j*tau/3;box(z.x+Math.cos(a)*9,z.y-z.r+Math.sin(a)*3-6,3,2,blue)}}}
-for(let o of hazards){const color=o.bossColor||green;line(o.x,o.y,o.x-o.vx*.085,o.y-o.vy*.085,color+'7d',4);glow(o.x,o.y,14,color+'bb');disk(o.x,o.y,4,color);disk(o.x,o.y,2,ivory)}
+if(z.stun>0){for(let j=0;j<3;j++){let a=tick*6+j*tau/3;box(z.x+Math.cos(a)*9,z.y-z.r+Math.sin(a)*3-6,3,2,blue)}}out()}
+for(let o of hazards){const {x,y}=visibleWorldPosition(o),color=o.bossColor||green;line(x,y,x-o.vx*.085,y-o.vy*.085,color+'7d',4);glow(x,y,14,color+'bb');disk(x,y,4,color);disk(x,y,2,ivory)}
 fieldFX();if(p.inv>0)ring(p.x,p.y,13,p.dash>0?gold:'#bcf9ff9a');
 if(powerupActive('shield')){ring(p.x,p.y,17,'#61c9ffcc',2.2);glow(p.x,p.y,24,'#61c9ff26')}
 let aura=profile.equipped['Player Aura'];if(aura){glow(p.x,p.y,25,cosmeticColor('Player Aura','#52e9e0')+'66');ring(p.x,p.y,18,cosmeticColor('Player Aura','#52e9e0')+'aa',1.4)}
@@ -3207,8 +3246,12 @@ disk(q.x,q.y,reviveRadius,'#ffce5722');
 ring(q.x,q.y,reviveRadius,gold,1.6);
 ring(q.x,q.y,reviveRadius-4,mint,2,(q.reviveHeld||0)/reviveSeconds);
 }
-if(p.hp>0)hero(p);for(let s of shots)line(s.u,s.v,s.x,s.y,s.color||'#ffe996bf',s.color?1.4:.9);
-for(let s of sparks)box(s.x,s.y,2,1,s.k);
+if(p.hp>0)hero(p);
+for(const s of shots){
+  const q=visibleWorldPosition({x:s.u,y:s.v});
+  line(q.x,q.y,q.x+s.x-s.u,q.y+s.y-s.v,s.color||'#ffe996bf',s.color?1.4:.9);
+}
+for(const s of sparks){const q=visibleWorldPosition(s);box(q.x,q.y,2,1,s.k)}
 drawCombat();
 if(shock){let f=shock.t/.55,r=113*Math.sqrt(f);g.save();g.globalAlpha=1-f;disk(shock.x,shock.y,r,'#43eaff44');ring(shock.x,shock.y,r,blue,4);ring(shock.x,shock.y,r*.84,ivory,2);glow(shock.x,shock.y,130,'#56caff5d');g.restore()}
 drawAir();out();if(themedArena())drawEnvironmentWeather();else rain();
@@ -3250,7 +3293,7 @@ if(held>0)bar(260,275,120,held/generatorHoldTime,mint);
 }
 for(let o of loot){let x=o.x-cam.x,y=o.y-cam.y;if(y>59&&y<316&&x>15&&x<625&&(D(p,o)<70||(o.born&&elapsed-o.born<4))){let label=o.kind==='powerup'?(powerupDefinitions.find(v=>v.id===o.power)?.short||'POWER') : ['MED KIT','ARMOR','AMMO'][o.t];tag(label,x,y-17,lootColorFor(o),7)}}
 for(let z of foes)if(z.wind>0&&z.attack!=='bite'){
-let x=z.x-cam.x,y=z.y-cam.y;
+const q=visibleWorldPosition(z),x=q.x-cam.x,y=q.y-cam.y;
 if(y>56&&y<318&&x>0&&x<640)tag(z.attack.toUpperCase(),x,y-z.r-12,z.attack==='acid'?green:gold,7.3)}
 for(let o of pops){h.save();h.globalAlpha=Math.min(1,o.life*4);h.shadowColor='#000';h.shadowBlur=4;text('+'+o.n,o.x-cam.x,o.y-cam.y-24*(.57-o.life),gold,8,'center');h.restore()}
 if(padZone){
