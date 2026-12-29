@@ -51,14 +51,6 @@ b{color:#ffce57}
 #opts{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
 [hidden]{display:none!important}
 #hud{pointer-events:none;image-rendering:auto}
-#weapon-icons{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:hidden}
-#stage.game-playing.touch-input #weapon-icons{display:block}
-#weapon-icons g{color:#fff6db}
-#weapon-icons g[data-selected]{color:#ffce57}
-#weapon-icons circle{fill:#081318ed;stroke:#a6bfca;stroke-width:1.15}
-#weapon-icons [data-selected] circle{fill:#58421f;stroke:#ffce57;stroke-width:1.65}
-  .touch-preview [data-weapon-icon] svg{width:78%;height:78%}
-.touch-preview [data-weapon-icon] path{fill:currentColor;stroke:none}
 
 #stage.game-active{touch-action:none} #hud{z-index:1} #menu,#modal{z-index:2} #tools{z-index:3}
 #sub{font:600 1.08cqw/1.5 'Segoe UI',Arial;margin:.9cqw 0 1.4cqw;width:40cqw}
@@ -168,6 +160,7 @@ main{width:min(100vw,177.7778dvh)}
   .touch-editor-open .touch-preview{inset:auto;left:50%;top:50%;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
 }
 .touch-pause-zone{position:absolute;left:86.71875%;top:0;width:13.28125%;height:10%;display:grid;place-items:center;background:#0a121bdd;border:1px solid #647682;color:#d6dede;font:700 clamp(9px,2vmin,14px) Consolas,monospace;pointer-events:none}
+.touch-weapon-zone{position:absolute;left:24.6875%;bottom:0;width:75.3125%;height:11.1111%;display:grid;place-items:center;background:#0a121bdd;border:1px solid #647682;color:#d6dede;font:700 clamp(9px,2vmin,14px) Consolas,monospace;pointer-events:none}
 .touch-editor-open .touch-preview button{z-index:1}
 .touch-editor-open .touch-preview button[aria-pressed=true]{z-index:2}
 #stage.touch-editor-open #opts{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));padding:0;border:0;z-index:3;pointer-events:none;justify-content:flex-end}
@@ -285,7 +278,7 @@ main{width:min(100vw,177.7778dvh)}
 <body>
 <main id="stage">
 <canvas id="world" width="640" height="360"></canvas>
-<div id="film" class="layer"></div><canvas id="hud" width="1920" height="1080"></canvas><svg id="weapon-icons" viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true"></svg>
+<div id="film" class="layer"></div><canvas id="hud" width="1920" height="1080"></canvas>
 <div class="layer" id="menu">
 <section id="leaderboardPanel" aria-labelledby="leaderboardHeading" tabindex="-1">
   <div class="rank-header">
@@ -3497,7 +3490,6 @@ $('stage').hidden=multiplayerScreen;
 if(!multiplayerScreen)$('mp-social').replaceChildren();
 
 $('stage').classList.toggle('game-active',gameActive);
-$('stage').classList.toggle('game-playing',m==='play');
 syncTouchFit();
 $('stage').classList.toggle('dialog-open',!menuVisible&&!gameActive);
 scheduleDialogViewport();
@@ -3615,10 +3607,8 @@ function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=profile.settings.aimAssist,facing=0;
 const sticks=[{x:76,y:245,id:null,dx:0,dy:0},{x:564,y:245,id:null,dx:0,dy:0}];
 const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT'],[422,191,'SKILL'],[616,292,'SHOOT']];
-const weaponControlStart=2+actions.length;
-const pauseArea={x:555,y:0,w:85,h:36};
-const touchDefaults=[['MOVE',76,245,43],['FIRE',564,245,43],...actions.map(([x,y,name])=>[name,x,y,20]),
-  ...guns.map((gun,i)=>[gun.name.toUpperCase(),184+65*i,337,17])];
+const pauseArea={x:555,y:0,w:85,h:36},weaponBarTop=320,weaponBarLeft=158;
+const touchDefaults=[['MOVE',76,245,43],['FIRE',564,245,43],...actions.map(([x,y,name])=>[name,x,y,20])];
 const touchSettingsKey='deadshift-touch-layout-1';
 const touchIcons=Object.fromEntries(Object.entries({
   MOVE:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3',
@@ -3629,18 +3619,13 @@ const touchIcons=Object.fromEntries(Object.entries({
   PULSE:'M2 12h5l3-7 4 14 3-7h5',
   LOAD:'M20 10A8 8 0 0 0 6 6L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5',
   NEXT:'M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4',
-  SKILL:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z',
-  PISTOL:'M3 6H21V11H12L9 19H4L6 11H3Z',
-  SMG:'M1 8H5V5H18V7H23V10H15V12H13L15 19H10L9 12H6V15H1Z M15 12H12V14H16Z',
-  SHOTGUN:'M1 12L6 9H9V6H23V9H16V12H10L5 17H1Z M11 10H14V11H11Z',
-  RIFLE:'M1 8H7L9 5H15L17 7H23V9H17L15 11H13L16 17H12L10 11H7L5 15H1Z M9 7H13V8H9Z'
+  SKILL:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z'
 }).map(([name,d])=>[name,{d,path:new Path2D(d)}]));
 function touchIconName(index){
   return index===1?(touchSettings.separateFire?'AIM':'SHOOT'):touchDefaults[index][0];
 }
 function touchIconMarkup(index){
-  const style=index>=weaponControlStart?' fill="currentColor" fill-rule="evenodd" stroke="none"':'';
-  return '<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><path'+style+' d="'+touchIcons[touchIconName(index)].d+'"/></svg>';
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><path d="'+touchIcons[touchIconName(index)].d+'"/></svg>';
 }
 function drawTouchIcon(index,x,y,size,ratio,color){
   h.save();h.translate(x,y);h.scale(size*ratio/24,size/24);h.translate(-12,-12);
@@ -3674,6 +3659,10 @@ function limitTouchControl(index,control){
     const left=pauseArea.x-radiusX,below=pauseArea.h+radius;
     if(x-left<=below-y)x=left;else y=below;
   }
+  if(x+radiusX>weaponBarLeft&&y+radius>weaponBarTop){
+    const left=weaponBarLeft-radiusX,above=weaponBarTop-radius;
+    if(left>=radiusX&&x-left<=y-above)x=left;else y=above;
+  }
   return {size,x,y};
 }
 let touchSettings=readTouchSettings(),shootPointer=null;
@@ -3683,7 +3672,6 @@ function saveTouchSettings(){
 }
 function syncTouchFit(){
   $('stage').classList.toggle('touch-fill',mobile&&touchSettings.fill);
-  $('stage').classList.toggle('touch-input',mobile);
 }
 function applyTouchLayout(){
   for(let i=0;i<sticks.length;i++)Object.assign(sticks[i],touchSettings.controls[i]);
@@ -3693,8 +3681,8 @@ applyTouchLayout();
 function showTouchSettings(){
   const returnMode=mode;
   dialog('touch-settings','Settings','Touch controls',
-    '<div class="touch-preview" id="touch-preview" aria-label="Control layout preview"><span class="touch-pause-zone">PAUSE</span>'+touchDefaults.map(([name],i)=>
-      '<button type="button" data-touch-control="'+i+'"'+(i>=weaponControlStart?' data-weapon-icon':'')+' aria-label="'+name+'" aria-pressed="false">'+touchIconMarkup(i)+'</button>').join('')+'</div>'+
+    '<div class="touch-preview" id="touch-preview" aria-label="Control layout preview"><span class="touch-pause-zone">PAUSE</span><span class="touch-weapon-zone">WEAPON BAR</span>'+touchDefaults.map(([name],i)=>
+      '<button type="button" data-touch-control="'+i+'" aria-label="'+name+'" aria-pressed="false">'+touchIconMarkup(i)+'</button>').join('')+'</div>'+
     '<details class="touch-editor-tools"><summary>Control settings</summary><p>Drag an icon to move it.</p><div class="touch-edit-fields"><label><span>Control</span><select id="touch-control">'+touchDefaults.map(([name],i)=>
       '<option value="'+i+'">'+name+'</option>').join('')+'</select></label>'+
     '<label><span>Size</span><input id="touch-size" type="range" min="70" max="150" step="5"><output id="touch-size-value"></output></label>'+
@@ -3814,15 +3802,19 @@ e.preventDefault();mobile=true;syncTouchFit();
 if(mode==='map'){setMode('play');return}
 let q=phonePoint(e),{x,y}=q;
 if(y<pauseArea.h&&x>pauseArea.x){pause();return}
+if(y>=weaponBarTop&&x>=weaponBarLeft){
+  if(x>=171&&x<482)equip(Math.floor((x-171)/78));
+  else if(x>=482)reload();
+  return;
+}
 const ratio=touchShapeRatio();
 const distance=control=>Math.hypot((x-control.x)/ratio,y-control.y);
 let hit=-1,nearest=Infinity;
 for(const [i,control] of touchSettings.controls.entries()){
-  if(i>=2&&i<weaponControlStart&&!touchActionVisible(i-2))continue;
+  if(i>=2&&!touchActionVisible(i-2))continue;
   const d=distance(control);
   if(d<=touchDefaults[i][3]*control.size/100&&d<nearest){hit=i;nearest=d}
 }
-if(hit>=weaponControlStart){equip(hit-weaponControlStart);return}
 if(hit<0){
   if(y<36&&x>465){assist=!assist;profile.settings.aimAssist=assist;try{localStorage.setItem('deadshift-aim',assist?'on':'off')}catch{}saveProfile();requestCloudSave();return}
   if(!sharedActive&&x>=530&&y<111){setMode('map');return}
@@ -3865,30 +3857,11 @@ actions.forEach((_,i)=>{
   drawTouchIcon(i+2,x,y-(status?4*scale:0),19*scale,ratio,color);
   if(status)text(status,x,y+10*scale,color,7*scale,'center');
 });
-const infinite=powerupActive('chaingun')||powerupActive('infiniteAmmo');
-text(p.reload?'RELOAD':(infinite?'∞':p.ammo[p.gun])+' / '+(infinite||!p.gun?'∞':p.stock[p.gun]),440,16,gold,9,'center');
-panel(465,0,175,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
-drawWeaponPicker(ratio);
+panel(423,0,217,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
+panel(158,323,482,37,'#081318');
+guns.forEach((v,i)=>{let x=171+78*i,k=i===p.gun?gold:ivory;panel(x+1,325,76,34,i===p.gun?'#433a23':'#13222a');text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase()+' LV'+weaponLevel(i),x+39,338,k,8,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[i])+' / '+(i?p.stock[i]:'∞'),x+39,350,k,8,'center')});
+text(p.reload?'RELOADING':powerupActive('chaingun')?'CHAIN GUN':'RELOAD',561,333,ivory,7.2,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[p.gun])+' / '+(powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.gun?p.stock[p.gun]:'∞'),561,348,gold,12,'center');
 h.restore()}
-const weaponPicker=$('weapon-icons');
-weaponPicker.innerHTML=guns.map((_,i)=>
-  '<g><circle r="17"/><path transform="translate(-13.5 -13.5) scale(1.125)" fill="currentColor" fill-rule="evenodd" stroke="none" d="'+touchIcons[touchIconName(weaponControlStart+i)].d+'"/></g>'
-).join('');
-let weaponPickerLayout='',weaponPickerSelection=-1;
-function drawWeaponPicker(ratio){
-  const controls=touchSettings.controls.slice(weaponControlStart);
-  const key=controls.map(({x,y,size})=>[x,y,size].join(',')).join('/')+'/'+ratio;
-  if(key!==weaponPickerLayout){
-    weaponPickerLayout=key;
-    controls.forEach(({x,y,size},i)=>{
-      weaponPicker.children[i].setAttribute('transform','translate('+x+' '+y+') scale('+(ratio*size/100)+' '+(size/100)+')');
-    });
-  }
-  if(p.gun!==weaponPickerSelection){
-    weaponPickerSelection=p.gun;
-    for(const [i,icon] of Array.from(weaponPicker.children).entries())icon.toggleAttribute('data-selected',i===p.gun);
-  }
-}
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')mobile=true},true);
 addEventListener('pointermove',e=>{
 if(e.pointerType==='touch'){let s=sticks.find(a=>a.id===e.pointerId);if(s)dragStick(s,phonePoint(e))}
