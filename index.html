@@ -1856,6 +1856,8 @@ function unlockAchievement(id){if(sharedActive)return;if(!profile.achievements.i
 const variants=['Regular','Holdout','Mayhem','Endless'],difficulties=['Easy','Normal','Nightmare'];
 const descriptions=['Two-minute run. Hold the pad for 3s in the final 30 seconds.','No extraction. Survive the Warden and the full two minutes.','Extra ambushes and airstrikes. Catch the last chopper.','No time limit. Survive rising waves and a boss every fourth wave.'];
 const pink='#ff739f',aqua='#43f1e4';
+const generatorRadius=32,generatorHoldTime=3;
+let generator=null;
 let variant=0,difficulty=0,humans=[],schedule=[],cache=null,flight=null,strikes=[],dark=0,radio=null,raiderKills=0,saves=0,rotorBeat=0,smoke=[],raidSerial=0;
 // Endless shares the opening ninety seconds with Regular. From wave four
 // onward a fresh pair of encounters and a reinforcement group roll each wave.
@@ -1922,12 +1924,12 @@ $('start').focus({preventScroll:true});
 });
 document.querySelectorAll('[data-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.diff)));
 document.querySelectorAll('[data-rank-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.rankDiff)));
-function objective(){if(bossRush)return 'Defeat all twelve bosses';if(isEndless())return (boss&&boss.hp>0?'Evade '+bossSpec(boss).name:'Keep moving')+' • Wave '+(waveNumber()+1)+' in '+Math.max(1,Math.ceil(30-waveProgress()*30))+'s';return variant===1&&level===3?'Stay alive until 00:00':duties[level]}
+function objective(){if(generator)return 'Restart the generator';if(bossRush)return 'Defeat all twelve bosses';if(isEndless())return (boss&&boss.hp>0?'Evade '+bossSpec(boss).name:'Keep moving')+' • Wave '+(waveNumber()+1)+' in '+Math.max(1,Math.ceil(30-waveProgress()*30))+'s';return variant===1&&level===3?'Stay alive until 00:00':duties[level]}
 function phaseName(){if(isEndless()&&waveNumber()>=4)return endlessNames[waveNumber()%4];return variant===1&&level===3?'LAST STAND':stages[level]}
 function broadcast(title,detail,color=gold,seconds=3.7){
 radio={title,detail,color,until:elapsed+seconds};fx(600,1170,.084,.19,'square');fx(1200,850,.14,.15,'triangle',.1)}
 function arrange(){
-humans=[];strikes=[];smoke=[];radio=cache=flight=null;dark=raiderKills=saves=rotorBeat=raidSerial=0;
+humans=[];strikes=[];smoke=[];radio=cache=flight=generator=null;dark=raiderKills=saves=rotorBeat=raidSerial=0;
 let opener=pick(['raiders','marksman','cache']);
 let other=opener==='cache'?pick(['raiders','marksman']):'cache';
 let aid=pick(['medic','ranger']);
@@ -1975,7 +1977,10 @@ let angle=a+i*2.4,d=i?R(57,133):0;
 strikes.push({x:p.x+Math.cos(angle)*d,y:p.y+Math.sin(angle)*d,r:i?36:42,wait:1.58+i*.18,hit:false})}
 fx(310,970,1.42,.14,'sawtooth')}
 if(type==='blackout'){
-dark=6.5;broadcast('POWER FAILURE','Runners incoming • keep moving',purple);
+if(!generator){
+generator={...eventSpot(85,155),started:elapsed,held:0};
+broadcast('POWER FAILURE','Find the generator and hold its zone for 3 seconds',purple,4.5);
+}
 wave(1,1,1,1);fx(255,38,.65,.45,'triangle');fx(780,60,.45,.62,'noise')}}
 function hostileTargets(){return humans.length?foes.concat(humans.filter(v=>!v.ally)):foes}
 function downHuman(u,credited){
@@ -2048,6 +2053,20 @@ if(!see||!visible||d>176)shift(u,steer(u),66,dt);
 else if(d<88)shift(u,a+Math.PI,37,dt);
 else shift(u,a+u.side*Math.PI/2,24,dt)}
 humans=humans.filter(u=>u.hp>0&&elapsed<u.until)}
+function updateGenerator(dt){
+if(!generator)return;
+if(!valid(generator.x,generator.y,12)){
+const next=eventSpot(85,155);
+generator.x=next.x;generator.y=next.y;generator.held=0;
+}
+const operators=sharedActive?[p,...sharedPlayers()]:[p];
+generator.held=operators.some(q=>q.hp>0&&D(q,generator)<=generatorRadius&&clearPath(q,generator))?generator.held+dt:0;
+if(generator.held+1e-7<generatorHoldTime)return;
+generator=null;
+dark=0;
+broadcast('POWER RESTORED','Generator online',mint,3);
+chime()
+}
 function airUpdate(dt){
 dark=Math.max(0,dark-dt);
 while(schedule.length&&elapsed>=schedule[0][0]){
@@ -2113,11 +2132,20 @@ let u=x+dir*(69+arrival*264),v=y-85-Math.sin(tick*2)*3;
 line(u,v,x,y,'#98ffe189',1);helicopter(u,v,Math.atan2(y-v,x-u),true)}
 }
 function fieldFX(){
-if(dark>0){
-let fade=clamp(Math.min(dark,6.5-dark)*3,0,1);
+if(generator||dark>0){
+const fade=generator?clamp((elapsed-generator.started)*3,0,1):clamp(Math.min(dark,6.5-dark)*3,0,1);
 let a=c.createRadialGradient(p.x,p.y,30,p.x,p.y,188);
 a.addColorStop(0,'#03091700');a.addColorStop(1,'#010715dd');
 c.save();c.globalAlpha=fade;c.fillStyle=a;c.fillRect(cam.x,cam.y,640,360);c.restore();beam(p,232)}
+if(generator){
+const {x,y,held}=generator;
+disk(x,y,generatorRadius,'#ffcf5722');ring(x,y,generatorRadius,'#ffcf57a0',1.4);
+if(held>0)ring(x,y,generatorRadius+3,mint,2.6,held/generatorHoldTime);
+box(x-11,y-8,22,16,ink);box(x-9,y-7,18,13,'#4b5b60');
+box(x-8,y-6,16,3,'#d2a752');box(x+4,y-1,3,3,held>0?mint:red);
+for(let i=0;i<3;i++)box(x-7+i*3,y-1,1,5,'#182a31');
+glow(x,y,29,'#ffba514b');
+}
 for(let o of strikes){
 if(o.wait>0){disk(o.x,o.y,o.r,'#ff302837');ring(o.x,o.y,o.r,red,1.5);ring(o.x,o.y,o.r*Math.min(1,o.wait/1.6),gold);box(o.x-6,o.y-1,12,2,red);box(o.x-1,o.y-6,2,12,red)}
 else{let f=-o.wait/.6;g.save();g.globalAlpha=1-f;glow(o.x,o.y,84,'#ff7c39ef');ring(o.x,o.y,o.r*(.65+f),gold,3);disk(o.x,o.y,22*(1-f),'#ffe5a8');g.restore()}}
@@ -2168,7 +2196,7 @@ if(s){button.textContent='▶ Continue  /  '+variants[s.variant]+'  '+(s.variant
 $('save').onclick=()=>{
 if(mode!=='pause'||bossRush||sharedActive)return;
 saveProfile();profileDirty=false;requestCloudSave();
-let s={version:1,variant,difficulty,level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,bossZones,grenade,blast,shock,padZone,humans,cache:cache?{...cache,rival:cache.rival?.id}:null,flight,radio,schedule,dark,raiderKills,saves,raidSerial,strikes,rotorBeat,powerups,powerBalanceStacks,shieldDurability,chaingunPreviousGun,throwableInventory,throwableSelection,blackHoles,decoys,molotovs,mapLayout,environmentSeed,timedMap,mapWarning,wardenDeaths,lastWaveReward,lastSurvivalReward,runChallenges};
+let s={version:1,variant,difficulty,level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,bossZones,grenade,blast,shock,padZone,humans,cache:cache?{...cache,rival:cache.rival?.id}:null,flight,radio,schedule,dark,generator,raiderKills,saves,raidSerial,strikes,rotorBeat,powerups,powerBalanceStacks,shieldDurability,chaingunPreviousGun,throwableInventory,throwableSelection,blackHoles,decoys,molotovs,mapLayout,environmentSeed,timedMap,mapWarning,wardenDeaths,lastWaveReward,lastSurvivalReward,runChallenges};
 try{
 localStorage.setItem(slot,JSON.stringify(s));
 if(!readSave())throw Error();
@@ -2185,6 +2213,7 @@ environmentSeed=Number.isInteger(s.environmentSeed)?s.environmentSeed:(s.seed>>>
 elapsed=s.elapsed;configureRunEnvironment(savedMap);
 concrete=null;city();grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);
 ({level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,grenade,blast,shock,padZone,humans,cache,flight,radio,schedule,dark,raiderKills,saves,raidSerial,strikes,rotorBeat}=s);
+generator=s.generator||null;
 for(const item of loot)if(!Number.isFinite(item.born))item.born=elapsed;
 bossZones=Array.isArray(s.bossZones)?s.bossZones:[];powerups=s.powerups||{};powerBalanceStacks=s.powerBalanceStacks||0;shieldDurability=s.shieldDurability||0;chaingunPreviousGun=s.chaingunPreviousGun||0;
 throwableInventory=s.throwableInventory||{frag:1};throwableSelection=s.throwableSelection||'frag';blackHoles=s.blackHoles||[];decoys=s.decoys||[];molotovs=s.molotovs||[];
@@ -2450,7 +2479,7 @@ else if(p.hp>0&&d){move(p,dx*dt*98,dy*dt*98);p.step+=dt*16}
 p.moveX=clamp((p.x-previousX)/dt,-130,130);p.moveY=clamp((p.y-previousY)/dt,-130,130);
 camera();p.a=aimAngle();
 if(p.reload>0){if(powerupActive('infiniteAmmo')||powerupActive('chaingun'))p.reload=0;else{p.reload-=dt;if(p.reload<=0){let k=p.gun,gun=gunStats(k),take=Math.min(p.stock[k],gun.mag-p.ammo[k]);p.stock[k]-=take;p.ammo[k]+=take;p.reload=0;fx(1390,420,.1,.28,'noise')}}}
-airUpdate(dt);if(p.hp<=0&&!sharedCompetitive()){finish('Overrun');return}
+airUpdate(dt);updateGenerator(dt);if(p.hp<=0&&!sharedCompetitive()){finish('Overrun');return}
 combatUpdate(dt);if(held||shotBuffer>0)fire();shotBuffer-=dt;
 if(shock&&(shock.t+=dt)>.55)shock=null;
 loot=loot.filter(o=>{
@@ -3089,6 +3118,18 @@ function tag(s,x,y,k=ivory,size=8){
 let w=size*.62*s.length+10;x=clamp(x,w*.5+2,638-w*.5);
 panel(x-w*.5,y-size*.82,w,size*1.65);text(s,x,y,k,size,'center')}
 function worldTags(){
+if(generator){
+const x=generator.x-cam.x,y=generator.y-cam.y;
+const visible=x>50&&x<590&&y>76&&y<310;
+if(visible)tag('GENERATOR',x,y-39,gold,8.5);
+else{
+const dx=x-320,dy=y-180,scale=Math.min(252/Math.abs(dx||.1),96/Math.abs(dy||.1));
+tag('GENERATOR',320+dx*scale,180+dy*scale,gold,8.1);
+}
+const held=generator.held;
+tag(held>0?'RESTARTING  '+Math.max(0,generatorHoldTime-held).toFixed(1)+' s':'POWER OUT  /  HOLD GENERATOR ZONE 3 s',320,263,gold,9);
+if(held>0)bar(260,275,120,held/generatorHoldTime,mint);
+}
 for(let o of loot){let x=o.x-cam.x,y=o.y-cam.y;if(y>59&&y<316&&x>15&&x<625&&(D(p,o)<70||(o.born&&elapsed-o.born<4))){let label=o.kind==='powerup'?(powerupDefinitions.find(v=>v.id===o.power)?.short||'POWER') : ['MED KIT','ARMOR','AMMO'][o.t];tag(label,x,y-17,lootColorFor(o),7)}}
 for(let z of foes)if(z.wind>0&&z.attack!=='bite'){
 let x=z.x-cam.x,y=z.y-cam.y;
@@ -3152,6 +3193,7 @@ for(let o of loot){let r=big?2.25:1.1;panel(X(o.x)-r,Y(o.y)-r,r*2,r*2,lootColorF
 for(let z of foes)if(z.hp>0)mark(z,z.t===4?(big?5:2.5):big?2:1,z.t===4?'#ff41a1':powerupActive('changingTeams')?mint:red);
 for(let u of humans){mark(u,big?5:2.5,ink);mark(u,big?3.6:1.8,u.ally?aqua:pink)}
 if(cache)mark(cache,big?4:2,gold);
+if(generator)mark(generator,big?5:3,gold);
 mark(p,big?6:3,ink);mark(p,big?4:2,ivory);
 if(big){h.beginPath();h.moveTo(X(p.x),Y(p.y));h.lineTo(X(p.x)+Math.cos(p.a)*11,Y(p.y)+Math.sin(p.a)*11);h.strokeStyle=ivory;h.lineWidth=2;h.stroke()}
 h.restore();
@@ -3841,7 +3883,7 @@ if(input.fire)fire();
 function publishSharedArena(){
 // Skip replaceable snapshots when a previous frame is still queued.
 if(sharedSocket?.bufferedAmount>0)return;
-sendShared({type:'state',state:{engine:1,variant,difficulty,level,elapsed,clock,extracted,kills,points,seed,tick,mt,msg,dark,
+sendShared({type:'state',state:{engine:1,variant,difficulty,level,elapsed,clock,extracted,kills,points,seed,tick,mt,msg,dark,generator,
 p,players:sharedPlayers(),foes,humans,shots,loot,hazards,bossZones,padZone,shock,
 grenade,blast,blackHoles,decoys,molotovs,flight,radio,strikes,cache:cache?{...cache,rival:null}:null,powerups,powerBalanceStacks,
 shieldDurability,throwableInventory,throwableSelection,environmentSeed,timedMap,mapLayout,mapWarning,environmentBannerUntil}});
@@ -3873,6 +3915,7 @@ for(const q of s.foes)smoothSharedPosition(q,previousEnemies.get(q.netEntity));
 ({variant,difficulty,level,elapsed,clock,extracted,kills,points,seed,tick,mt,msg,dark,foes,humans,shots,loot,hazards,bossZones,padZone,
 shock,grenade,blast,blackHoles,decoys,molotovs,flight,radio,strikes,cache,powerups,powerBalanceStacks,shieldDurability,
 throwableInventory,throwableSelection,environmentSeed,timedMap,mapLayout,mapWarning,environmentBannerUntil}=s);
+generator=s.generator||null;
 p=own;p.stock[0]=Infinity;
 sharedPeers.clear();
 sharedPeers.set(sharedRoom.host,{player:s.p});
