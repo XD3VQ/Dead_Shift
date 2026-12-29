@@ -318,7 +318,9 @@ for(let i=0;i<90;i++){l.save();l.translate(R(0,1000),R(0,644));l.rotate(-.61);l.
 }lettering();
 const gold='#ffcf57',ivory='#fff5db',red='#ff5544',blue='#54d3ff',green='#9cff70',ink='#091016';
 
-const W=1280,H=720,cam={x:0,y:0},mint='#68ffbd',purple='#b8a2ff';
+const sectorWidth=1280,H=720;
+let W=sectorWidth;
+const cam={x:0,y:0},mint='#68ffbd',purple='#b8a2ff';
 let walls=[],lamps=[],level=0,mode='menu',p,foes=[],loot=[],shots=[],sparks=[],hazards=[],clock=120,elapsed=0,kills=0,spawn=0,shake=0,hurt=0,tick=0,held=false,keys={},mouse={x:475,y:143},msg='',mt=0,boss=null,extracted=0;
 let grenade=null,blast=null,points=0,chain=0,streak=0,record=0,comboClock=0,pops=[],padZone=null,shock=null,nextEvent=0,shotBuffer=0;
 let powerups={},powerBalanceStacks=0,shieldDurability=0,chaingunPreviousGun=0;
@@ -421,7 +423,21 @@ const layout=[
 [53,402,42,30,3],[362,363,64,28,2],[788,390,65,29,2],[1180,339,43,32,3],
 [121,506,81,36,1],[253,467,66,29,2],[409,514,43,33,3],[517,447,83,35,0],[691,485,46,32,3],[886,496,87,37,1],[1049,452,63,28,2],[1159,542,42,33,3],
 [67,615,65,28,2],[303,593,82,37,0],[470,604,65,29,2],[660,589,87,37,1],[835,631,42,32,3],[967,578,82,35,0],[1101,623,63,28,2]];
-let concrete=null;
+let soloWave=null;
+const wideArena=()=>W>sectorWidth;
+function extendLayout(base,runSeed){
+  if(!wideArena())return base;
+  const result=[...base];
+  for(let sector=1;sector<3;sector++){
+    for(let row=0;row<5;row++)for(let col=0;col<8;col++){
+      const key=environmentHash(runSeed+sector*1009+row*31+col);
+      if(row===2||key%5===0)continue;
+      const x=sector*sectorWidth+64+col*148+key%39;
+      result.push([x,60+row*130+(key>>>8)%45,44+(key>>>16)%54,27+(key>>>12)%14,key%4]);
+    }
+  }
+  return result;
+}
 // These palettes and silhouettes are drawn directly into the cached arena canvas.
 const mapThemes=[
   {name:'Neon District',floor:'#17203a',shade:'#100f25',wall:'#30375d',light:'#52e5ff',accent:'#ff47ce',prop:'sign',weather:'spark',hazard:'Electrical surge',effect:'pulse',tone:1080},
@@ -673,7 +689,7 @@ function drawEnvironmentTerrain(){
 }
 function hazardState(zone){
   const theme=mapThemes[mapThemeIndex];
-  const age=elapsed-environmentChapter*300;
+  const age=elapsed-(soloWave?.chapterStarted??environmentChapter*300);
   const period=10-environmentTier;
   const phase=(Math.max(0,age)+zone.offset)%period;
   const active=age>=5&&phase>=period-(2.5+environmentTier*.35);
@@ -779,7 +795,6 @@ function environmentAmbience(){
 
 function city(){
 walls=mapLayout||layout;bg.width=W;bg.height=H;
-if(concrete){b.drawImage(concrete,0,0);return}
 seed=977;g=b;
 if(themedArena()){
 seed=environmentHash(environmentSeed+mapThemeIndex*1021+environmentTier*173);
@@ -811,7 +826,18 @@ for(let o of walls){obstacle(o);if(o[4]<2){let x=o[0]+o[2]-7,y=o[1]+o[3];box(x-5
 for(let x of [60,307,550,803,1040,1220])for(let y of [15,H-16]){box(x-7,y,14,2,'#fff4ae');glow(x,y,65,'#ff922d88')}
 box(0,0,W,H,'#23333d22');
 }
-concrete=document.createElement('canvas');concrete.width=W;concrete.height=H;concrete.getContext('2d').drawImage(bg,0,0);g=c}
+if(wideArena()){
+  // Both ends share a clear stretch of road, hiding the coordinate wrap.
+  const theme=themedArena()?mapThemes[mapThemeIndex]:null;
+  for(const edge of [0,W-48]){
+    box(edge,16,48,H-32,theme?.floor||'#293b42');
+    for(const y of [166,360,553]){
+      box(edge,y-25,48,50,theme?.shade||'#202f36');
+      for(const side of [-1,1])box(edge,y+side*23,48,1,theme?theme.light+'55':'#bdac6e55');
+    }
+  }
+}
+g=c}
 function regenerateObstacles(){
 if(!p)return;
 let layoutCandidates=[],oldSeed=seed;
@@ -823,17 +849,18 @@ let rectDistance=(q)=>Math.hypot(Math.max(x-q.x,0,q.x-(x+w)),Math.max(y-q.y,0,q.
 if(rectDistance(p)<58||pads.some(q=>rectDistance(q)<68)||foes.some(q=>q.hp>0&&rectDistance(q)<q.r+36))continue;
 if(layoutCandidates.some(([a,b,c,e])=>x<a+c+22&&x+w>a-22&&y<b+e+22&&y+d>b-22))continue;
 layoutCandidates.push(candidate)}
-mapLayout=layoutCandidates;concrete=null;city();seed=oldSeed;
+mapLayout=extendLayout(layoutCandidates,oldSeed);city();seed=oldSeed;
 grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);pathTimer=0;
 for(let q of [p,...foes])if(q.hp>0&&!valid(q.x,q.y,q.r)){let spot=free(q.x,q.y,q.r+2);q.x=spot.x;q.y=spot.y}
 note('OBSTACLES RECONFIGURED  /  PATHS OPEN');mapWarning=0}
 function updateEnvironment(wave){
 if(!setEnvironment(wave))return;
+if(soloWave)soloWave.chapterStarted=elapsed;
 const oldSeed=seed;
-concrete=null;city();seed=oldSeed;
+city();seed=oldSeed;
 }
 function camera(){
-cam.x=Math.round(clamp(p.x-320,-40,W-600));
+cam.x=Math.round(wideArena()?p.x-320:clamp(p.x-320,-40,W-600));
 cam.y=Math.round(clamp(p.y-180,-76,H-284))}
 function aimAngle(){if(mobile)return touchAim();return Math.atan2(mouse.y+cam.y-p.y,mouse.x+cam.x-p.x)}
 
@@ -1344,12 +1371,14 @@ function updateMusic(){
 function chime(){fx(600,870,.13);fx(900,1400,.23,.22,'sine',.09)}
 function note(s){msg=s;mt=1.65}
 
-function valid(x,y,r){
-return x>=16+r&&x<=W-16-r&&y>=16+r&&y<=H-16-r&&!walls.some(([a,b,w,d])=>x>a-r&&x<a+w+r&&y>b-r&&y<b+d+r)}
+function valid(x,y,r,wrap=false){
+return (wrap||x>=16+r&&x<=W-16-r)&&y>=16+r&&y<=H-16-r&&!walls.some(([a,b,w,d])=>x>a-r&&x<a+w+r&&y>b-r&&y<b+d+r)}
 function move(q,x,y){
 const blocked=(u,v)=>bossZones.some(o=>o.kind==='wall'&&o.delay<=0&&Math.abs(u-o.x)<14+q.r&&Math.abs(v-o.y)<40*o.scale+q.r)&&
 !bossZones.some(o=>o.kind==='wall'&&o.delay<=0&&Math.abs(q.x-o.x)<14+q.r&&Math.abs(q.y-o.y)<40*o.scale+q.r);
-if(valid(q.x+x,q.y,q.r)&&!blocked(q.x+x,q.y))q.x+=x;
+let nextX=q.x+x;
+if(wideArena()&&q===p)nextX=(nextX+W)%W;
+if(valid(nextX,q.y,q.r,wideArena()&&q===p)&&!blocked(nextX,q.y))q.x=nextX;
 if(valid(q.x,q.y+y,q.r)&&!blocked(q.x,q.y+y))q.y+=y
 }
 function free(x,y,r=10){for(let i=0;i<1000;i++){
@@ -1366,19 +1395,21 @@ function clearPath(z,q,r=0){let d=D(z,q),dx=(q.x-z.x)/(d||1),dy=(q.y-z.y)/(d||1)
 for(let j of r?[-r,r]:[0])if(wallDist(z.x-dy*j,z.y+dx*j,dx,dy,d)<d)return false;return true}
 let grids=[],teamGrids=[],pathTimer=0;
 function mapGrid(radius){
-let validCells=new Uint8Array(14400);for(let i=0;i<14400;i++)validCells[i]=valid((i%160)*8+4,Math.floor(i/160)*8+4,radius);
-return {validCells,dist:new Int16Array(14400),queue:new Int16Array(14400)}}
-function route({validCells,dist,queue},target=p){
+const cols=W/8,size=cols*(H/8);
+const validCells=new Uint8Array(size);
+for(let i=0;i<size;i++)validCells[i]=valid((i%cols)*8+4,Math.floor(i/cols)*8+4,radius);
+return {cols,validCells,dist:new Int16Array(size),queue:new Uint16Array(size)}}
+function route({cols,validCells,dist,queue},target=p){
 let end=0,min=1e9,origin=0;dist.fill(9999);
-for(let i=0;i<14400;i++)if(validCells[i]){let a=((i%160)*8+4-target.x)**2+(Math.floor(i/160)*8+4-target.y)**2;if(a<min){min=a;origin=i}}
+for(let i=0;i<validCells.length;i++)if(validCells[i]){let a=((i%cols)*8+4-target.x)**2+(Math.floor(i/cols)*8+4-target.y)**2;if(a<min){min=a;origin=i}}
 queue[end++]=origin;dist[origin]=0;
-for(let j=0;j<end;j++){let v=queue[j];for(let k of [v+1,v-1,v+160,v-160])if(validCells[k]&&dist[k]===9999){queue[end++]=k;dist[k]=dist[v]+1}}}
+for(let j=0;j<end;j++){let v=queue[j];for(let k of [v+1,v-1,v+cols,v-cols])if(validCells[k]&&dist[k]===9999){queue[end++]=k;dist[k]=dist[v]+1}}}
 function steer(z,target=p,targetGrids=grids){
 if(clearPath(z,target,z.r*.97))return ang(z,target);
-let grid=targetGrids[z.r>12?2:z.r>8?1:0],i=Math.floor(z.x/8)+160*Math.floor(z.y/8),best=9999,a=ang(z,target);
+let grid=targetGrids[z.r>12?2:z.r>8?1:0],i=Math.floor(z.x/8)+W/8*Math.floor(z.y/8),best=9999,a=ang(z,target);
 for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){
-let k=i+u+v*160;if(grid.dist[k]>=best)continue;
-let q={x:k%160*8+4,y:Math.floor(k/160)*8+4},d=D(q,z),score=grid.dist[k]+d*.054;
+let k=i+u+v*grid.cols;if(grid.dist[k]>=best)continue;
+let q={x:k%grid.cols*8+4,y:Math.floor(k/grid.cols)*8+4},d=D(q,z),score=grid.dist[k]+d*.054;
 if(d>1&&score<best&&clearPath(z,q,z.r*.8)){best=score;a=ang(z,q)}}
 return a}
 
@@ -1546,7 +1577,7 @@ function bossRushDirector(){
   if(bossRushRound>=bossRoster.length){finish('Boss Rush cleared');return}
   const index=bossRushRound++;
   mapThemeIndex=index;environmentTier=Math.floor(index/3);environmentChapter=0;
-  const oldSeed=seed;concrete=null;city();seed=oldSeed;
+  const oldSeed=seed;city();seed=oldSeed;
   boss=encounterBoss(index,eventSpot(110,175),environmentTier);
   if(!boss){bossRushRound--;return}
   nextRushBoss=elapsed+4;
@@ -1862,8 +1893,44 @@ let variant=0,difficulty=0,humans=[],schedule=[],cache=null,flight=null,strikes=
 // Endless shares the opening ninety seconds with Regular. From wave four
 // onward a fresh pair of encounters and a reinforcement group roll each wave.
 const isEndless=()=>variant===3;
-const waveNumber=()=>1+Math.floor((elapsed+1e-7)/30);
-const waveProgress=()=>clamp((elapsed-(waveNumber()-1)*30)/30,0,1);
+const waveNumber=()=>soloWave?.number??1+Math.floor((elapsed+1e-7)/30);
+const waveProgress=()=>soloWave?soloWave.killed/Math.max(1,soloWave.target):clamp((elapsed-(waveNumber()-1)*30)/30,0,1);
+function soloWaveDirector(dt){
+  const round=soloWave;
+  if(!round.target){
+    round.started=elapsed;
+    round.target=Math.min(46,7+round.number*3+difficulty*2)+I(0,4);
+    level=Math.min(3,round.number-1);
+    for(const z of foes){
+      if(round.spawned>=round.target)break;
+      if(z.hp>0&&z.t!==4){z.waveTarget=round.number;round.spawned++}
+    }
+    if(round.number<4){
+      note('WAVE '+round.number+' / CLEAR THE INFECTED');
+      if(round.number>1)supply();
+      if(round.number===3)p.wave=true;
+    }
+    spawn=.4;
+  }
+  endlessDirector();
+  spawn-=dt;
+  if(spawn<=0&&round.spawned<round.target){
+    const pool=[[0,0,0,1],[0,0,1,1,2],[0,1,1,2,3],[0,1,1,2,3,3]][level];
+    const group=I(1,Math.min(4,1+level));
+    for(let i=0;i<group;i++)enemy(pick(pool));
+    spawn=R(.65,1.3)*[1.2,1,.85][difficulty];
+  }
+  foes=foes.filter(z=>z.hp>0);
+  // Keep unfinished targets in play when the player leaves their district.
+  for(const z of foes)if(D(z,p)>700){
+    const spot=enemySpawnPoint(z.r);
+    if(spot)Object.assign(z,spot,{wind:0,rush:0,victim:0});
+  }
+  if(round.killed>=round.target&&!livingBosses().length){
+    round.number++;
+    round.target=round.spawned=round.killed=0;
+  }
+}
 const endlessNames=['WARDEN','RUSH','SIEGE','SWARM'];
 function readLongest(){
 try{return Number(localStorage.getItem(scoreKey()+'-time'))||0}catch{return 0}}
@@ -1874,19 +1941,19 @@ function endlessDirector(){
 let n=waveNumber();
 if(n<4)return;
 if(p.cycle!==n){
-p.cycle=n;level=3;let start=(n-1)*30;
+p.cycle=n;level=3;let start=soloWave?soloWave.started:(n-1)*30;
 p.reinforce=start+14;
 if(n%2===1)p.wave=true;
 let type=n%4;
 let groups=[[1,0,0,1],[1,1,1,1,0,1],[3,2,3,0,2],[0,0,1,0,1,0,0,2]];
-wave(...groups[type]);
+if(!soloWave)wave(...groups[type]);
 let message='WAVE '+n+'  /  '+endlessNames[type];
 for(const active of livingBosses())evolveEndlessBoss(active,n);
 if((n===50||n===100)&&livingBosses().length)message='WAVE '+n+' / BOSS EVOLUTION '+(bossEvolution(n)+1);
 if(n>=5&&n%4===2)spawnMiniboss(Math.floor(n/4)-1);
 if(n>=16&&n%4===1&&!p.secretEcho&&powerupActive('changingTeams')&&powerupActive('doublePoints')){p.secretEcho=true;secretEncounter(0)}
 if(n>=20&&n%4===3&&!p.secretMoon&&p.hp<=20&&powerBalanceStacks>=2){p.secretMoon=true;secretEncounter(1)}
-if(type===0){
+if(type===0||(soloWave&&n===50)){
 if(!boss||boss.hp<=0){
 boss=encounterBoss();
 if(n>=24&&n%8===0&&livingBosses().length<2)encounterBoss((mapThemeIndex+5)%bossRoster.length);
@@ -1898,8 +1965,9 @@ note(message+(n%2===1?'  •  Q READY':''));mt=2.5;
 supply();
 schedule.push([start+R(4,9),pick(['chopper','ranger','medic','cache'])],
 [start+R(18,23),pick(['raiders','marksman','strike','blackout'])]);
+if(soloWave)schedule.sort((a,b)=>a[0]-b[0]);
 }
-if(elapsed>=p.reinforce){p.reinforce=(n+1)*30;
+if(!soloWave&&elapsed>=p.reinforce){p.reinforce=(n+1)*30;
 for(let i=0;i<Math.min(10,4+Math.floor(n/3));i++)wave(pick([0,0,1,1,2,3]))}
 // Keep long games and their local saves small.
 if(loot.length>28)loot.splice(0,loot.length-28)}
@@ -1924,7 +1992,7 @@ $('start').focus({preventScroll:true});
 });
 document.querySelectorAll('[data-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.diff)));
 document.querySelectorAll('[data-rank-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.rankDiff)));
-function objective(){if(generator)return 'Restart the generator';if(bossRush)return 'Defeat all twelve bosses';if(isEndless())return (boss&&boss.hp>0?'Evade '+bossSpec(boss).name:'Keep moving')+' • Wave '+(waveNumber()+1)+' in '+Math.max(1,Math.ceil(30-waveProgress()*30))+'s';return variant===1&&level===3?'Stay alive until 00:00':duties[level]}
+function objective(){if(generator)return 'Restart the generator';if(bossRush)return 'Defeat all twelve bosses';if(soloWave)return soloWave.killed+' / '+soloWave.target+' infected cleared'+(livingBosses().length?' • Defeat the boss':'');if(isEndless())return (boss&&boss.hp>0?'Evade '+bossSpec(boss).name:'Keep moving')+' • Wave '+(waveNumber()+1)+' in '+Math.max(1,Math.ceil(30-waveProgress()*30))+'s';return variant===1&&level===3?'Stay alive until 00:00':duties[level]}
 function phaseName(){if(isEndless()&&waveNumber()>=4)return endlessNames[waveNumber()%4];return variant===1&&level===3?'LAST STAND':stages[level]}
 function broadcast(title,detail,color=gold,seconds=3.7){
 radio={title,detail,color,until:elapsed+seconds};fx(600,1170,.084,.19,'square');fx(1200,850,.14,.15,'triangle',.1)}
@@ -2192,11 +2260,11 @@ return null}
 function refreshSave(){
 let s=readSave(),button=$('continue');
 button.hidden=!s;
-if(s){button.textContent='▶ Continue  /  '+variants[s.variant]+'  '+(s.variant===3?'W'+(1+Math.floor((s.elapsed+1e-7)/30))+'  '+time(s.elapsed):time(Math.ceil(120-s.elapsed)));button.title=difficulties[s.difficulty]+(s.variant===3?' • Endless':' • Phase '+(s.level+1)+' of 4')}}
+if(s){button.textContent='▶ Continue  /  '+variants[s.variant]+'  '+(s.variant===3?'W'+(s.soloWave?.number??1+Math.floor((s.elapsed+1e-7)/30))+'  '+time(s.elapsed):time(Math.ceil(120-s.elapsed)));button.title=difficulties[s.difficulty]+(s.variant===3?' • Endless':' • Phase '+(s.level+1)+' of 4')}}
 $('save').onclick=()=>{
 if(mode!=='pause'||bossRush||sharedActive)return;
 saveProfile();profileDirty=false;requestCloudSave();
-let s={version:1,variant,difficulty,level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,bossZones,grenade,blast,shock,padZone,humans,cache:cache?{...cache,rival:cache.rival?.id}:null,flight,radio,schedule,dark,generator,raiderKills,saves,raidSerial,strikes,rotorBeat,powerups,powerBalanceStacks,shieldDurability,chaingunPreviousGun,throwableInventory,throwableSelection,blackHoles,decoys,molotovs,mapLayout,environmentSeed,timedMap,mapWarning,wardenDeaths,lastWaveReward,lastSurvivalReward,runChallenges};
+let s={version:1,soloWave,variant,difficulty,level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,bossZones,grenade,blast,shock,padZone,humans,cache:cache?{...cache,rival:cache.rival?.id}:null,flight,radio,schedule,dark,generator,raiderKills,saves,raidSerial,strikes,rotorBeat,powerups,powerBalanceStacks,shieldDurability,chaingunPreviousGun,throwableInventory,throwableSelection,blackHoles,decoys,molotovs,mapLayout,environmentSeed,timedMap,mapWarning,wardenDeaths,lastWaveReward,lastSurvivalReward,runChallenges};
 try{
 localStorage.setItem(slot,JSON.stringify(s));
 if(!readSave())throw Error();
@@ -2208,10 +2276,13 @@ const savedMap=s.variant!==3&&Number.isInteger(s.timedMap)&&mapThemes[s.timedMap
 if(!mapIsUnlocked(savedMap)){showAccount('Sign in with an account that has unlocked '+mapThemes[savedMap].name+' to continue this match.');return}
 unlock();selectRun(0,s.variant);selectRun(1,s.difficulty);
 if(!isEndless())selectedMaps[variant]=savedMap;
-mapLayout=Array.isArray(s.mapLayout)?s.mapLayout:layout;
+W=sectorWidth*3;
 environmentSeed=Number.isInteger(s.environmentSeed)?s.environmentSeed:(s.seed>>>0);
+mapLayout=Array.isArray(s.mapLayout)?s.mapLayout:layout;
+if(!mapLayout.some(o=>o[0]>=sectorWidth))mapLayout=extendLayout(mapLayout,environmentSeed);
+soloWave=isEndless()?(s.soloWave||{number:1+Math.floor(s.elapsed/30),target:0,spawned:0,killed:0,chapterStarted:s.elapsed}):null;
 elapsed=s.elapsed;configureRunEnvironment(savedMap);
-concrete=null;city();grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);
+city();grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);
 ({level,p,elapsed,extracted,kills,points,chain,streak,comboClock,spawn,nextEvent,seed,tick,mt,msg,shake,hurt,foes,loot,hazards,shots,sparks,pops,grenade,blast,shock,padZone,humans,cache,flight,radio,schedule,dark,raiderKills,saves,raidSerial,strikes,rotorBeat}=s);
 generator=s.generator||null;
 for(const item of loot)if(!Number.isFinite(item.born))item.born=elapsed;
@@ -2231,8 +2302,11 @@ function begin(sharedMap=-1){
 if(!sharedActive)try{localStorage.removeItem(slot)}catch{}
 clearPowerups();bossZones=[];bossRushRound=0;nextRushBoss=0;mapLayout=layout;elapsed=0;
 environmentSeed=(Date.now()+Math.floor(Math.random()*100000))>>>0;
+W=sectorWidth*(!sharedActive?3:1);
+mapLayout=extendLayout(layout,environmentSeed);
+soloWave=isEndless()&&!bossRush&&!sharedActive?{number:1,target:0,spawned:0,killed:0,chapterStarted:0}:null;
 configureRunEnvironment(isEndless()?-1:sharedActive?sharedMap:selectedTimedMap());
-concrete=null;city();grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);
+city();grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);
 seed=environmentSeed;arrange();pathTimer=0;level=extracted=nextEvent=kills=points=chain=comboClock=streak=shake=hurt=mt=shotBuffer=0;spawn=1.2;clock=isEndless()?0:120;
 wardenDeaths=lastWaveReward=lastSurvivalReward=mapWarning=0;runChallenges=[{id:'infected25',coins:100,xp:80,done:false},{id:'warden',coins:250,xp:200,done:false},{id:'survive',coins:150,xp:120,done:false}];
 blackHoles=[];decoys=[];molotovs=[];throwableInventory={};
@@ -2241,7 +2315,7 @@ if(slots.length<4)slots=[...slots,...['frag','freeze','blackhole','sticky','emp'
 for(let id of slots)throwableInventory[id]=1;throwableSelection=slots[0]||'frag';
 p={x:640,y:360,r:7,hp:100,armor:[70,35,15][difficulty],step:0,a:0,gun:profile.loadout.gun,ammo:guns.map((v,i)=>gunStats(i).mag),stock:guns.map((v,i)=>reserveCapacity(i)),reload:0,inv:0,flash:0,recoil:0,dash:0,cd:0,cool:0,frag:0,confirm:0,wave:false,legendarySkill:sharedActive?null:ownedLegendarySkill()?.id,legendaryUsed:false};
 camera();p.a=aimAngle();foes=[];loot=[];shots=[];sparks=[];hazards=[];pops=[];boss=padZone=shock=grenade=blast=null;
-if(!bossRush&&!sharedDark())for(let [x,y] of [[738,342],[562,388],[463,322],[642,456],[541,228],[811,302],[691,190]])enemy(0,{x,y});
+if(!bossRush&&!sharedDark()&&!soloWave)for(let [x,y] of [[738,342],[562,388],[463,322],[642,456],[541,228],[811,302],[691,190]])enemy(0,{x,y});
 for(let [x,y] of [[399,297],[903,438],[639,179],[642,564]])loot.push({x,y,t:0,born:elapsed});
 setMode('play');last=performance.now();fx(420,190,.16,.2,'triangle')}
 function enemyHealthScale(seconds,endless){
@@ -2255,17 +2329,22 @@ function enemySpawnIntervalScale(seconds,endless){
 return endless?Math.max(.32,1-.048*Math.max(0,seconds/30-2)):
 1-Math.min(1,seconds/120)*.30
 }
-function enemy(t,pos){
-let [,,,,hp,speed,r,damage]=types[t],q=pos;
-if(!q)for(let i=0;i<55;i++){
+function enemySpawnPoint(r){
+for(let i=0;i<55;i++){
 let n=I(0,3);let test={x:cam.x+(n<2?(n?-11:651):R(5,635)),y:cam.y+(n<2?R(23,333):(n===2?12:347))};
-if(valid(test.x,test.y,r)&&D(test,p)>130&&foes.every(e=>D(e,test)>13)){q=test;break}}
+if(valid(test.x,test.y,r)&&D(test,p)>130&&foes.every(e=>D(e,test)>13))return test}
+}
+function enemy(t,pos){
+const counted=soloWave&&t!==4;
+if(counted&&(soloWave.spawned>=soloWave.target||foes.length>=54))return;
+let [,,,,hp,speed,r,damage]=types[t],q=pos||enemySpawnPoint(r);
 if(!q)return;
 if(!valid(q.x,q.y,r))q=free(q.x,q.y,r+1);
 hp*=enemyHealthScale(elapsed,isEndless());
 if(t===4)hp*=bossProgressHealthScale(level,waveNumber(),isEndless());
 if(isEndless()){let extra=Math.max(0,waveNumber()-4);speed*=1+Math.min(.53,extra*.023)}hp=Math.round(hp*(t===4?[.84,1,1.16][difficulty]:[.84,1,1][difficulty]));speed*=[.85,1,1.2][difficulty];let z={...q,t,hp,max:hp,speed:speed*R(.94,1.07)*(1+level*.065),r,damage,a:ang(q,p),phase:R(0,tau),cool:t===4?.65:R(.35,1.2),flash:0,wind:0,rush:0,stun:0};
 if(sharedActive)z.netEntity=++sharedEnemySerial;
+if(counted){soloWave.spawned++;z.waveTarget=soloWave.number}
 foes.push(z);return z}
 function equip(k){
 if(sharedDark())return;
@@ -2284,6 +2363,7 @@ if(z.t===4&&z.bossId==='revenant'&&!z.revived){
 z.revived=true;z.hp=Math.round(z.max*.23);z.phaseStage=2;z.cool=.6;note('THE REVENANT RISES AGAIN');burst(z.x,z.y,bossSpec(z).color,25,90);return
 }
 z.defeated=true;
+if(soloWave&&z.waveTarget===soloWave.number)soloWave.killed++;
 kills++;if(!sharedActive)profile.stats.kills++;if(kills===1)unlockAchievement('first_blood');chain=comboClock>0?chain+1:1;streak=Math.max(streak,chain);comboClock=3;
 let bonus=[100,150,200,350,4500][z.t]*Math.min(chain,5),earned=awardPoints(bonus);
 let loc=shock&&shock.t===0?shock:blast&&blast.t===0?blast:z;
@@ -2377,6 +2457,7 @@ wave(1,0);chime();note(variant===1?'LAST STAND  /  SURVIVE '+bossSpec(boss).name
 [101,()=>{supply();wave(2,1,1,0)}],[112,()=>wave(1,1,1,0,3)]];
 function director(dt){
 if(sharedDark())return;
+if(soloWave){soloWaveDirector(dt);return}
 if(bossRush){bossRushDirector();foes=foes.filter(z=>z.hp>0);return}
 while(nextEvent<events.length&&(!isEndless()||events[nextEvent][0]<90)&&elapsed+1e-7>=events[nextEvent][0])events[nextEvent++][1]();
 if(isEndless())endlessDirector();
@@ -2476,7 +2557,11 @@ const previousX=p.x,previousY=p.y;
 if(p.hp>0&&p.dash>0){move(p,p.vx*dt*341,p.vy*dt*341);burst(p.x,p.y,'#a6c4bd',1,22)}
 else if(p.hp>0&&themedArena()){moveThroughEnvironment(dx,dy,dt);if(d)p.step+=dt*16}
 else if(p.hp>0&&d){move(p,dx*dt*98,dy*dt*98);p.step+=dt*16}
-p.moveX=clamp((p.x-previousX)/dt,-130,130);p.moveY=clamp((p.y-previousY)/dt,-130,130);
+let travelX=p.x-previousX;if(wideArena()&&Math.abs(travelX)>W/2){
+  travelX-=Math.sign(travelX)*W;
+  pathTimer=0;
+}
+p.moveX=clamp(travelX/dt,-130,130);p.moveY=clamp((p.y-previousY)/dt,-130,130);
 camera();p.a=aimAngle();
 if(p.reload>0){if(powerupActive('infiniteAmmo')||powerupActive('chaingun'))p.reload=0;else{p.reload-=dt;if(p.reload<=0){let k=p.gun,gun=gunStats(k),take=Math.min(p.stock[k],gun.mag-p.ammo[k]);p.stock[k]-=take;p.ammo[k]+=take;p.reload=0;fx(1390,420,.1,.28,'noise')}}}
 airUpdate(dt);updateGenerator(dt);if(p.hp<=0&&!sharedCompetitive()){finish('Overrun');return}
@@ -3073,6 +3158,10 @@ ring(z.x,z.y,z.r+4,k,2,f)}
 function draw(){
 c.fillStyle='#0b1419';c.fillRect(0,0,640,360);
 local(-cam.x+R(-shake,shake),-cam.y+R(-shake,shake));c.drawImage(bg,0,0);
+if(wideArena()){
+  if(cam.x<shake)c.drawImage(bg,-W,0);
+  if(cam.x+640+shake>W)c.drawImage(bg,W,0);
+}
 beam(p,175);drawBossZones();
 if(themedArena())drawEnvironmentZones();
 if(padZone){
@@ -3200,7 +3289,7 @@ h.restore();
 if(big){
 let items=[['YOU',ivory],['INFECTED',red],['WARDEN','#ff41a1'],['RAIDER',pink],['ALLY',aqua],['MED KIT',mint],['ARMOR',blue],['AMMO',gold],['POWER-UP','#cda7ff']];
 items.forEach(([n,k],i)=>{let a=96+i*57;panel(a,317,6,6,k);text(n,a+8,320,ivory,7)});
-text(isEndless()?'Endless • a new wave every 30s. Shockwave recharges each minute.':variant===1?'Holdout • stay alive for two minutes.':padZone?'Hold the green EVAC circle for three uninterrupted seconds.':'One helipad opens with 30 seconds left.',320,341,mint,9,'center')}
+text(soloWave?'Endless • clear the infected to advance.':isEndless()?'Endless • a new wave every 30s.':variant===1?'Holdout • stay alive for two minutes.':padZone?'Hold the green EVAC circle for three uninterrupted seconds.':'One helipad opens with 30 seconds left.',320,341,mint,9,'center')}
 else{panel(x-2,y+d+1,w+4,12);text(mobile?'TAP FOR MAP':'TAB / TAP   MAP',x+w/2,y+d+7,ivory,7,'center')}}
 function hud(){
 h.clearRect(0,0,640,360);worldTags();
@@ -3210,7 +3299,7 @@ text(isEndless()?environmentTiers[environmentTier].name.toUpperCase():phaseName(
 text((sharedActive?sharedRules[sharedRoom.mode]:variants[variant]).toUpperCase()+' / '+difficulties[difficulty].toUpperCase(),99,10,'#acc1ca',7);
 text(themedArena()?mapThemes[mapThemeIndex].name.toUpperCase():objective(),99,21,level===3?mint:ivory,9.1);
 text(time(isEndless()?elapsed:Math.ceil(clock)),320,15.5,!isEndless()&&clock<=10?red:ivory,clock>=6000?14:18,'center');
-if(isEndless())bar(286,26,68,waveProgress(),gold);else for(let i=0;i<4;i++)bar(286+i*17,26,15,(elapsed-30*i)/30,i===3?mint:gold);
+if(isEndless()){bar(286,26,68,waveProgress(),gold);if(soloWave)text(soloWave.killed+'/'+soloWave.target,320,35,gold,7,'center')}else for(let i=0;i<4;i++)bar(286+i*17,26,15,(elapsed-30*i)/30,i===3?mint:gold);
 text(sharedCompetitive()?'ELIMS':'KILLS',381,10,'#acc1ca',7);text(sharedCompetitive()?p.duelScore:kills,381,21,ivory,11);
 if(sharedCompetitive()&&p.hp<=0)tag('RESPAWNING IN '+Math.ceil(p.respawn||0)+'s',320,164,gold,12);
 if(!mobile)text('SCORE'+(comboClock>0&&chain>1?'  ×'+Math.min(chain,5):''),435,10,gold,7);if(!mobile)text(String(points).padStart(6,'0'),435,21,ivory,10);
@@ -3268,7 +3357,7 @@ function help(){
 if(mobile){dialog('help','Touch controls','How to play',rows([['Move','LEFT STICK'],['Aim and fire','RIGHT STICK'],['Switch guns','TAP WEAPON'],['Reload','LOAD'],['Dodge / Throwable','DASH / THROW'],['Cycle throwable','NEXT'],['Shockwave after 1 minute','PULSE'],['Aim assist','TAP AIM ON / OFF']])+'<p>Drag the right stick toward enemies to shoot. The throwable follows your aim. Tap the minimap for the full map or pause to save.</p>Turn your phone sideways for landscape play.','Got it',()=>setMode('menu'));return}
 dialog('help','Blackwater / Field manual','How to play',rows([['Move / Dash','WASD or arrows / SPACE'],['Aim / Fire','MOUSE / LEFT CLICK'],['Weapons / Reload','1 – 4 or wheel / R'],['Throwable / Cycle','G or RIGHT CLICK / T'],['Shockwave • ready at 01:00','Q'],['Tactical map','TAB or tap minimap'],['Pause / Sound / Fullscreen','ESC / M / F']])+'<p>Pink raiders shoot at you. Reach teal survivors for backup. Grab gold caches before looters do. Dodge red circles.</p>Regular and Mayhem require a 3s extraction. Holdout lasts 2 minutes. Endless has no timer limit and refreshes Q every minute.','Got it',()=>setMode('menu'))}
 function showPausedRun(){
-dialog('pause',variants[variant]+' • '+difficulties[difficulty]+' / '+(isEndless()?'WAVE '+waveNumber()+' • '+time(elapsed):time(Math.ceil(clock))+' LEFT'),'Run paused',objective()+'. '+(isEndless()?'No extraction. A Warden arrives every fourth wave. Shockwave recharges every minute.':variant===1?'Survive to the end of the timer.':level===3?'Leaving the pad resets the hold.':'A landing pad opens with 30 seconds left.')+'<p>Save &amp; quit keeps one run in this browser, replacing your previous save. Main menu leaves the current run without saving.</p>'+rows([['Infected killed',kills],['Time survived',time(elapsed)],mobile?['Map / Reload / Weapons','TAP MAP / LOAD / GUN']:['Map / Reload / Weapons','TAB / R / 1–4']]),'Resume',()=>setMode('play'))}
+dialog('pause',variants[variant]+' • '+difficulties[difficulty]+' / '+(isEndless()?'WAVE '+waveNumber()+' • '+time(elapsed):time(Math.ceil(clock))+' LEFT'),'Run paused',objective()+'. '+(soloWave?'Clear the infected and any active boss to advance.':isEndless()?'No extraction. A new wave begins every 30 seconds.':variant===1?'Survive to the end of the timer.':level===3?'Leaving the pad resets the hold.':'A landing pad opens with 30 seconds left.')+'<p>Save &amp; quit keeps one run in this browser, replacing your previous save. Main menu leaves the current run without saving.</p>'+rows([['Infected killed',kills],['Time survived',time(elapsed)],mobile?['Map / Reload / Weapons','TAP MAP / LOAD / GUN']:['Map / Reload / Weapons','TAB / R / 1–4']]),'Resume',()=>setMode('play'))}
 function pause(){
 if(sharedActive){if(mode==='play'&&confirm('Leave this multiplayer match?'))setMode('menu');return}
 if(mode==='play'){
@@ -3924,7 +4013,7 @@ boss=foes.find(z=>z.t===4&&z.hp>0)||null;
 const chapter=isEndless()?Math.floor((waveNumber()-1)/10):0;
 const mapKey=JSON.stringify([environmentSeed,timedMap,chapter,mapLayout]);
 if(sharedMapKey!==mapKey){
-sharedMapKey=mapKey;configureRunEnvironment(timedMap);concrete=null;city();
+sharedMapKey=mapKey;configureRunEnvironment(timedMap);city();
 }
 camera();
 if(first){clearTimeout(sharedTimer);sparks=[];pops=[];shake=hurt=0;setMode('play')}
