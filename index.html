@@ -29,6 +29,8 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .action{display:flex;align-items:center;justify-content:space-between;width:22cqw;padding:0 1.5cqw;height:4.5cqw;color:#121617;background:#ffce57;clip-path:polygon(0 0,100% 0,100% 75%,95% 100%,0 100%);font:900 1.52cqw 'Arial Black',Arial;letter-spacing:.04em}
 .action:hover{background:#ffe899;transform:translateX(.3cqw)}
 .action svg{width:2cqw;height:2cqw}
+#setup-account-prompt{margin-top:.75cqw;font:600 max(11px,1.15cqw)/1.25 Arial,sans-serif}
+#setup-account-prompt .account-actions{margin:.4em 0 0}
 #links{display:flex;gap:2cqw;margin-top:1.55cqw;flex-wrap:wrap}
 .minor{font-size:1.02cqw;letter-spacing:.09em;padding:.4cqw 0;display:flex;align-items:center;gap:.6cqw;color:#d0d9d6}
 a.minor{text-decoration:none}.minor:hover{color:#ffce57}
@@ -49,6 +51,14 @@ b{color:#ffce57}
 #opts{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
 [hidden]{display:none!important}
 #hud{pointer-events:none;image-rendering:auto}
+#weapon-icons{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:hidden}
+#stage.game-playing.touch-input #weapon-icons{display:block}
+#weapon-icons g{color:#fff6db}
+#weapon-icons g[data-selected]{color:#ffce57}
+#weapon-icons circle{fill:#081318ed;stroke:#a6bfca;stroke-width:1.15}
+#weapon-icons [data-selected] circle{fill:#58421f;stroke:#ffce57;stroke-width:1.65}
+  .touch-preview [data-weapon-icon] svg{width:78%;height:78%}
+.touch-preview [data-weapon-icon] path{fill:currentColor;stroke:none}
 
 #stage.game-active{touch-action:none} #hud{z-index:1} #menu,#modal{z-index:2} #tools{z-index:3}
 #sub{font:600 1.08cqw/1.5 'Segoe UI',Arial;margin:.9cqw 0 1.4cqw;width:40cqw}
@@ -144,19 +154,36 @@ main{width:min(100vw,177.7778dvh)}
 #stage.game-active.touch-fill{width:100vw;height:100dvh;aspect-ratio:auto}
 @media(orientation:portrait){#stage.game-active.touch-fill{width:100dvh;height:100vw}}
 .touch-preview{aspect-ratio:16/9;position:relative;touch-action:none;overflow:hidden;background:linear-gradient(#13252b 10%,transparent 10% 89%,#13252b 89%),repeating-linear-gradient(90deg,#14252b 0 1px,transparent 1px 10%),#233a40;border:1px solid #546970}
-.touch-preview button{appearance:none;position:absolute;transform:translate(-50%,-50%);touch-action:none;border-radius:50%;background:#081318d9;border:1px solid #9eaab1;color:#fff6db;padding:0;font:700 clamp(8px,1.7vw,12px) Consolas,monospace}
+.touch-preview button{appearance:none;position:absolute;display:grid;place-items:center;aspect-ratio:1;transform:translate(-50%,-50%);touch-action:none;border-radius:50%;background:#081318d9;border:1px solid #9eaab1;color:#fff6db;padding:0}
+.touch-preview button svg{width:57%;height:57%;stroke-width:1.75}
+.touch-preview button[data-touch-control="0"]{color:#deeeef}
+.touch-preview button[data-touch-control="1"],.touch-preview button[data-touch-control="8"]{color:#ffce57}
+#stage.touch-editor-open{position:fixed;inset:0;width:100vw;height:100dvh;aspect-ratio:auto;transform:none}
+.touch-editor-open #modal{padding:0;background:#172931;backdrop-filter:none}
+.touch-editor-open #panel.touch-layout-panel{width:100%;height:100%;max-height:none;padding:0;border:0;background:none;box-shadow:none;pointer-events:none}
+.touch-editor-open #panel>.tag,.touch-editor-open #title{display:none}
+.touch-editor-open #info{position:static;margin:0;padding:0;overflow:visible;pointer-events:none}
+.touch-editor-open .touch-preview{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:auto}
+@media(orientation:portrait){
+  .touch-editor-open .touch-preview{inset:auto;left:50%;top:50%;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
+}
+.touch-pause-zone{position:absolute;left:86.71875%;top:0;width:13.28125%;height:10%;display:grid;place-items:center;background:#0a121bdd;border:1px solid #647682;color:#d6dede;font:700 clamp(9px,2vmin,14px) Consolas,monospace;pointer-events:none}
+.touch-editor-open .touch-preview button{z-index:1}
+.touch-editor-open .touch-preview button[aria-pressed=true]{z-index:2}
+#stage.touch-editor-open #opts{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));padding:0;border:0;z-index:3;pointer-events:none;justify-content:flex-end}
+#stage.touch-editor-open #opts #go{pointer-events:auto;touch-action:manipulation;min-height:44px;width:auto;padding:0 13px;font:800 14px Arial,sans-serif}
+#stage.touch-editor-open.touch-dock-bottom #opts{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+.touch-editor-tools{position:absolute;z-index:3;pointer-events:auto;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(272px,58vw);max-height:calc(100dvh - 66px);overflow:auto;padding:7px 9px;background:#101b20f5;border:1px solid #546970;color:#e2e9df;font:500 13px/1.25 Arial,sans-serif}
+.touch-dock-bottom .touch-editor-tools{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+.touch-editor-tools summary{cursor:pointer;color:#ffce57;font-weight:700;padding:4px 1px;touch-action:manipulation}
+.touch-editor-tools p{margin:6px 0}
+.touch-editor-tools button{font:700 12px Arial,sans-serif;margin:4px 6px 1px 0;min-height:32px;padding:4px 6px}
+.touch-editor-tools select{min-height:28px;font-size:14px;user-select:auto}
 .touch-preview button[aria-pressed=true]{border:2px solid #ffce57;color:#ffce57;z-index:1}
 .touch-edit-fields{display:grid;gap:6px;margin:.65em 0}
 .touch-edit-fields label{display:grid;grid-template-columns:5.3em minmax(0,1fr) auto;gap:8px;align-items:center;min-height:32px}
 .touch-edit-fields input,.touch-edit-fields select{width:100%;accent-color:#ffce57}
 .touch-edit-fields output{text-align:right;min-width:3em}
-@media (orientation:landscape) and (pointer:coarse) and (min-width:690px){
-  .dialog-open #panel.touch-layout-panel{width:min(100%,760px)}
-  .touch-editor{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start;gap:12px}
-  .touch-edit-fields{margin:0}
-}
-
-
 @media(pointer:coarse){.choices button{height:3.9cqw;font-size:1.28cqw}#splash{top:8.5%}#links .minor,#opts .minor{font-size:1.32cqw;padding:.85cqw}#scoreName{font-size:1.35cqw}#scoreStatus,.score-submit label,.score-submit p{font-size:1.2cqw}#tools button{padding:1.3cqw}.action{height:5.1cqw}#opts .action{width:14cqw}#panel{width:53cqw}#info{font-size:1.4cqw}}
 
 /* Menus with form fields stay upright, even when the arena is rotated for play. */
@@ -228,6 +255,8 @@ main{width:min(100vw,177.7778dvh)}
 @media(max-width:390px){.mp-form-row{flex-wrap:wrap}.mp-form-row label{flex-basis:100%}.mp-settings{grid-template-columns:1fr}}
 #menu:not(.setup) #logo{width:28cqw;height:17.88cqw}
 #menu-profile{position:absolute;right:7%;top:19%;width:38%;display:flex;justify-content:flex-end;gap:1.2cqw;color:#ffce57;font:bold 1.48cqw/1.35 Consolas,monospace;white-space:nowrap}
+#menu-player-level{display:flex;align-items:center;gap:.35em}
+#menu-player-level svg{width:1.25em;height:1.25em}
 #menu-profile span{background:#0c1b22e8;border:1px solid #51656b;padding:.55cqw .85cqw}
 #menu:not(.setup) #splash{bottom:5%}
 #menu-daily{position:absolute;bottom:0;left:0;display:grid;text-align:left;gap:.2cqw;border-left:.24cqw solid #ffce57;padding:.55cqw 1cqw;background:#101e27ed;color:#ffecb4;font:bold 1.3cqw/1.2 Consolas,monospace}
@@ -256,7 +285,7 @@ main{width:min(100vw,177.7778dvh)}
 <body>
 <main id="stage">
 <canvas id="world" width="640" height="360"></canvas>
-<div id="film" class="layer"></div><canvas id="hud" width="1920" height="1080"></canvas>
+<div id="film" class="layer"></div><canvas id="hud" width="1920" height="1080"></canvas><svg id="weapon-icons" viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true"></svg>
 <div class="layer" id="menu">
 <section id="leaderboardPanel" aria-labelledby="leaderboardHeading" tabindex="-1">
   <div class="rank-header">
@@ -281,6 +310,11 @@ main{width:min(100vw,177.7778dvh)}
 <div id="run-tools"><button type="button" id="mapPicker">Map: Blackwater</button><span id="rotation-label" hidden>Automatic map rotation</span></div>
 <div id="sub">Two minutes. One last flight.<br>Outrun the horde. Hold the landing zone for 3 seconds.</div>
 <div id="setup-actions"><button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button><button class="minor" id="setupBack" type="button">Change mode</button></div>
+<section id="setup-account-prompt" class="save-progress-prompt" hidden>
+<p>Want to save progress and add friends?</p><div class="account-actions">
+<button type="button" id="setup-account">Sign in or create an account</button>
+<button type="button" id="setup-guest">Continue as guest</button></div>
+</section>
 </div>
 <div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="shared-play" class="minor">Multiplayer</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
 <button type="button" id="menu-daily" hidden>Daily Missions <small id="menu-daily-progress"></small></button>
@@ -421,7 +455,18 @@ try{localStorage.setItem(progressionKey,JSON.stringify(profile));profileSaveFail
 catch{profileSaveFailed=true}}
 function levelFromXp(xp){return 1+Math.floor(xp/400)}
 function playerLevel(){return authSession&&cloudReady?levelFromXp(profile.xp):1}
-function progressionLabel(){return authSession&&cloudReady?'Level '+playerLevel()+' • '+profile.xp+' XP':profile.xp+' XP saved for an account'}
+const playerRanks=[
+  {name:'Bronze',color:'#d29b71',level:1,path:'M5 9l7 5 7-5'},
+  {name:'Iron',color:'#a6b4ba',level:5,path:'M5 6l7 5 7-5M5 12l7 5 7-5'},
+  {name:'Silver',color:'#d5e5ed',level:10,path:'M3 6l9 5 9-5M3 12l9 6 9-6M12 2v4'},
+  {name:'Gold',color:'#ffce57',level:15,path:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6Z'},
+  {name:'Titanium',color:'#88e8e0',level:20,path:'M12 2l9 5v10l-9 5-9-5V7l9-5ZM7 10l5 4 5-4'}
+];
+function playerRank(){
+  const level=playerLevel();
+  for(let i=playerRanks.length-1;i>=0;i--)if(level>=playerRanks[i].level)return playerRanks[i];
+}
+function progressionLabel(){return authSession&&cloudReady?playerRank().name+' • '+profile.xp+' XP':profile.xp+' XP saved for an account'}
 function awardPoints(n){let earned=Math.floor(n*(powerups.doublePoints&&powerups.doublePoints.remaining>0?2:1));points+=earned;return earned}
 function awardCoins(n){if(sharedActive)return;profile.coins=Math.max(0,profile.coins+Math.floor(n));profileDirty=true}
 function awardPlayerXp(n){if(sharedActive)return;profile.xp=Math.max(0,profile.xp+Math.floor(n));profileDirty=true}
@@ -2016,10 +2061,21 @@ $('credit').textContent=highlight();updateMapPicker();
 for(const button of document.querySelectorAll('[data-rank-diff]'))button.setAttribute('aria-pressed',String(Number(button.dataset.rankDiff)===difficulty));
 if(mode==='setup'&&!bossRush)loadLeaderboard()
 }
-document.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>{
-bossRush=false;selectRun(0,Number(el.dataset.mode));selectRun(1,0);setMode('setup');
-$('start').focus({preventScroll:true});
-});
+let setupAccountPromptSeen=false;
+function chooseGameMode(index,rush=false){
+  bossRush=rush;selectRun(0,index);selectRun(1,0);setMode('setup');
+  const key='deadshift-setup-account-prompt-seen';
+  if(!authSession&&!setupAccountPromptSeen){
+    try{setupAccountPromptSeen=localStorage.getItem(key)==='1'}catch{}
+    if(!setupAccountPromptSeen){
+      setupAccountPromptSeen=true;
+      try{localStorage.setItem(key,'1')}catch{}
+      $('setup-account-prompt').hidden=false;
+    }
+  }
+  $('start').focus({preventScroll:true});
+}
+document.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>chooseGameMode(Number(el.dataset.mode)));
 document.querySelectorAll('[data-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.diff)));
 document.querySelectorAll('[data-rank-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.rankDiff)));
 function objective(){if(generator)return 'Restart the generator';if(bossRush)return 'Defeat all twelve bosses';if(isEndless())return (boss&&boss.hp>0?'Evade '+bossSpec(boss).name:'Keep moving')+' • Wave '+(waveNumber()+1)+' in '+Math.max(1,Math.ceil(30-waveProgress()*30))+'s';return variant===1&&level===3?'Stay alive until 00:00':duties[level]}
@@ -2778,7 +2834,6 @@ if(button.disabled)return;
 const scoreBoardKey=variants[variant]+'/'+difficulties[difficulty];
 if(authSession&&!authProfile?.username){status.textContent='Choose a gaming username in Account before submitting.';return}
 if(!authSession&&!/^[A-Za-z0-9_]{3,16}$/.test(name)){status.textContent='Use a gaming username with 3–16 letters, numbers, or underscores.';return}
-$('saveProgressPrompt')?.remove();
 button.disabled=true;status.textContent='Submitting score…';
 try{
 if(authSession)await supabaseRpc('submit_my_score',{p_score:Math.max(0,Math.floor(points)),p_mode:variants[variant],p_difficulty:difficulties[difficulty],p_kills:Math.max(0,Math.floor(kills))});
@@ -3036,14 +3091,15 @@ let conflict=cloudConflict?'<p class="account-message">The cloud save changed on
 let deletion=accountDeleteConfirm?'<p class="account-message">This deletes the Supabase account and cloud progression. Existing leaderboard rows remain but are anonymized.</p><button class="account-danger" data-account-action="delete-confirm">Confirm permanent deletion</button>':'<button data-account-action="delete-request">Delete account</button>';
 return '<p>Signed in as <b>'+escapeHtml(authProfile?.username||'Choose a gaming username')+'</b></p><p class="account-private">Private account email: '+escapeHtml(authSession.user.email||'not provided')+'</p>'+usernameField+'<p class="account-private">Cloud status: '+escapeHtml(cloudStatus)+'</p>'+conflict+(authRecoveryMode?'<form id="accountForm" class="account-form"><label class="account-field">New password<input id="authNewPassword" type="password" minlength="8" autocomplete="new-password" required></label><div class="account-actions"><button type="submit" data-auth-action="password-update">Update password</button></div></form>':'')+'<div class="account-actions"><button data-account-action="sync">Sync now</button><button data-account-action="logout">Sign out</button>'+deletion+'</div>';
 }
-let returnToMatchResults=null;
+let returnToMatchResults=null,returnToSetup=false;
 function showAccount(message='',confirmDelete=false){
 if(message)accountMessage=message;if(confirmDelete)accountDeleteConfirm=true;
 let html=(accountMessage?'<p class="account-message" role="status">'+escapeHtml(accountMessage)+'</p>':'')+accountFormHtml();
-dialog('account','Blackwater / Account',authSession?'Account & cloud progression':'Guest / Account',html,returnToMatchResults?'Back to results':'Back to menu',()=>{
+dialog('account','Blackwater / Account',authSession?'Account & cloud progression':'Guest / Account',html,returnToMatchResults?'Back to results':returnToSetup?'Back to setup':'Back to menu',()=>{
 accountDeleteConfirm=false;
-if(returnToMatchResults)returnToMatchResults();else setMode('menu')
+if(returnToMatchResults)returnToMatchResults();else setMode(returnToSetup?'setup':'menu')
 });
+if(returnToSetup)$('back').hidden=true;
 }
 async function signUpAccount(form){
 let username=form.querySelector('#authUsername').value.trim(),email=form.querySelector('#authEmail').value.trim(),password=form.querySelector('#authPassword').value;
@@ -3059,7 +3115,7 @@ persistSession(result);accountMessage='Signed in.';await completeAuthentication(
 async function handleAccountAction(action){
 accountMessage='';
 try{
-if(action==='guest'){if(returnToMatchResults)returnToMatchResults();else setMode('menu');return}
+if(action==='guest'){if(returnToMatchResults)returnToMatchResults();else setMode(returnToSetup?'setup':'menu');return}
 if(action==='recover'){
 let email=$('authEmail')?.value.trim();if(!email){showAccount('Enter your email first, then choose Send password reset.');return}
 let redirect=location.origin+location.pathname;
@@ -3126,6 +3182,8 @@ await authRequest('/user',{method:'PUT',token:(await ensureSession()).access_tok
 authRecoveryMode=false;showAccount('Password updated.')}
 }catch(error){showAccount(error.message)}})()});
 $('account').onclick=()=>{accountMessage='';showAccount()};
+$('setup-account').onclick=()=>{returnToSetup=true;accountMessage='';showAccount()};
+$('setup-guest').onclick=()=>{$('setup-account-prompt').hidden=true;$('start').focus()};
 async function initializeAuth(){
 try{await processAuthCallback()}catch(error){accountMessage=error.message}
 if(!authSession){try{let stored=JSON.parse(localStorage.getItem(authSessionKey)||'null');if(stored?.access_token&&stored?.refresh_token&&stored?.user?.id)authSession=stored}catch{}}
@@ -3390,7 +3448,7 @@ text(isEndless()?'Endless • a new wave every 30s. Shockwave recharges each min
 else{panel(x-2,y+d+1,w+4,12);text(mobile?'TAP FOR MAP':'TAB / TAP   MAP',x+w/2,y+d+7,ivory,7,'center')}}
 function hud(){
 h.clearRect(0,0,640,360);worldTags();
-panel(0,0,640,31);panel(0,324,640,36);
+panel(0,0,640,31);panel(0,324,mobile?158:640,36);
 text(bossRush?'BOSS '+bossRushRound+'/12':isEndless()?'WAVE '+pad(waveNumber()):'0'+(level+1)+' / 04',10,10,gold,8);
 text(isEndless()?environmentTiers[environmentTier].name.toUpperCase():phaseName(),10,21,ivory,9.2);
 text((sharedActive?sharedRules[sharedRoom.mode]:variants[variant]).toUpperCase()+' / '+difficulties[difficulty].toUpperCase(),99,10,'#acc1ca',7);
@@ -3408,13 +3466,16 @@ bar(344,y+6,81,z.hp/z.max,spec.color);
 }
 text('HP '+Math.max(0,p.hp),9,336,p.hp<=30?red:ivory,11);bar(9,346,69,p.hp/100,red);
 text('ARMOR '+p.armor,89,336,blue,9);bar(89,346,64,p.armor/100,blue);
+const n=p.gun;
+if(!mobile){
 text('SPACE  DASH',166,334,ivory,7);bar(166,340,55,1-p.cd/2.15,ivory);
 let throwable=throwableDefinitions.find(v=>v.id===throwableSelection);text('G '+(throwable?.name.toUpperCase()||'THROW')+' '+(p.frag>0?p.frag.toFixed(1)+'s':'×'+(throwableInventory[throwableSelection]||0)),166,351,p.frag>0?'#adc3c8':gold,7.2);
 text('Q  SHOCKWAVE',235,335,p.wave?blue:ivory,8);text(p.wave?'READY • 1':isEndless()?'IN '+Math.ceil(60-elapsed%60)+'s':level<2?'AT 01:00':'USED',235,348,p.wave?blue:'#adc3c8',8.6);
-guns.forEach((v,i)=>{let x=314+i*46,k=i===p.gun?gold:p.ammo[i]+p.stock[i]?'#b2c4c7':red;text(i+1,x,334,k,8);text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase(),x,346,k,7.6);text('LV'+weaponLevel(i),x+38,327,k,5.8,'right');if(i===p.gun)bar(x,354,38,1,k)});
-let n=p.gun,noCost=powerupActive('chaingun')||powerupActive('infiniteAmmo'),stats=gunStats(n);text(powerupActive('chaingun')?'CHAIN GUN':p.reload?'RELOAD':!p.ammo[n]?'EMPTY':noCost?'INFINITE':'AMMO',508,341,p.reload?gold:ivory,7.2);
+guns.forEach((v,i)=>{let x=314+i*46,k=i===p.gun?gold:p.ammo[i]+p.stock[i]?'#b2c4c7':red;text(i+1,x,334,k,8);text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase(),x,346,k,7.6);if(i===p.gun)bar(x,354,38,1,k)});
+let noCost=powerupActive('chaingun')||powerupActive('infiniteAmmo'),stats=gunStats(n);text(powerupActive('chaingun')?'CHAIN GUN':p.reload?'RELOAD':!p.ammo[n]?'EMPTY':noCost?'INFINITE':'AMMO',508,341,p.reload?gold:ivory,7.2);
 text(noCost?'∞':p.ammo[n],581,341,!noCost&&p.ammo[n]<=3?red:gold,17,'right');text('/ '+(noCost?'∞':n?p.stock[n]:'∞'),586,342,ivory,11);
 bar(554,352,76,p.reload?1-p.reload/p.reloadMax:noCost?1:p.ammo[n]/stats.mag,gold);
+}
 radioHUD();if(!sharedDark())mapView();if(mobile)phoneHUD();powerupHud();
 let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';h.shadowBlur=4;h.strokeStyle=p.confirm>0?red:ivory;h.lineWidth=1.15;h.beginPath();for(let i of [-1,1]){h.moveTo(x+i*gap,y);h.lineTo(x+i*(gap+4),y);h.moveTo(x,y+i*gap);h.lineTo(x,y+i*(gap+4))}h.stroke();panel(x-.7,y-.7,1.4,1.4,gold);h.restore()}
 
@@ -3422,9 +3483,11 @@ let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';
 function setMode(m){
 $('panel').classList.toggle('armory-layout',m==='armory');
 $('panel').classList.toggle('touch-layout-panel',m==='touch-settings');
+$('stage').classList.toggle('touch-editor-open',m==='touch-settings');
+$('stage').classList.remove('touch-dock-bottom');
 $('armory-preview-figure').hidden=m!=='armory';
 if(m==='menu'&&sharedSocket)closeSharedRoom();
-if(m!=='account')returnToMatchResults=null;
+if(m!=='account'){returnToMatchResults=null;returnToSetup=false}
 resetPads();mode=m;if(m==='menu')bossRush=false;held=false;keys={};shotBuffer=0;
 const menuVisible=m==='menu'||m==='setup';
 const gameActive=m==='play'||m==='map';
@@ -3434,6 +3497,7 @@ $('stage').hidden=multiplayerScreen;
 if(!multiplayerScreen)$('mp-social').replaceChildren();
 
 $('stage').classList.toggle('game-active',gameActive);
+$('stage').classList.toggle('game-playing',m==='play');
 syncTouchFit();
 $('stage').classList.toggle('dialog-open',!menuVisible&&!gameActive);
 scheduleDialogViewport();
@@ -3443,6 +3507,7 @@ $('pauseTouchSettings').hidden=m!=='pause';
 $('menu').hidden=!menuVisible;$('menu').classList.toggle('setup',m==='setup');
 $('leaderboardPanel').hidden=m!=='setup'||bossRush;$('setupControls').hidden=m!=='setup';
 $('modeChoices').hidden=m!=='menu';$('links').hidden=m!=='menu';
+$('setup-account-prompt').hidden=true;
 $('menu-profile').hidden=$('menu-daily').hidden=$('inspect-character').hidden=m!=='menu';
 $('menuTag').textContent=m==='setup'?(bossRush?'Boss Rush':variants[variant])+' / Match setup':'Zombie Survival';
 $('modal').hidden=menuVisible||m==='play'||m==='map';$('tools').hidden=m==='play'||m==='map';
@@ -3487,7 +3552,6 @@ $('info').addEventListener('change',event=>{
 if(!event.target.matches('input[data-audio]'))return;
 saveProfile();requestCloudSave();
 });
-let guestSavePromptSeen=false;
 function finish(title,finalCoopScore=null){
 if(!sharedActive)dailyNextRefresh=0;
 if(sharedActive){
@@ -3500,8 +3564,16 @@ sharedActive=false;
 const summary=[...scores,['Infected killed',teamScore?.kills??kills],['Time played',time(elapsed)]];
 if(teamScore)summary.push(['Team score',teamScore.points.toLocaleString()]);
 const submit=teamScore?'<p id="coop-score-status" role="status"></p><button type="button" id="coop-score-submit">Submit Co-op score</button>':'';
-dialog('shared-end','Multiplayer / '+label,title,rows(summary)+submit,'Main menu',()=>setMode('menu'));
-if(teamScore)enableCoopScoreSubmission(teamScore);
+function showSharedResults(){
+  const accountLink=authSession?'':'<button type="button" class="armory-action" id="resultsAccount">Save progress &amp; add friends</button>';
+  dialog('shared-end','Multiplayer / '+label,title,rows(summary)+submit+accountLink,'Main menu',()=>setMode('menu'));
+  if(teamScore)enableCoopScoreSubmission(teamScore);
+  if($('resultsAccount'))$('resultsAccount').onclick=()=>{
+    returnToMatchResults=showSharedResults;
+    accountMessage='';showAccount();
+  };
+}
+showSharedResults();
 return
 }
 let win=title==='Extracted'||title==='Survived';fx(win?550:210,win?1120:30,.68,.44,'triangle');
@@ -3518,54 +3590,69 @@ requestCloudSave();
 let line=title==='Survived'?'You held out for the full two minutes.':win?(boss.hp<=0?'You took down the Warden and made the last flight.':'You slipped past the Warden and made the last flight.'):title==='Flight missed'?'The last flight left. Stay on the green pad for 3 seconds before the clock expires.':'Dash through danger with Space. The pistol has unlimited spare magazines.';
 const label=(bossRush?'Boss Rush':variants[variant])+' / '+difficulties[difficulty]+' / '+(bossRush?'Unranked':isEndless()?'Wave '+waveNumber():phaseName());
 const results=rows([...(isEndless()?[['Best survival time',time(readLongest())]]:[]),['Kills',kills],['Survival time',time(elapsed)],['Raiders down / Rescues',raiderKills+' / '+saves],['Best kill chain',streak],['Run reward',endCoins+' coins'],['Progression',progressionLabel()],['Score / Best',points+' / '+record]])+'<p>'+line+'</p>'+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser.</p>':'')+(mobile?'Tap Restart for a new run.':'Press Enter for an instant restart.');
-function showResults(prompt=''){
+function showResults(){
 let scoreIdentity=authSession?'<p id="scoreStatus">Leaderboard submission will use your gaming username: <b>'+escapeHtml(authProfile?.username||'Set a username in Account')+'</b>. Email and provider details are private.</p>':'<div class="score-submit"><label for="scoreName">Gaming username (3–16 letters, numbers, or _)</label><input id="scoreName" maxlength="16" minlength="3" pattern="[A-Za-z0-9_]{3,16}" autocomplete="nickname" placeholder="Choose a name"><p id="scoreStatus">Optional: submit this run to the global leaderboard.</p></div>';
-dialog('end',label,title,prompt+results+(bossRush?'':scoreIdentity),'Restart',begin);
+const accountLink=authSession?'':'<button type="button" class="armory-action" id="resultsAccount">Save progress &amp; add friends</button>';
+dialog('end',label,title,results+(bossRush?'':scoreIdentity)+accountLink,'Restart',begin);
 $('info').scrollTop=0;
-$('submitScore').disabled=false;$('submitScore').textContent='Submit score';$('submitScore').onclick=submitScore
+$('submitScore').disabled=false;$('submitScore').textContent='Submit score';$('submitScore').onclick=submitScore;
+if($('resultsAccount'))$('resultsAccount').onclick=()=>{
+  const guestName=$('scoreName')?.value;
+  returnToMatchResults=()=>{
+    showResults();
+    if($('scoreName')&&guestName)$('scoreName').value=guestName;
+  };
+  accountMessage='';showAccount();
+};
 }
-const promptKey='deadshift-save-progress-prompt-seen';
-let showPrompt=false;
-if(!authSession&&!guestSavePromptSeen){
-try{guestSavePromptSeen=localStorage.getItem(promptKey)==='1'}catch{}
-if(!guestSavePromptSeen){
-showPrompt=true;guestSavePromptSeen=true;
-try{localStorage.setItem(promptKey,'1')}catch{}
-}
-}
-showResults(showPrompt?'<section id="saveProgressPrompt" class="save-progress-prompt" aria-labelledby="saveProgressTitle"><h2 id="saveProgressTitle">Want to save your progress?</h2><p>Sign in or create an account to keep your XP, coins, and unlocks across devices. As a guest, progress stays in this browser.</p><div class="account-actions"><button id="saveProgressAccount" type="button">Save to an account</button><button id="saveProgressGuest" type="button">Keep playing as guest</button></div></section>':'');
-if(showPrompt){
-$('saveProgressAccount').onclick=()=>{
-const guestName=$('scoreName')?.value;
-returnToMatchResults=()=>{
 showResults();
-if($('scoreName')&&guestName)$('scoreName').value=guestName
-};
-accountMessage='';
-showAccount()
-};
-$('saveProgressGuest').onclick=()=>{
-$('saveProgressPrompt').remove();
-$('go').focus()
-};
-$('saveProgressAccount').focus({preventScroll:true})
-}
 }
 
-$('bossRushButton').onclick=()=>{bossRush=true;selectRun(0,3);selectRun(1,0);setMode('setup');$('start').focus()};
+$('bossRushButton').onclick=()=>chooseGameMode(3,true);
 $('start').onclick=()=>{unlock();begin()};$('armory').onclick=()=>showArmory();$('back').onclick=()=>setMode(mode==='map-picker'?'setup':'menu');$('setupBack').onclick=()=>{setMode('menu');document.querySelector(`[data-mode="${variant}"]`).focus()};$('help').onclick=help;$('leaderboard').onclick=()=>loadLeaderboard(true);$('mapPicker').onclick=showMapPicker;$('sound').onclick=toggleSound;$('audioSettings').onclick=showAudioSettings;$('full').onclick=fullscreen;
 function aim(e){Object.assign(mouse,phonePoint(e));if(mode==='play')p.a=aimAngle()}
 function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=profile.settings.aimAssist,facing=0;
 const sticks=[{x:76,y:245,id:null,dx:0,dy:0},{x:564,y:245,id:null,dx:0,dy:0}];
 const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT'],[422,191,'SKILL'],[616,292,'SHOOT']];
-const touchDefaults=[['MOVE',76,245,43],['FIRE',564,245,43],...actions.map(([x,y,name])=>[name,x,y,20])];
+const weaponControlStart=2+actions.length;
+const pauseArea={x:555,y:0,w:85,h:36};
+const touchDefaults=[['MOVE',76,245,43],['FIRE',564,245,43],...actions.map(([x,y,name])=>[name,x,y,20]),
+  ...guns.map((gun,i)=>[gun.name.toUpperCase(),184+65*i,337,17])];
 const touchSettingsKey='deadshift-touch-layout-1';
+const touchIcons=Object.fromEntries(Object.entries({
+  MOVE:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3',
+  AIM:'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v6m0 8v6M2 12h6m8 0h6',
+  SHOOT:'M5 17l2-5 8-8 5-1-1 5-8 8-6 1Zm2-5 4 4M3 21l2-2m6 2 1-3M2 13l3-1',
+  DASH:'M3 5l6 7-6 7m8-14 6 7-6 7m8-14 3 7-3 7',
+  THROW:'M15 5l3 3m-6-1 4-4 3 3-3 4M9 20a6 6 0 1 1 7-10 6 6 0 0 1-7 10Zm-3-5 6-2m-3 5 6-2',
+  PULSE:'M2 12h5l3-7 4 14 3-7h5',
+  LOAD:'M20 10A8 8 0 0 0 6 6L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5',
+  NEXT:'M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4',
+  SKILL:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z',
+  PISTOL:'M3 6H21V11H12L9 19H4L6 11H3Z',
+  SMG:'M1 8H5V5H18V7H23V10H15V12H13L15 19H10L9 12H6V15H1Z M15 12H12V14H16Z',
+  SHOTGUN:'M1 12L6 9H9V6H23V9H16V12H10L5 17H1Z M11 10H14V11H11Z',
+  RIFLE:'M1 8H7L9 5H15L17 7H23V9H17L15 11H13L16 17H12L10 11H7L5 15H1Z M9 7H13V8H9Z'
+}).map(([name,d])=>[name,{d,path:new Path2D(d)}]));
+function touchIconName(index){
+  return index===1?(touchSettings.separateFire?'AIM':'SHOOT'):touchDefaults[index][0];
+}
+function touchIconMarkup(index){
+  const style=index>=weaponControlStart?' fill="currentColor" fill-rule="evenodd" stroke="none"':'';
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><path'+style+' d="'+touchIcons[touchIconName(index)].d+'"/></svg>';
+}
+function drawTouchIcon(index,x,y,size,ratio,color){
+  h.save();h.translate(x,y);h.scale(size*ratio/24,size/24);h.translate(-12,-12);
+  h.strokeStyle=color;h.lineWidth=1.75;h.lineCap=h.lineJoin='round';
+  h.stroke(touchIcons[touchIconName(index)].path);h.restore();
+}
 function readTouchSettings(){
   let saved;
   try{saved=JSON.parse(localStorage.getItem(touchSettingsKey))}catch{}
   return {
     fill:saved?.fill!==false,
+    setupComplete:saved?.setupComplete===true,
     separateFire:saved?.separateFire===true,
     controls:touchDefaults.map(([,x,y],i)=>{
       const entry=saved?.controls?.[i];
@@ -3579,9 +3666,15 @@ function readTouchSettings(){
 }
 function limitTouchControl(index,control){
   const size=clamp(control.size,70,150),radius=touchDefaults[index][3]*size/100;
-  const x=clamp(control.x,radius+2,638-radius);
-  const top=x+radius>530?112:70;
-  return {size,x,y:clamp(control.y,top+radius,320-radius)};
+  const view=window.visualViewport;
+  const width=view?.width||innerWidth,height=view?.height||innerHeight;
+  const radiusX=radius*Math.max(1,Math.min(width,height)*640/(Math.max(width,height)*360));
+  let x=clamp(control.x,radiusX,640-radiusX),y=clamp(control.y,radius,360-radius);
+  if(x+radiusX>pauseArea.x&&y-radius<pauseArea.h){
+    const left=pauseArea.x-radiusX,below=pauseArea.h+radius;
+    if(x-left<=below-y)x=left;else y=below;
+  }
+  return {size,x,y};
 }
 let touchSettings=readTouchSettings(),shootPointer=null;
 function saveTouchSettings(){
@@ -3590,6 +3683,7 @@ function saveTouchSettings(){
 }
 function syncTouchFit(){
   $('stage').classList.toggle('touch-fill',mobile&&touchSettings.fill);
+  $('stage').classList.toggle('touch-input',mobile);
 }
 function applyTouchLayout(){
   for(let i=0;i<sticks.length;i++)Object.assign(sticks[i],touchSettings.controls[i]);
@@ -3599,28 +3693,37 @@ applyTouchLayout();
 function showTouchSettings(){
   const returnMode=mode;
   dialog('touch-settings','Settings','Touch controls',
-    '<p>Drag a control to move it. Select it to change its size or fine-tune its position.</p>'+
-    '<div class="touch-editor"><div class="touch-preview" id="touch-preview" aria-label="Control layout preview">'+touchDefaults.map(([name],i)=>
-      '<button type="button" data-touch-control="'+i+'" aria-pressed="false">'+name+'</button>').join('')+'</div>'+
-    '<div class="touch-edit-fields"><label><span>Control</span><select id="touch-control">'+touchDefaults.map(([name],i)=>
+    '<div class="touch-preview" id="touch-preview" aria-label="Control layout preview"><span class="touch-pause-zone">PAUSE</span>'+touchDefaults.map(([name],i)=>
+      '<button type="button" data-touch-control="'+i+'"'+(i>=weaponControlStart?' data-weapon-icon':'')+' aria-label="'+name+'" aria-pressed="false">'+touchIconMarkup(i)+'</button>').join('')+'</div>'+
+    '<details class="touch-editor-tools"><summary>Control settings</summary><p>Drag an icon to move it.</p><div class="touch-edit-fields"><label><span>Control</span><select id="touch-control">'+touchDefaults.map(([name],i)=>
       '<option value="'+i+'">'+name+'</option>').join('')+'</select></label>'+
     '<label><span>Size</span><input id="touch-size" type="range" min="70" max="150" step="5"><output id="touch-size-value"></output></label>'+
     '<label><span>Left / right</span><input id="touch-x" type="range" min="0" max="640"><output id="touch-x-value"></output></label>'+
     '<label><span>Up / down</span><input id="touch-y" type="range" min="0" max="360"><output id="touch-y-value"></output></label>'+
     '<label><span>Firing</span><select id="touch-firing"><option value="stick">Aim stick fires</option><option value="button">Separate shoot button</option></select></label>'+
-    '<label><span>Screen fit</span><select id="touch-fit"><option value="fill">Fill screen</option><option value="original">Original proportions</option></select></label></div></div>'+
-    '<button type="button" class="armory-action" id="touch-reset">Reset controls</button>',
-    'Done',()=>{if(returnMode==='pause')showPausedRun();else setMode(returnMode)});
+    '<label><span>Screen fit</span><select id="touch-fit"><option value="fill">Fill screen</option><option value="original">Original proportions</option></select></label></div>'+
+    '<button type="button" class="armory-action" id="touch-reset">Reset controls</button><button type="button" class="armory-action" id="touch-dock">Move panel</button></details>',
+    'Save layout',()=>{
+      touchSettings.setupComplete=true;saveTouchSettings();
+      if(returnMode==='pause')showPausedRun();else setMode(returnMode);
+    });
   $('back').hidden=true;
   const preview=$('touch-preview'),selection=$('touch-control');
+  const buttons=preview.querySelectorAll('[data-touch-control]');
+  $('touch-dock').onclick=()=>$('stage').classList.toggle('touch-dock-bottom');
   let selected=0,drag=null;
   function render(){
-    for(const button of preview.children){
+    for(const button of buttons){
       const i=Number(button.dataset.touchControl),control=touchSettings.controls[i],radius=touchDefaults[i][3]*control.size/100;
       button.hidden=i===8&&!touchSettings.separateFire;
-      if(i===1)button.textContent=touchSettings.separateFire?'AIM':'FIRE';
+      if(i===1){
+        button.setAttribute('aria-label',touchSettings.separateFire?'Aim stick':'Aim and fire stick');
+        if(button.dataset.icon!==touchIconName(i)){
+          button.dataset.icon=touchIconName(i);button.innerHTML=touchIconMarkup(i);
+        }
+      }
       button.style.left=control.x/6.4+'%';button.style.top=control.y/3.6+'%';
-      button.style.width=radius/3.2+'%';button.style.height=radius/1.8+'%';
+      button.style.height=radius/1.8+'%';
       button.setAttribute('aria-pressed',String(i===selected));
     }
     const {x,y,size}=touchSettings.controls[selected];
@@ -3649,25 +3752,23 @@ function showTouchSettings(){
     saveTouchSettings();render();
   };
   $('touch-fit').onchange=event=>{touchSettings.fill=event.target.value==='fill';saveTouchSettings()};
-  for(const button of preview.children){
+  for(const button of buttons){
     button.onclick=()=>{selected=Number(button.dataset.touchControl);render()};
     button.onpointerdown=event=>{
       selected=Number(button.dataset.touchControl);
-      const bounds=preview.getBoundingClientRect(),control=touchSettings.controls[selected];
-      drag={id:event.pointerId,x:control.x-(event.clientX-bounds.left)*640/bounds.width,
-        y:control.y-(event.clientY-bounds.top)*360/bounds.height};
+      const point=touchPoint(event,preview),control=touchSettings.controls[selected];
+      drag={id:event.pointerId,x:control.x-point.x,y:control.y-point.y};
       button.setPointerCapture(event.pointerId);render();
     };
     button.onpointermove=event=>{
       if(drag?.id!==event.pointerId)return;
-      const bounds=preview.getBoundingClientRect();
-      update({x:(event.clientX-bounds.left)*640/bounds.width+drag.x,
-        y:(event.clientY-bounds.top)*360/bounds.height+drag.y});
+      const point=touchPoint(event,preview);
+      update({x:point.x+drag.x,y:point.y+drag.y});
     };
     button.onlostpointercapture=()=>{drag=null;saveTouchSettings()};
   }
   $('touch-reset').onclick=()=>{
-    touchSettings={fill:true,separateFire:false,controls:touchDefaults.map(([,x,y],i)=>limitTouchControl(i,{x,y,size:100}))};
+    touchSettings={fill:true,setupComplete:touchSettings.setupComplete,separateFire:false,controls:touchDefaults.map(([,x,y],i)=>limitTouchControl(i,{x,y,size:100}))};
     saveTouchSettings();render();
   };
   render();
@@ -3676,8 +3777,9 @@ $('touchSettings').onclick=$('pauseTouchSettings').onclick=showTouchSettings;
 function touchShapeRatio(){
   return canvas.clientHeight*640/Math.max(1,canvas.clientWidth*360);
 }
-function phonePoint(e){
-let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+function phonePoint(e){return touchPoint(e,canvas)}
+function touchPoint(e,target){
+let r=target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
 return matchMedia('(orientation: portrait)').matches?{x:y*640,y:(1-x)*360}:{x:x*640,y:y*360}}
 function resetPads(){
   for(const s of sticks){s.id=null;s.dx=s.dy=0}
@@ -3711,13 +3813,21 @@ function touchDown(e){
 e.preventDefault();mobile=true;syncTouchFit();
 if(mode==='map'){setMode('play');return}
 let q=phonePoint(e),{x,y}=q;
-if(y<36&&x>555){pause();return}
-if(y<36&&x>465){assist=!assist;profile.settings.aimAssist=assist;try{localStorage.setItem('deadshift-aim',assist?'on':'off')}catch{}saveProfile();requestCloudSave();return}
-if(!sharedActive&&x>=530&&y<111){setMode('map');return}
-if(y>=320){if(x>=171&&x<482)equip(Math.floor((x-171)/78));else if(x>=482)reload();return}
+if(y<pauseArea.h&&x>pauseArea.x){pause();return}
 const ratio=touchShapeRatio();
 const distance=control=>Math.hypot((x-control.x)/ratio,y-control.y);
-let j=actions.findIndex((_,i)=>touchActionVisible(i)&&distance(touchSettings.controls[i+2])<24*touchSettings.controls[i+2].size/100);
+let hit=-1,nearest=Infinity;
+for(const [i,control] of touchSettings.controls.entries()){
+  if(i>=2&&i<weaponControlStart&&!touchActionVisible(i-2))continue;
+  const d=distance(control);
+  if(d<=touchDefaults[i][3]*control.size/100&&d<nearest){hit=i;nearest=d}
+}
+if(hit>=weaponControlStart){equip(hit-weaponControlStart);return}
+if(hit<0){
+  if(y<36&&x>465){assist=!assist;profile.settings.aimAssist=assist;try{localStorage.setItem('deadshift-aim',assist?'on':'off')}catch{}saveProfile();requestCloudSave();return}
+  if(!sharedActive&&x>=530&&y<111){setMode('map');return}
+}
+const j=hit>=2?hit-2:-1;
 if(j===6){
   if(shootPointer!==null)return;
   shootPointer=e.pointerId;
@@ -3726,7 +3836,7 @@ if(j===6){
   return;
 }
 if(j>=0){if(j===0){keys.Space=p.cd<=0}else if(j===1){touchAim();toss()}else if(j===2)pulse();else if(j===3)reload();else if(j===4)cycleThrowable();else useLegendarySkill();return}
-let s=distance(sticks[0])<=distance(sticks[1])?sticks[0]:sticks[1];if(s.id!==null)return;
+let s=hit===0||hit===1?sticks[hit]:distance(sticks[0])<=distance(sticks[1])?sticks[0]:sticks[1];if(s.id!==null)return;
 s.id=e.pointerId;try{canvas.setPointerCapture(e.pointerId)}catch{}
 dragStick(s,q)}
 function releaseTouch(e){
@@ -3742,19 +3852,43 @@ for(let [i,s] of sticks.entries()){
 let active=s.id!==null,k=i?gold:'#deeeef',scale=s.size/100;
 h.beginPath();h.ellipse(s.x,s.y,43*scale*ratio,43*scale,0,0,tau);h.fillStyle='#07131b66';h.fill();h.strokeStyle=k+'99';h.lineWidth=1.2;h.stroke();
 h.beginPath();h.ellipse(s.x+28*scale*ratio*s.dx,s.y+28*scale*s.dy,17*scale*ratio,17*scale,0,0,tau);h.fillStyle=k+(active?'aa':'38');h.fill();h.stroke();
-if(!active)text(i?(touchSettings.separateFire?'AIM':'FIRE'):'MOVE',s.x,s.y,k,9*scale,'center')}
-actions.forEach(([, , name],i)=>{
-const {x,y,size}=touchSettings.controls[i+2],scale=size/100;
-if(!touchActionVisible(i))return;
-if(i===5&&p.legendaryUsed)name='USED';
-let cd=[p.cd,p.frag,0,p.reload,0][i],item=throwableDefinitions.find(v=>v.id===throwableSelection),label=i===1?(item?.name.toUpperCase()||'THROW')+' '+(throwableInventory[throwableSelection]||0):name,k=i===2?(p.wave?blue:'#9ba6b1'):cd?'#bac8cd':gold;
-h.beginPath();h.ellipse(x,y,20*scale*ratio,20*scale,0,0,tau);h.fillStyle=i===6&&shootPointer!==null?'#8e6829de':'#061017bc';h.fill();h.strokeStyle=k+'c0';h.stroke();
-text(cd>0?(i===1?(item?.name.toUpperCase()||'THROW')+' '+cd.toFixed(1):cd.toFixed(1)):label,x,y,k,(i===1?6.6:9)*scale,'center')});
-panel(423,0,217,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
-panel(158,323,482,37,'#081318');
-guns.forEach((v,i)=>{let x=171+78*i,k=i===p.gun?gold:ivory;panel(x+1,325,76,34,i===p.gun?'#433a23':'#13222a');text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase()+' LV'+weaponLevel(i),x+39,338,k,8,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[i])+' / '+(i?p.stock[i]:'∞'),x+39,350,k,8,'center')});
-text(p.reload?'RELOADING':powerupActive('chaingun')?'CHAIN GUN':'RELOAD',561,333,ivory,7.2,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[p.gun])+' / '+(powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.gun?p.stock[p.gun]:'∞'),561,348,gold,12,'center');
+drawTouchIcon(i,s.x,s.y,21*scale,ratio,active?k+'aa':k)}
+actions.forEach((_,i)=>{
+  if(!touchActionVisible(i))return;
+  const {x,y,size}=touchSettings.controls[i+2],scale=size/100;
+  const cd=i===0?p.cd:i===1?p.frag:i===3?p.reload:0;
+  const color=i===2?(p.wave?blue:'#9ba6b1'):cd>0||i===5&&p.legendaryUsed?'#bac8cd':gold;
+  h.beginPath();h.ellipse(x,y,20*scale*ratio,20*scale,0,0,tau);
+  h.fillStyle=i===6&&shootPointer!==null?'#8e6829de':'#061017bc';h.fill();
+  h.strokeStyle=color+'c0';h.stroke();
+  const status=cd>0?cd.toFixed(1):i===1?String(throwableInventory[throwableSelection]||0):i===5&&p.legendaryUsed?'USED':'';
+  drawTouchIcon(i+2,x,y-(status?4*scale:0),19*scale,ratio,color);
+  if(status)text(status,x,y+10*scale,color,7*scale,'center');
+});
+const infinite=powerupActive('chaingun')||powerupActive('infiniteAmmo');
+text(p.reload?'RELOAD':(infinite?'∞':p.ammo[p.gun])+' / '+(infinite||!p.gun?'∞':p.stock[p.gun]),440,16,gold,9,'center');
+panel(465,0,175,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
+drawWeaponPicker(ratio);
 h.restore()}
+const weaponPicker=$('weapon-icons');
+weaponPicker.innerHTML=guns.map((_,i)=>
+  '<g><circle r="17"/><path transform="translate(-13.5 -13.5) scale(1.125)" fill="currentColor" fill-rule="evenodd" stroke="none" d="'+touchIcons[touchIconName(weaponControlStart+i)].d+'"/></g>'
+).join('');
+let weaponPickerLayout='',weaponPickerSelection=-1;
+function drawWeaponPicker(ratio){
+  const controls=touchSettings.controls.slice(weaponControlStart);
+  const key=controls.map(({x,y,size})=>[x,y,size].join(',')).join('/')+'/'+ratio;
+  if(key!==weaponPickerLayout){
+    weaponPickerLayout=key;
+    controls.forEach(({x,y,size},i)=>{
+      weaponPicker.children[i].setAttribute('transform','translate('+x+' '+y+') scale('+(ratio*size/100)+' '+(size/100)+')');
+    });
+  }
+  if(p.gun!==weaponPickerSelection){
+    weaponPickerSelection=p.gun;
+    for(const [i,icon] of Array.from(weaponPicker.children).entries())icon.toggleAttribute('data-selected',i===p.gun);
+  }
+}
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')mobile=true},true);
 addEventListener('pointermove',e=>{
 if(e.pointerType==='touch'){let s=sticks.find(a=>a.id===e.pointerId);if(s)dragStick(s,phonePoint(e))}
@@ -4066,11 +4200,16 @@ return legendarySkills.find(s=>s.id===chosen&&dailyState.total_claimed>=s.missio
 function renderMenuStatus(){
 if(mode!=='menu')return;
 const ready=dailyOwner===missionUser()&&dailyState?.day===utcMissionDay();
-const playerText=authSession&&cloudReady?'LEVEL '+playerLevel():'GUEST';
+const rank=authSession&&cloudReady?playerRank():null,rankBadge=$('menu-player-level');
+const rankName=rank?.name||'Guest';
+if(rankBadge.dataset.rank!==rankName){
+  rankBadge.dataset.rank=rankName;
+  rankBadge.innerHTML=rank?'<svg viewBox="0 0 24 24" aria-hidden="true" style="color:'+rank.color+'"><path d="'+rank.path+'"/></svg>'+rank.name:'GUEST';
+}
 const coinsText=profile.coins.toLocaleString()+' COINS';
 const missionText=ready?dailyState.missions.filter(m=>m.claimed).length+' / '+dailyState.missions.length+' claimed':
 authSession?'Missions reset daily at 00:00 UTC':'Sign in for daily XP rewards';
-for(const [id,value] of [['menu-player-level',playerText],['menu-player-coins',coinsText],['menu-daily-progress',missionText]]){
+for(const [id,value] of [['menu-player-coins',coinsText],['menu-daily-progress',missionText]]){
 const node=$(id);if(node.textContent!==value)node.textContent=value;
 }
 if(authSession&&cloudReady&&!dailyLoading&&Date.now()>=dailyNextRefresh)refreshDailyMissions();
@@ -4171,7 +4310,7 @@ function enableCoopScoreSubmission(result){
   if(!button)return;
   if(!authSession){
     button.disabled=true;
-    status.textContent='Sign in before your next match to submit a Co-op score.';
+    status.textContent='Sign in to submit this Co-op score.';
     return;
   }
   button.onclick=async()=>{
@@ -4430,6 +4569,12 @@ let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;
 if(mode==='menu'||mode==='setup'){tick+=dt;preview();renderMenuStatus()}
 if(mode==='play'){if(sharedGuest()){advanceSharedView(dt)}else{tick+=dt;while(dt>0&&mode==='play'){let step=Math.min(dt,1/90);update(step);dt-=step}}if(mode==='play'){if(sharedActive)sharedFrame(now);draw()}}
 requestAnimationFrame(frame)}
-selectRun(0,0);setMode('menu');if(location.hash==='#multiplayer')sharedMenu();requestAnimationFrame(frame);
+selectRun(0,0);setMode('menu');
+if(location.hash==='#multiplayer')sharedMenu();
+else if(!location.hash&&!new URLSearchParams(location.search).has('code')&&!touchSettings.setupComplete&&(
+  matchMedia('(pointer:coarse)').matches||navigator.userAgentData?.mobile||
+  navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+))showTouchSettings();
+requestAnimationFrame(frame);
 
 </script></body></html>
