@@ -27,6 +27,12 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
    page.setDefaultTimeout(8000);
    page.on('pageerror',error=>{errors.push(error.message);console.error(error.message)});
    await page.route('https://**',route=>route.abort());
+   await page.route('**/rpc/get_coop_leaderboard',route=>{
+    const {p_mode,p_difficulty}=route.request().postDataJSON();
+    return route.fulfill({json:[{
+      player_name:p_mode+' '+p_difficulty,score:1200,kills:8
+    }]});
+   });
    await page.goto(origin+'/');
    await page.getByRole('button',{name:'Multiplayer',exact:true}).click();
    assert.equal(await page.locator('#stage').isVisible(),false);
@@ -34,7 +40,19 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
   }
   await host.evaluate(()=>localStorage.setItem('deadshift-survival-save-1','existing solo save'));
   await host.selectOption('#shared-rules',rules);
-  if(rules==='coop')await host.selectOption('#shared-mode','3');
+  if(rules==='coop'){
+   await host.selectOption('#shared-mode','3');
+   await host.selectOption('#shared-difficulty','2');
+   await host.getByText('Endless Nightmare',{exact:false}).waitFor();
+   await host.selectOption('#shared-difficulty','0');
+   await host.getByText('Endless Easy',{exact:false}).waitFor();
+   await host.evaluate(()=>{
+    profile.ownedCosmetics.push('nightwatch');profile.equipped.Skin='nightwatch';
+   });
+   await guest.evaluate(()=>{
+    profile.ownedCosmetics.push('foundry');profile.equipped.Skin='foundry';
+   });
+  }
   else await host.selectOption('#shared-map','2');
   await host.click('#shared-create');
   await host.waitForFunction(()=>sharedRoom?.code);
@@ -63,6 +81,31 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
    await host.evaluate(()=>{const z=encounterBoss(2,{x:750,y:360},1);z.hp=z.max});
    await guest.waitForFunction(()=>foes.some(z=>z.bossId==='frost'&&z.bossTier===1));
    assert.equal(await host.evaluate(()=>profile.xp),xp);
+   await host.waitForFunction(()=>sharedPlayers()[0]?.look?.Skin==='foundry');
+   await guest.waitForFunction(()=>sharedPlayers()[0]?.look?.Skin==='nightwatch');
+   const revive=await host.evaluate(()=>{
+    const guest=sharedPlayers()[0];
+    foes=[];
+    Object.assign(p,{x:640,y:360,hp:0});
+    Object.assign(guest,{x:648,y:360,hp:100});
+    updateCoopRevives(9.9);
+    const before=p.hp;
+    guest.x=720;
+    updateCoopRevives(.1);
+    const reset=p.reviveHeld;
+    guest.x=648;
+    const wholeTeamRequired=!teamOverrun();
+    updateCoopRevives(10);
+    return {before,reset,wholeTeamRequired,after:p.hp};
+   });
+   assert.deepEqual(revive,{before:0,reset:0,wholeTeamRequired:true,after:50});
+   await host.evaluate(()=>{
+    const guest=sharedPlayers()[0];
+    Object.assign(guest,{x:p.x+12,y:p.y,hp:0});
+    updateCoopRevives(10);
+    points=1234;kills=5;
+   });
+   await guest.waitForFunction(()=>p.hp===50);
   }else{
    const result=await host.evaluate(()=>{
     const guest=sharedPlayers()[0];
@@ -78,6 +121,10 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
   }
   await host.evaluate(()=>finish('Overrun'));
   await guest.getByText('Overrun',{exact:true}).waitFor();
+  if(rules==='coop'){
+   await guest.getByText('1,234',{exact:true}).waitFor();
+   assert.equal(await guest.getByRole('button',{name:'Submit Co-op score'}).isDisabled(),true);
+  }
   assert.equal(await host.evaluate(()=>localStorage.getItem('deadshift-survival-save-1')),'existing solo save');
   assert.deepEqual(errors,[]);
   console.log('Main-engine '+rules+' passed: desktop host, mobile guest, shared map, movement, mode rules, and match completion.');
