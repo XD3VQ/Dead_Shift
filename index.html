@@ -2219,7 +2219,7 @@ let a=c.createRadialGradient(p.x,p.y,30,p.x,p.y,188);
 a.addColorStop(0,'#03091700');a.addColorStop(1,'#010715dd');
 c.save();c.globalAlpha=fade;c.fillStyle=a;c.fillRect(cam.x,cam.y,640,360);c.restore();beam(p,232)}
 if(generator){
-const {x,y,held}=generator;
+const {x,y}=visibleWorldPosition(generator),held=generator.held;
 disk(x,y,generatorRadius,'#ffcf5722');ring(x,y,generatorRadius,'#ffcf57a0',1.4);
 if(held>0)ring(x,y,generatorRadius+3,mint,2.6,held/generatorHoldTime);
 box(x-11,y-8,22,16,ink);box(x-9,y-7,18,13,'#4b5b60');
@@ -2321,7 +2321,7 @@ function begin(sharedMap=-1){
 if(!sharedActive)try{localStorage.removeItem(slot)}catch{}
 clearPowerups();bossZones=[];bossRushRound=0;nextRushBoss=0;mapLayout=layout;elapsed=0;
 environmentSeed=(Date.now()+Math.floor(Math.random()*100000))>>>0;
-W=sectorWidth*(!sharedActive?3:1);
+W=sectorWidth*(!sharedActive||sharedCoop()&&isEndless()?3:1);
 mapLayout=extendLayout(layout,environmentSeed);
 configureRunEnvironment(isEndless()?-1:sharedActive?sharedMap:selectedTimedMap());
 city();grids=[8,12,17].map(mapGrid);teamGrids=[8,12,17].map(mapGrid);
@@ -3237,14 +3237,17 @@ fieldFX();if(p.inv>0)ring(p.x,p.y,13,p.dash>0?gold:'#bcf9ff9a');
 if(powerupActive('shield')){ring(p.x,p.y,17,'#61c9ffcc',2.2);glow(p.x,p.y,24,'#61c9ff26')}
 let aura=profile.equipped['Player Aura'];if(aura){glow(p.x,p.y,25,cosmeticColor('Player Aura','#52e9e0')+'66');ring(p.x,p.y,18,cosmeticColor('Player Aura','#52e9e0')+'aa',1.4)}
 if(sharedActive)for(const {player} of sharedPeers.values())if(player?.hp>0){
+const q=visibleWorldPosition(player);local(q.x-player.x,q.y-player.y);
 hero(player);ring(player.x,player.y,13,sharedCompetitive()?pink:aqua);
 const aura=cosmeticCatalog.find(item=>item.category==='Player Aura'&&item.id===player.look?.['Player Aura']);
 if(aura)ring(player.x,player.y,18,aura.color+'aa',1.4);
+out();
 }
 if(sharedCoop())for(const q of [p,...sharedPlayers()])if(q.hp<=0){
-disk(q.x,q.y,reviveRadius,'#ffce5722');
-ring(q.x,q.y,reviveRadius,gold,1.6);
-ring(q.x,q.y,reviveRadius-4,mint,2,(q.reviveHeld||0)/reviveSeconds);
+const {x,y}=visibleWorldPosition(q);
+disk(x,y,reviveRadius,'#ffce5722');
+ring(x,y,reviveRadius,gold,1.6);
+ring(x,y,reviveRadius-4,mint,2,(q.reviveHeld||0)/reviveSeconds);
 }
 if(p.hp>0)hero(p);
 for(const s of shots){
@@ -3268,7 +3271,7 @@ let w=size*.62*s.length+10;x=clamp(x,w*.5+2,638-w*.5);
 panel(x-w*.5,y-size*.82,w,size*1.65);text(s,x,y,k,size,'center')}
 function worldTags(){
 if(sharedCoop())for(const q of [p,...sharedPlayers()])if(q.hp<=0){
-  const x=q.x-cam.x,y=q.y-cam.y,held=q.reviveHeld||0;
+  const spot=visibleWorldPosition(q),x=spot.x-cam.x,y=spot.y-cam.y,held=q.reviveHeld||0;
   if(x>25&&x<615&&y>48&&y<320){
     const label=q===p?(held?'BEING REVIVED':'DOWNED / WAIT FOR TEAMMATE'):
       held?'REVIVING '+q.duelName.toUpperCase():'HOLD CIRCLE TO REVIVE';
@@ -3280,7 +3283,7 @@ if(sharedCoop())for(const q of [p,...sharedPlayers()])if(q.hp<=0){
   }
 }
 if(generator){
-const x=generator.x-cam.x,y=generator.y-cam.y;
+const spot=visibleWorldPosition(generator),x=spot.x-cam.x,y=spot.y-cam.y;
 const visible=x>50&&x<590&&y>76&&y<310;
 if(visible)tag('GENERATOR',x,y-39,gold,8.5);
 else{
@@ -3291,7 +3294,7 @@ const held=generator.held;
 tag(held>0?'RESTARTING  '+Math.max(0,generatorHoldTime-held).toFixed(1)+' s':'POWER OUT  /  HOLD GENERATOR ZONE 3 s',320,263,gold,9);
 if(held>0)bar(260,275,120,held/generatorHoldTime,mint);
 }
-for(let o of loot){let x=o.x-cam.x,y=o.y-cam.y;if(y>59&&y<316&&x>15&&x<625&&(D(p,o)<70||(o.born&&elapsed-o.born<4))){let label=o.kind==='powerup'?(powerupDefinitions.find(v=>v.id===o.power)?.short||'POWER') : ['MED KIT','ARMOR','AMMO'][o.t];tag(label,x,y-17,lootColorFor(o),7)}}
+for(let o of loot){const q=visibleWorldPosition(o),x=q.x-cam.x,y=q.y-cam.y;if(y>59&&y<316&&x>15&&x<625&&(D(p,o)<70||(o.born&&elapsed-o.born<4))){let label=o.kind==='powerup'?(powerupDefinitions.find(v=>v.id===o.power)?.short||'POWER') : ['MED KIT','ARMOR','AMMO'][o.t];tag(label,x,y-17,lootColorFor(o),7)}}
 for(let z of foes)if(z.wind>0&&z.attack!=='bite'){
 const q=visibleWorldPosition(z),x=q.x-cam.x,y=q.y-cam.y;
 if(y>56&&y<318&&x>0&&x<640)tag(z.attack.toUpperCase(),x,y-z.r-12,z.attack==='acid'?green:gold,7.3)}
@@ -4176,7 +4179,7 @@ function publishSharedArena(){
 // Skip replaceable snapshots when a previous frame is still queued.
 if(sharedSocket?.bufferedAmount>0)return;
 sendShared({type:'state',state:{engine:1,variant,difficulty,level,elapsed,clock,extracted,kills,points,seed,tick,mt,msg,dark,generator,
-effectsVersion:1,p,players:sharedPlayers(),foes,humans,loot,hazards,bossZones,padZone,shock,
+effectsVersion:1,wideWorld:wideArena(),p,players:sharedPlayers(),foes,humans,loot,hazards,bossZones,padZone,shock,
 grenade,blast,blackHoles,decoys,molotovs,flight,radio,strikes,cache:cache?{...cache,rival:null}:null,powerups,powerBalanceStacks,
 shieldDurability,throwableInventory,throwableSelection,environmentSeed,timedMap,mapLayout,mapWarning,environmentBannerUntil}});
 }
@@ -4193,8 +4196,9 @@ for(const [id,life] of sharedFlashes)if(life>dt)sharedFlashes.set(id,life-dt);el
 for(const q of [p,...sharedPlayers(),...foes]){
 if(q.targetX===undefined)continue;
 const blend=1-Math.exp(-Math.min(dt,.1)*(q===p?42:28));
-q.x+=(q.targetX-q.x)*blend;
-q.y+=(q.targetY-q.y)*blend;
+q.x+=arenaDelta(q.targetX-q.x,W)*blend;
+q.y+=arenaDelta(q.targetY-q.y,H)*blend;
+if(wideArena()){q.x=wrapCoordinate(q.x,W);q.y=wrapCoordinate(q.y,H)}
 }
 camera()
 }
@@ -4203,7 +4207,7 @@ if(s?.engine!==1||!variants[s.variant]||!difficulties[s.difficulty]||!s.p||!Arra
 const own=s.players.find(q=>q.netId===sharedRoom.id);
 if(!own)return;
 const first=mode==='shared-lobby';
-if(first)W=sectorWidth;
+if(first)W=sectorWidth*(s.wideWorld===true&&sharedCoop()&&s.variant===3?3:1);
 const previousPlayers=new Map(first?[]:[p,...sharedPlayers()].map(q=>[q.netId,q]));
 const previousEnemies=new Map(first?[]:foes.filter(q=>q.netEntity!==undefined).map(q=>[q.netEntity,q]));
 for(const q of [s.p,...s.players])smoothSharedPosition(q,previousPlayers.get(q.netId));
