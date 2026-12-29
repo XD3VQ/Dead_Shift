@@ -194,6 +194,9 @@ main{width:min(100vw,177.7778dvh)}
 #multiplayer-screen .mp-primary{background:#ffce57;color:#151b1d;border-color:#ffce57}
 #multiplayer-screen .mp-primary:hover{background:#ffe292}
 .mp-join{border-top:1px solid #344851;margin-top:24px;padding-top:18px}
+#coop-ranking-results{margin-top:8px}
+#coop-ranking-results .rank-row{min-height:36px;grid-template-columns:2rem minmax(0,1fr) auto;gap:.5rem;font-size:.9rem}
+#coop-ranking-results .rank-position,#coop-ranking-results b{font-size:.85rem}
 .mp-form-row{display:flex;align-items:end;gap:9px}
 .mp-form-row label{flex:1;min-width:0}
 .mp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
@@ -951,20 +954,22 @@ out();
 if(z.hp<z.max&&z.t!==4){box(z.x-7,z.y-z.r-6,14,2,ink);box(z.x-7,z.y-z.r-6,14*z.hp/z.max,1,red)}
 }
 function hero(q,scale=1,styled=false){
-let w=Math.sin(q.step)*3,player=q===p||styled,uniform=player?cosmeticColor('Outfit',cosmeticColor('Skin','#ec8a29')):'#ec8a29',weapon=player?cosmeticColor('Weapon Skin','#849398'):'#849398';
+const look=q===p||styled?profile.equipped:q.look;
+const color=(category,fallback)=>cosmeticCatalog.find(item=>item.category===category&&item.id===look?.[category])?.color||fallback;
+let w=Math.sin(q.step)*3,uniform=color('Outfit',color('Skin','#ec8a29')),weapon=color('Weapon Skin','#849398');
 local(q.x,q.y,q.a);g.scale(scale,scale);
 disk(-1,1,12,'#000910a8',10);
 for(let j of [-1,1]){box(-7+j*w,j*4-2,8,5,'#070e14');box(-6+j*w,j*4-1,5,3,'#354a52')}
 box(-7,-8,12,17,ink);box(-6,-7,10,15,q.role?(q.ally?'#207d85':'#8f214b'):uniform);box(-5,-7,8,14,q.role?(q.ally?aqua:pink):uniform);
 box(-9,-5,5,11,ink);box(-8,-4,3,8,'#465863');box(-8,-3,2,5,'#73817c');
 for(let j of [-1,1]){box(-3,j*7-2,8,5,ink);box(-3,j*7-2,7,4,q.role?(q.ally?aqua:pink):uniform);box(-2,j*7-2,5,1,q.role?(q.ally?aqua:pink):'#ffda6d');box(4,j*6-2,5,4,q.role?(q.ally?'#207d85':'#8f214b'):uniform);box(4,j*6-2,4,2,q.role?(q.ally?aqua:pink):'#ffbf48');box(8,j*4-2,4,5,ink);box(8,j*4-1,3,2,'#627078')}
-let len=[9,13,15,16][q.gun]+(player&&powerupActive('chaingun')?8:0),end=len+7-q.recoil;
+let len=[9,13,15,16][q.gun]+(q===p&&powerupActive('chaingun')?8:0),end=len+7-q.recoil;
 box(6-q.recoil,-2,len,5,'#040b10');box(7-q.recoil,-2,len-3,2,weapon);box(8-q.recoil,-1,len-5,2,'#36454c');box(end-2,-1,3,3,ink);box(7,-2,2,1,gold);
 if(q.gun===2)box(12,-1,5,3,'#a36d3a');
 box(-4,-5,9,11,ink);box(-5,-3,11,7,ink);box(-4,-4,8,8,'#314552');box(-3,-4,5,1,'#829497');box(-3,-3,2,6,'#4c6268');box(3,-4,2,8,'#101a24');box(5,-3,1,6,'#6fffff');box(4,-2,2,2,'#d4ffff');box(-2,-6,3,2,'#788585');box(-2,4,3,2,'#788585');
-if(player)drawTopDownSkin(profile.equipped.Skin);
-if(player&&profile.equipped.Hat){let hat=profile.equipped.Hat==='helmet';box(-5,-11,11,4,hat?'#798b8d':'#765235');box(-6,-8,13,2,hat?'#b9cbca':'#d19b54')}
-if(player&&profile.equipped.Helmet){box(-6,-11,13,5,'#819698');box(-7,-8,15,2,'#d0d5c6')}
+if(look)drawTopDownSkin(look.Skin);
+if(look?.Hat){let hat=look.Hat==='helmet';box(-5,-11,11,4,hat?'#798b8d':'#765235');box(-6,-8,13,2,hat?'#b9cbca':'#d19b54')}
+if(look?.Helmet){box(-6,-11,13,5,'#819698');box(-7,-8,15,2,'#d0d5c6')}
 if(q.flash>0){
 glow(end+4,0,27,'#ffa02790');for(let i=0;i<5;i++){local(end+2,0,(i-2)*.56);box(0,-1,i===2?12:6,2,'#ff9823');out()}disk(end+3,0,4,'#ffe552');box(end,-1,10,2,'#fffbd0')}
 out()}
@@ -1810,8 +1815,10 @@ id:'legendary-'+spec.id,name:spec.reward,short:spec.reward,duration:60,color:spe
 });
 function hasPerk(gun,id){let perk=perkDefinitions.find(x=>x.id===id);return (profile.perks[gun]||[]).includes(id)&&unlockedPerk(gun,id)&&(!perk.families||perk.families.includes(gun))}
 function cosmeticColor(category,fallback){
-let id=profile.equipped[category],item=cosmeticCatalog.find(x=>x.id===id);
-return item&&profile.ownedCosmetics.includes(id)?item.color:fallback}
+const remote=sharedActive&&!sharedGuest()&&sharedHostPlayer&&p!==sharedHostPlayer;
+const id=remote?p.look?.[category]:profile.equipped[category];
+const item=cosmeticCatalog.find(x=>x.id===id&&x.category===category);
+return item&&(remote||profile.ownedCosmetics.includes(id))?item.color:fallback}
 function magazineCapacity(gun){let tier=Math.min(4,Math.floor(weaponLevel(gun)/5)),evolution=weaponEvolutionStats[gun][tier];return Math.max(1,Math.floor(guns[gun].mag*evolution.mag*(hasPerk(gun,'magazine')?1.2:1)*2**powerBalanceStacks))}
 function reserveCapacity(gun){return Number.isFinite(guns[gun].stock)?Math.floor(guns[gun].stock*(hasPerk(gun,'reserve')?1.25:1)):Infinity}
 function gunStats(gun){
@@ -2378,8 +2385,8 @@ if(z.hp<=0)continue;
 let x=z.x-p.x,y=z.y-p.y,d=x*dx+y*dy,side=x*dy-y*dx,r=z.r+1.8;
 if(d>=0&&Math.abs(side)<r){let dist=Math.max(0,d-Math.sqrt(r*r-side*side));if(dist<len)hits.push({z,dist})}}
 hits.sort((a,b)=>a.dist-b.dist);let selected=hits.slice(0,hasPerk(k,'penetration')?2:1),travel=selected.length?selected[0].dist:len,x=p.x+dx*travel,y=p.y+dy*travel;
-let trail=profile.equipped['Bullet Trail'],trailItem=cosmeticCatalog.find(o=>o.id===trail);
-shots.push({x,y,u:p.x+dx*Math.min(travel,15),v:p.y+dy*Math.min(travel,15),life:.057,color:legendary?.color|| (powerupActive('electric')?'#54d3ff':powerupActive('freezeBullets')?'#a9f5ff':trailItem?.color)});
+let trail=cosmeticColor('Bullet Trail',undefined);
+shots.push({x,y,u:p.x+dx*Math.min(travel,15),v:p.y+dy*Math.min(travel,15),life:.057,color:legendary?.color|| (powerupActive('electric')?'#54d3ff':powerupActive('freezeBullets')?'#a9f5ff':trail)});
 if(selected.length){for(let {z} of selected){
 let damage=gun.dmg*(gun.n===2 ? .56 : 1)*(powerupActive('electric')?1.35:1)*(powerupActive('doubleDamage')?2:1);
 if(hasPerk(k,'critical')&&rand()<.08)damage*=2;
@@ -2482,17 +2489,17 @@ let kind=z.attack;
 if(kind==='acid'){hazards.push({x:z.x,y:z.y,vx:Math.cos(z.aim)*132,vy:Math.sin(z.aim)*132,l:2,damage:Math.round(13*1.5**powerBalanceStacks)});z.cool=2.8}
 else if(kind==='charge'){z.rush=.77;z.cool=3.1}
 else{let slam=kind==='slam',reach=slam?(z.t===4?53:39):z.r+13;
-if((slam||!z.victim)&&d<reach&&clearPath(z,p))wound(enemyDamage(z));for(let u of [...humans,...(sharedActive?sharedPlayers():[])])if((slam||z.victim===u.id)&&D(z,u)<reach&&clearPath(z,u))crossfire(u,enemyDamage(z));z.victim=0;
+if((slam||!z.victim||z.victim===p.id)&&d<reach&&clearPath(z,p))wound(enemyDamage(z));for(let u of [...humans,...(sharedActive?sharedPlayers().filter(q=>q!==p):[])])if((slam||z.victim===u.id)&&D(z,u)<reach&&clearPath(z,u))crossfire(u,enemyDamage(z));z.victim=0;
 if(slam){burst(z.x,z.y,'#ff8d52',36,145);fx(115,34,.35,.4);z.stun=.52}
 z.cool=slam?1.55:.75}}
 continue}
 if(z.rush>0){
 z.rush-=dt;let slow=enemySlowFactor(z),x=z.x,y=z.y;move(z,dt*235*slow*Math.cos(z.aim),dt*235*slow*Math.sin(z.aim));
 if(D(z,p)<z.r+8)wound(enemyDamage(z));
-if(sharedActive)for(const {player} of sharedPeers.values())if(player&&D(z,player)<z.r+8)crossfire(player,enemyDamage(z));
+if(sharedActive)for(const {player} of sharedPeers.values())if(player&&player!==p&&D(z,player)<z.r+8)crossfire(player,enemyDamage(z));
 if(z.rush<=0||Math.hypot(z.x-x,z.y-y)<dt*147){z.rush=0;z.stun=.74;burst(z.x,z.y,gold,14)}continue}
 let victim=null,closest=Math.min(d,88);
-if(z.t<2)for(let u of [...humans,...(sharedActive?sharedPlayers():[])]){let v=D(u,z);if(v<closest&&u.hp>0&&clearPath(z,u,z.r)){closest=v;victim=u}}
+if(z.t<2)for(let u of [...humans,...(sharedActive?sharedPlayers().filter(q=>q!==p):[])]){let v=D(u,z);if(v<closest&&u.hp>0&&clearPath(z,u,z.r)){closest=v;victim=u}}
 if(victim){
 z.a=ang(z,victim);if(closest<z.r+10){if(z.cool<=0){windUp(z,'bite',.28);z.a=ang(z,victim);z.victim=victim.id}continue}
 move(z,Math.cos(z.a)*dt*z.speed,Math.sin(z.a)*dt*z.speed);continue}
@@ -2512,7 +2519,7 @@ if(d<z.r+6&&v>0)v=0;
 z.a=a;let sx=0,sy=0;
 for(let e of foes){let dx=z.x-e.x,dy=z.y-e.y,gap=e.r+z.r+1;if(Math.abs(dx)>gap||Math.abs(dy)>gap)continue;let dist=Math.hypot(dx,dy);if(dist>0&&dist<gap){sx+=dx*(gap-dist)/dist;sy+=dy*(gap-dist)/dist}}
 move(z,(Math.cos(a)*v+sx*4)*dt,(Math.sin(a)*v+sy*4)*dt)}
-hazards=hazards.filter(o=>{o.l-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.l<=0||!valid(o.x,o.y,2))return false;if(sharedActive)for(const {player} of sharedPeers.values())if(player?.hp>0&&D(o,player)<11){crossfire(player,o.damage||13);return false}if(D(o,p)<11){wound(o.damage||13);if(o.freeze)p.bossSlow=.75;burst(o.x,o.y,o.bossColor||green,11);return false}return true})}
+hazards=hazards.filter(o=>{o.l-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.l<=0||!valid(o.x,o.y,2))return false;if(sharedActive)for(const {player} of sharedPeers.values())if(player?.hp>0&&player!==p&&D(o,player)<11){crossfire(player,o.damage||13);return false}if(D(o,p)<11){wound(o.damage||13);if(o.freeze)p.bossSlow=.75;burst(o.x,o.y,o.bossColor||green,11);return false}return true})}
 function update(dt){
 if(sharedCompetitive())respawnSharedPlayer(p,dt);
 if(sharedActive)moveSharedPlayers(dt);
@@ -2541,7 +2548,7 @@ let travelX=p.x-previousX;if(wideArena()&&Math.abs(travelX)>W/2){
 p.moveX=clamp(travelX/dt,-130,130);p.moveY=clamp((p.y-previousY)/dt,-130,130);
 camera();p.a=aimAngle();
 if(p.reload>0){if(powerupActive('infiniteAmmo')||powerupActive('chaingun'))p.reload=0;else{p.reload-=dt;if(p.reload<=0){let k=p.gun,gun=gunStats(k),take=Math.min(p.stock[k],gun.mag-p.ammo[k]);p.stock[k]-=take;p.ammo[k]+=take;p.reload=0;fx(1390,420,.1,.28,'noise')}}}
-airUpdate(dt);updateGenerator(dt);if(p.hp<=0&&!sharedCompetitive()){finish('Overrun');return}
+airUpdate(dt);updateGenerator(dt);if(teamOverrun()){finish('Overrun');return}
 combatUpdate(dt);if(held||shotBuffer>0)fire();shotBuffer-=dt;
 if(shock&&(shock.t+=dt)>.55)shock=null;
 loot=loot.filter(o=>{
@@ -2555,10 +2562,15 @@ for(let i=1;i<4;i++)p.stock[i]=Math.min(reserveCapacity(i),p.stock[i]+guns[i].ma
 if(throwableTotal()<4)throwableInventory[throwableSelection]=(throwableInventory[throwableSelection]||0)+1;
 if(!p.ammo[p.gun])reload();note('AMMO  /  +2 MAGAZINES PER GUN')}
 fx(760,1320,.19);return false});
-enemies(dt);
+const host=p;
+const activeTeammate=sharedCoop()&&p.hp<=0?sharedPlayers().find(q=>q.hp>0):null;
+if(activeTeammate)p=activeTeammate;
+if(sharedCoop()&&enemyPathTarget!==p){enemyPathTarget=p;pathTimer=0}
+try{enemies(dt)}finally{p=host}
+updateCoopRevives(dt);
 shots=shots.filter(o=>(o.life-=dt)>0);sparks=sparks.filter(o=>{o.x+=o.vx*dt;o.y+=o.vy*dt;return(o.life-=dt)>0});
-if(padZone&&D(p,padZone)<=49)extracted+=dt;else extracted=0;
-if(sharedCompetitive()&&(p.duelScore>=15||sharedPlayers().some(q=>q.duelScore>=15)))finish('Score limit reached');else if(p.hp<=0&&!sharedCompetitive())finish('Overrun');else if(!isEndless()&&clock<=0)finish(sharedDark()?'Time expired':variant===1?'Survived':'Flight missed');else if(extracted>=3-1e-7)finish('Extracted')}
+if(padZone&&[p,...(sharedCoop()?sharedPlayers():[])].some(q=>q.hp>0&&D(q,padZone)<=49))extracted+=dt;else extracted=0;
+if(sharedCompetitive()&&(p.duelScore>=15||sharedPlayers().some(q=>q.duelScore>=15)))finish('Score limit reached');else if(teamOverrun())finish('Overrun');else if(!isEndless()&&clock<=0)finish(sharedDark()?'Time expired':variant===1?'Survived':'Flight missed');else if(extracted>=3-1e-7)finish('Extracted')}
 
 
 function text(s,x,y,k=ivory,size=8,align='left'){
@@ -3166,7 +3178,16 @@ for(let o of hazards){const color=o.bossColor||green;line(o.x,o.y,o.x-o.vx*.085,
 fieldFX();if(p.inv>0)ring(p.x,p.y,13,p.dash>0?gold:'#bcf9ff9a');
 if(powerupActive('shield')){ring(p.x,p.y,17,'#61c9ffcc',2.2);glow(p.x,p.y,24,'#61c9ff26')}
 let aura=profile.equipped['Player Aura'];if(aura){glow(p.x,p.y,25,cosmeticColor('Player Aura','#52e9e0')+'66');ring(p.x,p.y,18,cosmeticColor('Player Aura','#52e9e0')+'aa',1.4)}
-if(sharedActive)for(const {player} of sharedPeers.values())if(player?.hp>0){hero(player);ring(player.x,player.y,13,sharedCompetitive()?pink:aqua)}
+if(sharedActive)for(const {player} of sharedPeers.values())if(player?.hp>0){
+hero(player);ring(player.x,player.y,13,sharedCompetitive()?pink:aqua);
+const aura=cosmeticCatalog.find(item=>item.category==='Player Aura'&&item.id===player.look?.['Player Aura']);
+if(aura)ring(player.x,player.y,18,aura.color+'aa',1.4);
+}
+if(sharedCoop())for(const q of [p,...sharedPlayers()])if(q.hp<=0){
+disk(q.x,q.y,reviveRadius,'#ffce5722');
+ring(q.x,q.y,reviveRadius,gold,1.6);
+ring(q.x,q.y,reviveRadius-4,mint,2,(q.reviveHeld||0)/reviveSeconds);
+}
 if(p.hp>0)hero(p);for(let s of shots)line(s.u,s.v,s.x,s.y,s.color||'#ffe996bf',s.color?1.4:.9);
 for(let s of sparks)box(s.x,s.y,2,1,s.k);
 drawCombat();
@@ -3184,6 +3205,18 @@ function tag(s,x,y,k=ivory,size=8){
 let w=size*.62*s.length+10;x=clamp(x,w*.5+2,638-w*.5);
 panel(x-w*.5,y-size*.82,w,size*1.65);text(s,x,y,k,size,'center')}
 function worldTags(){
+if(sharedCoop())for(const q of [p,...sharedPlayers()])if(q.hp<=0){
+  const x=q.x-cam.x,y=q.y-cam.y,held=q.reviveHeld||0;
+  if(x>25&&x<615&&y>48&&y<320){
+    const label=q===p?(held?'BEING REVIVED':'DOWNED / WAIT FOR TEAMMATE'):
+      held?'REVIVING '+q.duelName.toUpperCase():'HOLD CIRCLE TO REVIVE';
+    tag(label+' / '+(reviveSeconds-held).toFixed(1)+'s',x,y-34,gold,8);
+  }
+  else if(q!==p){
+    const dx=x-320,dy=y-180,k=Math.min(244/Math.max(1,Math.abs(dx)),100/Math.max(1,Math.abs(dy)));
+    tag('REVIVE '+q.duelName.toUpperCase(),320+dx*k,180+dy*k,gold,8);
+  }
+}
 if(generator){
 const x=generator.x-cam.x,y=generator.y-cam.y;
 const visible=x>50&&x<590&&y>76&&y<310;
@@ -3364,14 +3397,21 @@ if(!event.target.matches('input[data-audio]'))return;
 saveProfile();requestCloudSave();
 });
 let guestSavePromptSeen=false;
-function finish(title){
+function finish(title,finalCoopScore=null){
 if(!sharedActive)dailyNextRefresh=0;
 if(sharedActive){
 const label=sharedRules[sharedRoom.mode];
 const scores=sharedCompetitive()?[p,...sharedPlayers()].sort((a,b)=>b.duelScore-a.duelScore).map(q=>[q.netId===sharedRoom.id?'You':q.duelName,q.duelScore+' eliminations']):[];
-if(!sharedGuest())sendShared({type:'state',state:{engine:1,result:title}});
+const validScore=result=>result&&[result.points,result.kills].every(n=>Number.isInteger(n)&&n>=0&&n<=2147483647);
+const teamScore=sharedCoop()?(sharedGuest()?(validScore(finalCoopScore)?finalCoopScore:null):{points:Math.min(2147483647,points),kills}):null;
+if(!sharedGuest())sendShared({type:'state',state:{engine:1,result:title,teamScore}});
 sharedActive=false;
-dialog('shared-end','Multiplayer / '+label,title,rows([...scores,['Infected killed',kills],['Time played',time(elapsed)]]),'Main menu',()=>setMode('menu'));return
+const summary=[...scores,['Infected killed',teamScore?.kills??kills],['Time played',time(elapsed)]];
+if(teamScore)summary.push(['Team score',teamScore.points.toLocaleString()]);
+const submit=teamScore?'<p id="coop-score-status" role="status"></p><button type="button" id="coop-score-submit">Submit Co-op score</button>':'';
+dialog('shared-end','Multiplayer / '+label,title,rows(summary)+submit,'Main menu',()=>setMode('menu'));
+if(teamScore)enableCoopScoreSubmission(teamScore);
+return
 }
 let win=title==='Extracted'||title==='Survived';fx(win?550:210,win?1120:30,.68,.44,'triangle');
 try{localStorage.removeItem(slot)}catch{}
@@ -3517,12 +3557,43 @@ addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{if(mode==='play'){if(sharedActive){held=false;keys={};resetPads()}else pause()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'){if(sharedActive){held=false;keys={};resetPads()}else pause()}});
 const sharedRules={coop:'Co-op',pvpvz:'PvPvZ',dark:'Dark PvP'};
-let sharedHostPlayer=null;
+let sharedHostPlayer=null,enemyPathTarget=null;
 const sharedRoomServer='wss://deadshift.duckdns.org/rooms';
 let sharedSocket=null,sharedRoom=null,sharedActive=false,sharedPeers=new Map();
 let sharedTimer,sharedSendAt=0,sharedMapKey='',sharedControls={},sharedEnemySerial=0;
 const sharedGuest=()=>sharedActive&&sharedRoom.id!==sharedRoom.host;
 const sharedPlayers=()=>Array.from(sharedPeers.values(),entry=>entry.player).filter(Boolean);
+const sharedCoop=()=>sharedActive&&sharedRoom.mode==='coop';
+const reviveSeconds=10,reviveRadius=32;
+const sharedLookCategories=Object.keys(cosmeticDefaults);
+function sharedLook(equipped,owned=null){
+  const look={Skin:'survivor'};
+  for(const category of sharedLookCategories){
+    const id=equipped?.[category];
+    if((!owned||owned.includes(id))&&cosmeticCatalog.some(item=>item.category===category&&item.id===id))look[category]=id;
+  }
+  return look;
+}
+function updateCoopRevives(dt){
+  if(!sharedCoop())return;
+  const players=[p,...sharedPlayers()];
+  const survivors=players.filter(q=>q.hp>0);
+  for(const downed of players){
+    if(downed.hp>0)continue;
+    const nearby=survivors.filter(q=>D(q,downed)<=reviveRadius);
+    const reviver=nearby.find(q=>q.netId===downed.reviver)||nearby[0];
+    if(reviver?.netId!==downed.reviver)downed.reviveHeld=0;
+    downed.reviver=reviver?.netId;
+    if(!reviver)continue;
+    downed.reviveHeld=(downed.reviveHeld||0)+dt;
+    if(downed.reviveHeld+1e-7<reviveSeconds)continue;
+    Object.assign(downed,{hp:50,armor:0,inv:2,reload:0,dash:0,cool:0,respawn:0,reviveHeld:0,reviver:null});
+    note(downed.duelName.toUpperCase()+' REVIVED');
+  }
+}
+function teamOverrun(){
+  return p.hp<=0&&!sharedCompetitive()&&(!sharedCoop()||sharedPlayers().every(q=>q.hp<=0));
+}
 const sharedCompetitive=()=>sharedActive&&sharedRoom.mode!=='coop';
 const sharedDark=()=>sharedActive&&sharedRoom.mode==='dark';
 const sharedOpponents=()=>[sharedHostPlayer,...sharedPlayers()].filter(q=>q&&q!==p);
@@ -3546,7 +3617,7 @@ sharedSocket.send(JSON.stringify(message));
 function closeSharedRoom(){
 clearTimeout(sharedTimer);
 const socket=sharedSocket;
-sharedSocket=sharedRoom=sharedHostPlayer=null;sharedActive=false;sharedPeers.clear();
+sharedSocket=sharedRoom=sharedHostPlayer=enemyPathTarget=null;sharedActive=false;sharedPeers.clear();
 if(socket&&socket.readyState<=WebSocket.OPEN)socket.close();
 }
 const friendMessages={
@@ -3804,6 +3875,47 @@ note(legendarySkills.find(s=>s.id===id).name.toUpperCase()+' / LEGENDARY');
 chime()
 }
 
+async function loadCoopLeaderboard(gameMode,gameDifficulty){
+  const results=$('coop-ranking-results');
+  const request=String(Number(results.dataset.request||0)+1);
+  results.dataset.request=request;
+  results.setAttribute('aria-busy','true');
+  results.textContent='Loading Co-op scores…';
+  try{
+    const scores=await jsonRequest(restBase+'/rpc/get_coop_leaderboard',{
+      method:'POST',body:{p_mode:gameMode,p_difficulty:gameDifficulty}
+    });
+    if(results.isConnected&&results.dataset.request===request)renderLeaderboard(results,scores,gameMode,gameDifficulty);
+  }catch(error){
+    if(results.isConnected&&results.dataset.request===request){
+      results.textContent=error.code==='PGRST202'?'Co-op rankings are awaiting the database update.':'Co-op scores are unavailable. Try refreshing.';
+      results.setAttribute('aria-busy','false');
+    }
+  }
+}
+function enableCoopScoreSubmission(result){
+  const button=$('coop-score-submit'),status=$('coop-score-status');
+  if(!button)return;
+  if(!authSession){
+    button.disabled=true;
+    status.textContent='Sign in before your next match to submit a Co-op score.';
+    return;
+  }
+  button.onclick=async()=>{
+    button.disabled=true;
+    status.textContent='Submitting…';
+    try{
+      await supabaseRpc('submit_coop_score',{
+        p_mode:variants[variant],p_difficulty:difficulties[difficulty],
+        p_score:result.points,p_kills:result.kills
+      });
+      status.textContent='Co-op score submitted.';
+    }catch(error){
+      status.textContent=error.code==='PGRST202'?'Co-op rankings are awaiting the database update.':error.message;
+      button.disabled=false;
+    }
+  };
+}
 function sharedMenu(message=''){
 closeSharedRoom();
 setMode('shared-room');
@@ -3814,17 +3926,23 @@ $('mp-room').innerHTML='<h2>Create a room</h2><div class="mp-settings">'+
 '<label for="shared-map">Map<select id="shared-map"><option value="-1">Blackwater</option>'+mapThemes.map((map,i)=>'<option value="'+i+'">'+map.name+'</option>').join('')+'</select></label>'+
 '</div><p id="shared-rules-description"></p><button id="shared-create" class="mp-primary">Create room</button>'+
 '<form id="shared-join-form" class="mp-join"><h2>Join a room</h2><div class="mp-form-row"><label for="shared-code">Room code<input id="shared-code" maxlength="6" autocomplete="off" autocapitalize="characters"></label><button id="shared-join" type="submit">Join room</button></div></form>'+
-'<p id="shared-status" role="status">'+escapeHtml(message)+'</p>';
+'<p id="shared-status" role="status">'+escapeHtml(message)+'</p>'+
+'<section id="coop-ranking" class="mp-join" aria-labelledby="coop-ranking-title"><h2 id="coop-ranking-title">Co-op leaderboard</h2>'+
+'<button id="coop-ranking-refresh" type="button">Refresh</button><div id="coop-ranking-results" aria-live="polite"></div></section>';
 $('multiplayer-screen').scrollTop=0;
 $('mp-title').focus({preventScroll:true});
+const refreshCoop=()=>loadCoopLeaderboard(variants[Number($('shared-mode').value)],difficulties[Number($('shared-difficulty').value)]);
+$('coop-ranking-refresh').onclick=refreshCoop;
 const reflectRules=()=>{
 const roomMode=$('shared-rules').value,isDark=roomMode==='dark';
+$('coop-ranking').hidden=roomMode!=='coop';
+if(roomMode==='coop')refreshCoop();
 $('shared-mode').disabled=isDark;
 $('shared-map').disabled=!isDark&&$('shared-mode').value==='3';
 $('shared-difficulty').disabled=isDark;
 $('shared-rules-description').textContent=isDark?'Two-minute PvP with limited visibility and a different weapon on every respawn.':roomMode==='pvpvz'?'Fight players and the infected. First to 15 player eliminations or the end of the run.':'Work together against the infected.';
 };
-$('shared-rules').onchange=$('shared-mode').onchange=reflectRules;
+$('shared-rules').onchange=$('shared-mode').onchange=$('shared-difficulty').onchange=reflectRules;
 reflectRules();
 $('shared-create').onclick=()=>connectSharedRoom('create');
 $('shared-join-form').onsubmit=event=>{event.preventDefault();connectSharedRoom('join')};
@@ -3888,12 +4006,12 @@ sharedTimer=setTimeout(()=>{if(socket===sharedSocket&&mode==='shared-lobby')shar
 }else{
 bossRush=false;selectRun(0,settings[0]);selectRun(1,settings[1]);begin(map);
 sharedHostPlayer=p;
-Object.assign(p,{netId:sharedRoom.id,duelName:'Player 1',duelScore:0});
+Object.assign(p,{netId:sharedRoom.id,duelName:'Player 1',duelScore:0,look:sharedLook(profile.equipped,profile.ownedCosmetics)});
 if(sharedDark())p.gun=I(0,guns.length-1);
 let offset=0;
 for(const [id,entry] of sharedPeers){
 const spot=free(p.x+36,p.y+22+offset++*24,p.r+2);
-entry.player={...p,...spot,netId:id,id,duelName:'Player '+(offset+1),duelScore:0,ammo:[...p.ammo],stock:[...p.stock],frag:0,gun:sharedDark()?I(0,guns.length-1):0};
+entry.player={...p,...spot,netId:id,id,duelName:'Player '+(offset+1),duelScore:0,look:{Skin:'survivor'},ammo:[...p.ammo],stock:[...p.stock],frag:0,gun:sharedDark()?I(0,guns.length-1):0};
 }
 publishSharedArena();
 }
@@ -3901,10 +4019,13 @@ publishSharedArena();
 if(packet.type==='input'&&!sharedGuest()&&sharedPeers.has(packet.id)){
 const peer=sharedPeers.get(packet.id);
 peer.input=packet;peer.inputAt=performance.now();
+if(peer.player&&Array.isArray(packet.look))peer.player.look=sharedLook(Object.fromEntries(
+  sharedLookCategories.map((category,i)=>[category,packet.look[i]])
+));
 }
 if(packet.type==='state'&&sharedGuest()){
 if(packet.state?.engine!==1){sharedMenu('That room uses the separate arena. Ask your friend to create a room from the main menu.');return}
-if(packet.state.result){finish(packet.state.result);return}
+if(packet.state.result){finish(packet.state.result,packet.state.teamScore);return}
 applySharedArena(packet.state);
 }
 };
@@ -3974,6 +4095,7 @@ if(s?.engine!==1||!variants[s.variant]||!difficulties[s.difficulty]||!s.p||!Arra
 const own=s.players.find(q=>q.netId===sharedRoom.id);
 if(!own)return;
 const first=mode==='shared-lobby';
+if(first)W=sectorWidth;
 const previousPlayers=new Map(first?[]:[p,...sharedPlayers()].map(q=>[q.netId,q]));
 const previousEnemies=new Map(first?[]:foes.filter(q=>q.netEntity!==undefined).map(q=>[q.netEntity,q]));
 for(const q of [s.p,...s.players])smoothSharedPosition(q,previousPlayers.get(q.netId));
@@ -4002,7 +4124,10 @@ if(!sharedGuest()){publishSharedArena();return}
 let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
 let y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
 if(mobile&&sticks[0].id!==null){x=sticks[0].dx;y=sticks[0].dy}
-sendShared({type:'input',x,y,aim:aimAngle(),fire:held||shotBuffer>0,gun:sharedControls.gun,reload:sharedControls.reload,dash:!!keys.Space});
+const look=sharedLook(profile.equipped,profile.ownedCosmetics);
+const unsynced=sharedLookCategories.some(category=>look[category]!==p.look?.[category]);
+sendShared({type:'input',x,y,aim:aimAngle(),fire:held||shotBuffer>0,gun:sharedControls.gun,reload:sharedControls.reload,dash:!!keys.Space,
+  look:unsynced?sharedLookCategories.map(category=>look[category]||''):undefined});
 shotBuffer=0;sharedControls.reload=keys.Space=false;
 }
 

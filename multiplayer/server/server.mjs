@@ -67,8 +67,9 @@ gateway.on('connection',peer=>{
       room.started=true;broadcast(room,{type:'start'});
     }else if(data.type==='input'&&room.started&&peer!==room.host){
       const {x,y,aim,fire}=data;
+      const look=Array.isArray(data.look)&&data.look.length===8&&data.look.every(id=>typeof id==='string'&&/^[a-z0-9-]{0,24}$/.test(id))?data.look:undefined;
       if([x,y,aim].every(Number.isFinite)&&typeof fire==='boolean'){
-        send(room.host,{type:'input',id:peer.id,x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y)),aim,fire,gun:Number.isInteger(data.gun)&&data.gun>=0&&data.gun<=3?data.gun:undefined,reload:data.reload===true,dash:data.dash===true});
+        send(room.host,{type:'input',id:peer.id,x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y)),aim,fire,gun:Number.isInteger(data.gun)&&data.gun>=0&&data.gun<=3?data.gun:undefined,reload:data.reload===true,dash:data.dash===true,look});
       }
     }else if(data.type==='state'&&room.started&&peer===room.host&&data.state&&typeof data.state==='object'){
       broadcastFrame(room,raw,peer);

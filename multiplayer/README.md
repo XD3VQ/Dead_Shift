@@ -150,3 +150,9 @@ in Multiplayer. Invites refresh while Multiplayer is open, expire after ten
 minutes, and still require the creator to keep the room open. Room codes
 remain available for guest players. The relay and GitHub Pages settings
 require no changes for this feature.
+
+### Co-op revives, cosmetics, and rankings
+
+- Enter a downed teammate’s circle for 10 uninterrupted seconds. Leaving the circle resets your progress. The revived player returns with 50 health and two seconds of protection.
+- Update `multiplayer/server/server.mjs` on Oracle and restart `dead-shift-relay` between matches so the relay forwards guests’ equipped cosmetics. Verify `curl -fsS http://127.0.0.1:8787/health` on the VM before publishing the client.
+- Apply `supabase-coop-leaderboards.sql` to the Supabase project after the account migration. The Co-op leaderboard groups scores by run type and difficulty and keeps each signed-in player's best team score per group. Public reads display gaming usernames and cosmetics. The relay and browser provide casual scores without trusted proof of play.
