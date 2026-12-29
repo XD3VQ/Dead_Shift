@@ -179,6 +179,10 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
   if(rules==='coop'){
    await guest.getByText('1,234',{exact:true}).waitFor();
    assert.equal(await guest.getByRole('button',{name:'Submit Co-op score'}).isDisabled(),true);
+   await guest.tap('#resultsAccount');
+   await guest.locator('#authEmail').waitFor();
+   await guest.getByRole('button',{name:/back to results/i}).tap();
+   await guest.getByText('1,234',{exact:true}).waitFor();
   }
   assert.equal(await host.evaluate(()=>localStorage.getItem('deadshift-survival-save-1')),'existing solo save');
   assert.deepEqual(errors,[]);

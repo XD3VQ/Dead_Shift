@@ -29,7 +29,8 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .action{display:flex;align-items:center;justify-content:space-between;width:22cqw;padding:0 1.5cqw;height:4.5cqw;color:#121617;background:#ffce57;clip-path:polygon(0 0,100% 0,100% 75%,95% 100%,0 100%);font:900 1.52cqw 'Arial Black',Arial;letter-spacing:.04em}
 .action:hover{background:#ffe899;transform:translateX(.3cqw)}
 .action svg{width:2cqw;height:2cqw}
-#setup-account{margin-top:.75cqw;text-align:left;color:#ffce57}
+#setup-account-prompt{margin-top:.75cqw;font:600 max(11px,1.15cqw)/1.25 Arial,sans-serif}
+#setup-account-prompt .account-actions{margin:.4em 0 0}
 #links{display:flex;gap:2cqw;margin-top:1.55cqw;flex-wrap:wrap}
 .minor{font-size:1.02cqw;letter-spacing:.09em;padding:.4cqw 0;display:flex;align-items:center;gap:.6cqw;color:#d0d9d6}
 a.minor{text-decoration:none}.minor:hover{color:#ffce57}
@@ -286,9 +287,13 @@ main{width:min(100vw,177.7778dvh)}
 <div id="run-tools"><button type="button" id="mapPicker">Map: Blackwater</button><span id="rotation-label" hidden>Automatic map rotation</span></div>
 <div id="sub">Two minutes. One last flight.<br>Outrun the horde. Hold the landing zone for 3 seconds.</div>
 <div id="setup-actions"><button class="action" id="start">Start run <svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3.8"/></svg></button><button class="minor" id="setupBack" type="button">Change mode</button></div>
-<button type="button" id="setup-account" class="minor" hidden>Set up an account to save progress and add friends</button>
+<section id="setup-account-prompt" class="save-progress-prompt" hidden>
+<p>Want to save progress and add friends?</p><div class="account-actions">
+<button type="button" id="setup-account">Sign in or create an account</button>
+<button type="button" id="setup-guest">Continue as guest</button></div>
+</section>
 </div>
-<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="shared-play" class="minor">Multiplayer</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Save progress &amp; add friends</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
+<div id="links"><button class="minor" id="continue" hidden>Continue</button><button id="shared-play" class="minor">Multiplayer</button><button id="armory" class="minor">Armory / Shop</button><button id="account" class="minor">Account</button><button id="help" class="minor"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M4 9h2m2 0h2m2 0h2m2 0h3M4 12h3m2 0h2m2 0h2m2 0h3M7 15h10"/></svg>How to play</button></div>
 <button type="button" id="menu-daily" hidden>Daily Missions <small id="menu-daily-progress"></small></button>
 </div>
 <button type="button" id="inspect-character" hidden><span>Inspect character</span></button>
@@ -2022,10 +2027,21 @@ $('credit').textContent=highlight();updateMapPicker();
 for(const button of document.querySelectorAll('[data-rank-diff]'))button.setAttribute('aria-pressed',String(Number(button.dataset.rankDiff)===difficulty));
 if(mode==='setup'&&!bossRush)loadLeaderboard()
 }
-document.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>{
-bossRush=false;selectRun(0,Number(el.dataset.mode));selectRun(1,0);setMode('setup');
-$('start').focus({preventScroll:true});
-});
+let setupAccountPromptSeen=false;
+function chooseGameMode(index,rush=false){
+  bossRush=rush;selectRun(0,index);selectRun(1,0);setMode('setup');
+  const key='deadshift-setup-account-prompt-seen';
+  if(!authSession&&!setupAccountPromptSeen){
+    try{setupAccountPromptSeen=localStorage.getItem(key)==='1'}catch{}
+    if(!setupAccountPromptSeen){
+      setupAccountPromptSeen=true;
+      try{localStorage.setItem(key,'1')}catch{}
+      $('setup-account-prompt').hidden=false;
+    }
+  }
+  $('start').focus({preventScroll:true});
+}
+document.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>chooseGameMode(Number(el.dataset.mode)));
 document.querySelectorAll('[data-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.diff)));
 document.querySelectorAll('[data-rank-diff]').forEach(el=>el.onclick=()=>selectRun(1,Number(el.dataset.rankDiff)));
 function objective(){if(generator)return 'Restart the generator';if(bossRush)return 'Defeat all twelve bosses';if(isEndless())return (boss&&boss.hp>0?'Evade '+bossSpec(boss).name:'Keep moving')+' • Wave '+(waveNumber()+1)+' in '+Math.max(1,Math.ceil(30-waveProgress()*30))+'s';return variant===1&&level===3?'Stay alive until 00:00':duties[level]}
@@ -2784,7 +2800,6 @@ if(button.disabled)return;
 const scoreBoardKey=variants[variant]+'/'+difficulties[difficulty];
 if(authSession&&!authProfile?.username){status.textContent='Choose a gaming username in Account before submitting.';return}
 if(!authSession&&!/^[A-Za-z0-9_]{3,16}$/.test(name)){status.textContent='Use a gaming username with 3–16 letters, numbers, or underscores.';return}
-$('saveProgressPrompt')?.remove();
 button.disabled=true;status.textContent='Submitting score…';
 try{
 if(authSession)await supabaseRpc('submit_my_score',{p_score:Math.max(0,Math.floor(points)),p_mode:variants[variant],p_difficulty:difficulties[difficulty],p_kills:Math.max(0,Math.floor(kills))});
@@ -3134,6 +3149,7 @@ authRecoveryMode=false;showAccount('Password updated.')}
 }catch(error){showAccount(error.message)}})()});
 $('account').onclick=()=>{accountMessage='';showAccount()};
 $('setup-account').onclick=()=>{returnToSetup=true;accountMessage='';showAccount()};
+$('setup-guest').onclick=()=>{$('setup-account-prompt').hidden=true;$('start').focus()};
 async function initializeAuth(){
 try{await processAuthCallback()}catch(error){accountMessage=error.message}
 if(!authSession){try{let stored=JSON.parse(localStorage.getItem(authSessionKey)||'null');if(stored?.access_token&&stored?.refresh_token&&stored?.user?.id)authSession=stored}catch{}}
@@ -3451,8 +3467,7 @@ $('pauseTouchSettings').hidden=m!=='pause';
 $('menu').hidden=!menuVisible;$('menu').classList.toggle('setup',m==='setup');
 $('leaderboardPanel').hidden=m!=='setup'||bossRush;$('setupControls').hidden=m!=='setup';
 $('modeChoices').hidden=m!=='menu';$('links').hidden=m!=='menu';
-$('account').textContent=authSession?'Account':'Save progress & add friends';
-$('setup-account').hidden=m!=='setup'||!!authSession;
+$('setup-account-prompt').hidden=true;
 $('menu-profile').hidden=$('menu-daily').hidden=$('inspect-character').hidden=m!=='menu';
 $('menuTag').textContent=m==='setup'?(bossRush?'Boss Rush':variants[variant])+' / Match setup':'Zombie Survival';
 $('modal').hidden=menuVisible||m==='play'||m==='map';$('tools').hidden=m==='play'||m==='map';
@@ -3497,7 +3512,6 @@ $('info').addEventListener('change',event=>{
 if(!event.target.matches('input[data-audio]'))return;
 saveProfile();requestCloudSave();
 });
-let guestSavePromptSeen=false;
 function finish(title,finalCoopScore=null){
 if(!sharedActive)dailyNextRefresh=0;
 if(sharedActive){
@@ -3510,8 +3524,16 @@ sharedActive=false;
 const summary=[...scores,['Infected killed',teamScore?.kills??kills],['Time played',time(elapsed)]];
 if(teamScore)summary.push(['Team score',teamScore.points.toLocaleString()]);
 const submit=teamScore?'<p id="coop-score-status" role="status"></p><button type="button" id="coop-score-submit">Submit Co-op score</button>':'';
-dialog('shared-end','Multiplayer / '+label,title,rows(summary)+submit,'Main menu',()=>setMode('menu'));
-if(teamScore)enableCoopScoreSubmission(teamScore);
+function showSharedResults(){
+  const accountLink=authSession?'':'<button type="button" class="armory-action" id="resultsAccount">Save progress &amp; add friends</button>';
+  dialog('shared-end','Multiplayer / '+label,title,rows(summary)+submit+accountLink,'Main menu',()=>setMode('menu'));
+  if(teamScore)enableCoopScoreSubmission(teamScore);
+  if($('resultsAccount'))$('resultsAccount').onclick=()=>{
+    returnToMatchResults=showSharedResults;
+    accountMessage='';showAccount();
+  };
+}
+showSharedResults();
 return
 }
 let win=title==='Extracted'||title==='Survived';fx(win?550:210,win?1120:30,.68,.44,'triangle');
@@ -3528,41 +3550,25 @@ requestCloudSave();
 let line=title==='Survived'?'You held out for the full two minutes.':win?(boss.hp<=0?'You took down the Warden and made the last flight.':'You slipped past the Warden and made the last flight.'):title==='Flight missed'?'The last flight left. Stay on the green pad for 3 seconds before the clock expires.':'Dash through danger with Space. The pistol has unlimited spare magazines.';
 const label=(bossRush?'Boss Rush':variants[variant])+' / '+difficulties[difficulty]+' / '+(bossRush?'Unranked':isEndless()?'Wave '+waveNumber():phaseName());
 const results=rows([...(isEndless()?[['Best survival time',time(readLongest())]]:[]),['Kills',kills],['Survival time',time(elapsed)],['Raiders down / Rescues',raiderKills+' / '+saves],['Best kill chain',streak],['Run reward',endCoins+' coins'],['Progression',progressionLabel()],['Score / Best',points+' / '+record]])+'<p>'+line+'</p>'+(profileLoadFailed||profileSaveFailed?'<p style="color:#ff5544">Progress could not be loaded or saved in this browser.</p>':'')+(mobile?'Tap Restart for a new run.':'Press Enter for an instant restart.');
-function showResults(prompt=''){
+function showResults(){
 let scoreIdentity=authSession?'<p id="scoreStatus">Leaderboard submission will use your gaming username: <b>'+escapeHtml(authProfile?.username||'Set a username in Account')+'</b>. Email and provider details are private.</p>':'<div class="score-submit"><label for="scoreName">Gaming username (3–16 letters, numbers, or _)</label><input id="scoreName" maxlength="16" minlength="3" pattern="[A-Za-z0-9_]{3,16}" autocomplete="nickname" placeholder="Choose a name"><p id="scoreStatus">Optional: submit this run to the global leaderboard.</p></div>';
-dialog('end',label,title,prompt+results+(bossRush?'':scoreIdentity),'Restart',begin);
+const accountLink=authSession?'':'<button type="button" class="armory-action" id="resultsAccount">Save progress &amp; add friends</button>';
+dialog('end',label,title,results+(bossRush?'':scoreIdentity)+accountLink,'Restart',begin);
 $('info').scrollTop=0;
-$('submitScore').disabled=false;$('submitScore').textContent='Submit score';$('submitScore').onclick=submitScore
+$('submitScore').disabled=false;$('submitScore').textContent='Submit score';$('submitScore').onclick=submitScore;
+if($('resultsAccount'))$('resultsAccount').onclick=()=>{
+  const guestName=$('scoreName')?.value;
+  returnToMatchResults=()=>{
+    showResults();
+    if($('scoreName')&&guestName)$('scoreName').value=guestName;
+  };
+  accountMessage='';showAccount();
+};
 }
-const promptKey='deadshift-save-progress-prompt-seen';
-let showPrompt=false;
-if(!authSession&&!guestSavePromptSeen){
-try{guestSavePromptSeen=localStorage.getItem(promptKey)==='1'}catch{}
-if(!guestSavePromptSeen){
-showPrompt=true;guestSavePromptSeen=true;
-try{localStorage.setItem(promptKey,'1')}catch{}
-}
-}
-showResults(showPrompt?'<section id="saveProgressPrompt" class="save-progress-prompt" aria-labelledby="saveProgressTitle"><h2 id="saveProgressTitle">Want to save your progress?</h2><p>Sign in or create an account to keep your XP, coins, and unlocks across devices. As a guest, progress stays in this browser.</p><div class="account-actions"><button id="saveProgressAccount" type="button">Save to an account</button><button id="saveProgressGuest" type="button">Keep playing as guest</button></div></section>':'');
-if(showPrompt){
-$('saveProgressAccount').onclick=()=>{
-const guestName=$('scoreName')?.value;
-returnToMatchResults=()=>{
 showResults();
-if($('scoreName')&&guestName)$('scoreName').value=guestName
-};
-accountMessage='';
-showAccount()
-};
-$('saveProgressGuest').onclick=()=>{
-$('saveProgressPrompt').remove();
-$('go').focus()
-};
-$('saveProgressAccount').focus({preventScroll:true})
-}
 }
 
-$('bossRushButton').onclick=()=>{bossRush=true;selectRun(0,3);selectRun(1,0);setMode('setup');$('start').focus()};
+$('bossRushButton').onclick=()=>chooseGameMode(3,true);
 $('start').onclick=()=>{unlock();begin()};$('armory').onclick=()=>showArmory();$('back').onclick=()=>setMode(mode==='map-picker'?'setup':'menu');$('setupBack').onclick=()=>{setMode('menu');document.querySelector(`[data-mode="${variant}"]`).focus()};$('help').onclick=help;$('leaderboard').onclick=()=>loadLeaderboard(true);$('mapPicker').onclick=showMapPicker;$('sound').onclick=toggleSound;$('audioSettings').onclick=showAudioSettings;$('full').onclick=fullscreen;
 function aim(e){Object.assign(mouse,phonePoint(e));if(mode==='play')p.a=aimAngle()}
 function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
@@ -4217,7 +4223,7 @@ function enableCoopScoreSubmission(result){
   if(!button)return;
   if(!authSession){
     button.disabled=true;
-    status.textContent='Sign in before your next match to submit a Co-op score.';
+    status.textContent='Sign in to submit this Co-op score.';
     return;
   }
   button.onclick=async()=>{
