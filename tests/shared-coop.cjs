@@ -68,6 +68,26 @@ const child=spawn(process.execPath,['multiplayer/server/server.mjs'],{cwd:root,e
   else assert.equal(await guest.evaluate(()=>mapThemeIndex),2);
   assert.equal(await host.evaluate(()=>foes.length>0),rules!=='dark');
   assert.equal(await guest.evaluate(()=>environmentSeed),await host.evaluate(()=>environmentSeed));
+  const expectedWidth=rules==='coop'?3840:1280;
+  assert.equal(await host.evaluate(()=>W),expectedWidth);
+  assert.equal(await guest.evaluate(()=>W),expectedWidth);
+  if(rules==='coop'){
+   await host.evaluate(()=>{
+    Object.assign(sharedPlayers()[0],{x:640,y:3});
+    publishSharedArena();
+   });
+   await guest.waitForFunction(()=>p.y<8);
+   await guest.keyboard.down('ArrowUp');
+   await guest.waitForFunction(()=>p.y>H-45);
+   await guest.keyboard.up('ArrowUp');
+   assert.equal(await guest.evaluate(()=>Math.abs(p.y-cam.y-180)<1),true);
+   assert.equal(await host.evaluate(()=>sharedPlayers()[0].y>H-50),true);
+   await host.evaluate(()=>{
+    Object.assign(sharedPlayers()[0],{x:670,y:365});
+    publishSharedArena();
+   });
+   await guest.waitForFunction(()=>Math.abs(p.y-365)<15);
+  }
   const position=await guest.evaluate(()=>[p.x,p.y]);
   await guest.keyboard.down('ArrowRight');
   await guest.keyboard.down('ArrowUp');
