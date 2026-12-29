@@ -141,6 +141,22 @@ b{color:#ffce57}
 html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 main{width:min(100vw,177.7778dvh)}
 @media(orientation:portrait){main{width:min(100dvh,177.7778vw);transform:translate(-50%,-50%) rotate(90deg)}}
+#stage.game-active.touch-fill{width:100vw;height:100dvh;aspect-ratio:auto}
+@media(orientation:portrait){#stage.game-active.touch-fill{width:100dvh;height:100vw}}
+.touch-preview{aspect-ratio:16/9;position:relative;touch-action:none;overflow:hidden;background:linear-gradient(#13252b 10%,transparent 10% 89%,#13252b 89%),repeating-linear-gradient(90deg,#14252b 0 1px,transparent 1px 10%),#233a40;border:1px solid #546970}
+.touch-preview button{appearance:none;position:absolute;transform:translate(-50%,-50%);touch-action:none;border-radius:50%;background:#081318d9;border:1px solid #9eaab1;color:#fff6db;padding:0;font:700 clamp(8px,1.7vw,12px) Consolas,monospace}
+.touch-preview button[aria-pressed=true]{border:2px solid #ffce57;color:#ffce57;z-index:1}
+.touch-edit-fields{display:grid;gap:6px;margin:.65em 0}
+.touch-edit-fields label{display:grid;grid-template-columns:5.3em minmax(0,1fr) auto;gap:8px;align-items:center;min-height:32px}
+.touch-edit-fields input,.touch-edit-fields select{width:100%;accent-color:#ffce57}
+.touch-edit-fields output{text-align:right;min-width:3em}
+@media (orientation:landscape) and (pointer:coarse) and (min-width:690px){
+  .dialog-open #panel.touch-layout-panel{width:min(100%,760px)}
+  .touch-editor{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start;gap:12px}
+  .touch-edit-fields{margin:0}
+}
+
+
 @media(pointer:coarse){.choices button{height:3.9cqw;font-size:1.28cqw}#splash{top:8.5%}#links .minor,#opts .minor{font-size:1.32cqw;padding:.85cqw}#scoreName{font-size:1.35cqw}#scoreStatus,.score-submit label,.score-submit p{font-size:1.2cqw}#tools button{padding:1.3cqw}.action{height:5.1cqw}#opts .action{width:14cqw}#panel{width:53cqw}#info{font-size:1.4cqw}}
 
 /* Menus with form fields stay upright, even when the arena is rotated for play. */
@@ -275,11 +291,12 @@ main{width:min(100vw,177.7778dvh)}
 </div>
 <div id="modal" class="layer" hidden><div id="panel">
 <div class="tag"><span class="stripes"></span><span id="label"></span></div>
-<h1 id="title"></h1><div id="info"></div><figure id="armory-preview-figure" hidden><canvas id="armory-character" width="360" height="270" aria-label="Live preview of equipped gear"></canvas><figcaption id="armory-preview-label" aria-live="polite">Equipped gear</figcaption></figure><div id="opts"><button class="action" id="go"></button><button id="submitScore" class="minor" hidden>Submit score</button><button id="save" class="minor" hidden>Save &amp; quit</button><button class="minor" id="back">Main menu</button></div>
+<h1 id="title"></h1><div id="info"></div><figure id="armory-preview-figure" hidden><canvas id="armory-character" width="360" height="270" aria-label="Live preview of equipped gear"></canvas><figcaption id="armory-preview-label" aria-live="polite">Equipped gear</figcaption></figure><div id="opts"><button class="action" id="go"></button><button id="submitScore" class="minor" hidden>Submit score</button><button id="save" class="minor" hidden>Save &amp; quit</button><button id="pauseTouchSettings" class="minor" hidden>Touch controls</button><button class="minor" id="back">Main menu</button></div>
 </div></div>
 <div id="tools">
 <button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z" fill="currentColor"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="audioSettings" title="Audio settings" aria-label="Audio settings"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-5 0v6"/></svg></button>
+<button id="touchSettings" title="Touch controls" aria-label="Touch controls"><svg viewBox="0 0 24 24"><circle cx="8" cy="13" r="4"/><circle cx="17" cy="8" r="2"/><circle cx="19" cy="15" r="2"/></svg></button>
 <button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
 </div>
 </main>
@@ -3404,6 +3421,7 @@ let {x,y}=mouse,gap=[3.4,4.6,7,3][n]+p.recoil*.56;h.save();h.shadowColor='#000';
 
 function setMode(m){
 $('panel').classList.toggle('armory-layout',m==='armory');
+$('panel').classList.toggle('touch-layout-panel',m==='touch-settings');
 $('armory-preview-figure').hidden=m!=='armory';
 if(m==='menu'&&sharedSocket)closeSharedRoom();
 if(m!=='account')returnToMatchResults=null;
@@ -3416,9 +3434,12 @@ $('stage').hidden=multiplayerScreen;
 if(!multiplayerScreen)$('mp-social').replaceChildren();
 
 $('stage').classList.toggle('game-active',gameActive);
+syncTouchFit();
 $('stage').classList.toggle('dialog-open',!menuVisible&&!gameActive);
 scheduleDialogViewport();
 $('audioSettings').hidden=!menuVisible&&m!=='pause';
+$('touchSettings').hidden=!menuVisible;
+$('pauseTouchSettings').hidden=m!=='pause';
 $('menu').hidden=!menuVisible;$('menu').classList.toggle('setup',m==='setup');
 $('leaderboardPanel').hidden=m!=='setup'||bossRush;$('setupControls').hidden=m!=='setup';
 $('modeChoices').hidden=m!=='menu';$('links').hidden=m!=='menu';
@@ -3538,9 +3559,114 @@ function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=profile.settings.aimAssist,facing=0;
 const sticks=[{x:76,y:245,id:null,dx:0,dy:0},{x:564,y:245,id:null,dx:0,dy:0}];
 const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT'],[422,191,'SKILL']];
+const touchDefaults=[['MOVE',76,245,43],['FIRE',564,245,43],...actions.map(([x,y,name])=>[name,x,y,20])];
+const touchSettingsKey='deadshift-touch-layout-1';
+function readTouchSettings(){
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(touchSettingsKey))}catch{}
+  return {
+    fill:saved?.fill!==false,
+    controls:touchDefaults.map(([,x,y],i)=>{
+      const entry=saved?.controls?.[i];
+      return limitTouchControl(i,{
+        x:Number.isFinite(entry?.x)?entry.x:x,
+        y:Number.isFinite(entry?.y)?entry.y:y,
+        size:Number.isFinite(entry?.size)?entry.size:100
+      });
+    })
+  };
+}
+function limitTouchControl(index,control){
+  const size=clamp(control.size,70,150),radius=touchDefaults[index][3]*size/100;
+  const x=clamp(control.x,radius+2,638-radius);
+  const top=x+radius>530?112:70;
+  return {size,x,y:clamp(control.y,top+radius,320-radius)};
+}
+let touchSettings=readTouchSettings();
+function saveTouchSettings(){
+  try{localStorage.setItem(touchSettingsKey,JSON.stringify(touchSettings))}catch{}
+  applyTouchLayout();
+}
+function syncTouchFit(){
+  $('stage').classList.toggle('touch-fill',mobile&&touchSettings.fill);
+}
+function applyTouchLayout(){
+  for(let i=0;i<sticks.length;i++)Object.assign(sticks[i],touchSettings.controls[i]);
+  syncTouchFit();
+}
+applyTouchLayout();
+function showTouchSettings(){
+  const returnMode=mode;
+  dialog('touch-settings','Settings','Touch controls',
+    '<p>Drag a control to move it. Select it to change its size or fine-tune its position.</p>'+
+    '<div class="touch-editor"><div class="touch-preview" id="touch-preview" aria-label="Control layout preview">'+touchDefaults.map(([name],i)=>
+      '<button type="button" data-touch-control="'+i+'" aria-pressed="false">'+name+'</button>').join('')+'</div>'+
+    '<div class="touch-edit-fields"><label><span>Control</span><select id="touch-control">'+touchDefaults.map(([name],i)=>
+      '<option value="'+i+'">'+name+'</option>').join('')+'</select></label>'+
+    '<label><span>Size</span><input id="touch-size" type="range" min="70" max="150" step="5"><output id="touch-size-value"></output></label>'+
+    '<label><span>Left / right</span><input id="touch-x" type="range" min="0" max="640"><output id="touch-x-value"></output></label>'+
+    '<label><span>Up / down</span><input id="touch-y" type="range" min="0" max="360"><output id="touch-y-value"></output></label>'+
+    '<label><span>Screen fit</span><select id="touch-fit"><option value="fill">Fill screen</option><option value="original">Original proportions</option></select></label></div></div>'+
+    '<button type="button" class="armory-action" id="touch-reset">Reset controls</button>',
+    'Done',()=>{if(returnMode==='pause')showPausedRun();else setMode(returnMode)});
+  $('back').hidden=true;
+  const preview=$('touch-preview'),selection=$('touch-control');
+  let selected=0,drag=null;
+  function render(){
+    for(const button of preview.children){
+      const i=Number(button.dataset.touchControl),control=touchSettings.controls[i],radius=touchDefaults[i][3]*control.size/100;
+      button.style.left=control.x/6.4+'%';button.style.top=control.y/3.6+'%';
+      button.style.width=radius/3.2+'%';button.style.height=radius/1.8+'%';
+      button.setAttribute('aria-pressed',String(i===selected));
+    }
+    const {x,y,size}=touchSettings.controls[selected];
+    selection.value=selected;
+    $('touch-size').value=size;$('touch-size-value').value=size+'%';
+    $('touch-x').value=Math.round(x);$('touch-y').value=Math.round(y);
+    $('touch-x-value').value=Math.round(x/6.4)+'%';$('touch-y-value').value=Math.round(y/3.6)+'%';
+    $('touch-fit').value=touchSettings.fill?'fill':'original';
+  }
+  function update(changes){
+    touchSettings.controls[selected]=limitTouchControl(selected,{...touchSettings.controls[selected],...changes});
+    render();
+  }
+  selection.onchange=()=>{selected=Number(selection.value);render()};
+  for(const key of ['size','x','y']){
+    const input=$('touch-'+key);
+    input.oninput=()=>update({[key]:Number(input.value)});
+    input.onchange=saveTouchSettings;
+  }
+  $('touch-fit').onchange=event=>{touchSettings.fill=event.target.value==='fill';saveTouchSettings()};
+  for(const button of preview.children){
+    button.onclick=()=>{selected=Number(button.dataset.touchControl);render()};
+    button.onpointerdown=event=>{
+      selected=Number(button.dataset.touchControl);
+      const bounds=preview.getBoundingClientRect(),control=touchSettings.controls[selected];
+      drag={id:event.pointerId,x:control.x-(event.clientX-bounds.left)*640/bounds.width,
+        y:control.y-(event.clientY-bounds.top)*360/bounds.height};
+      button.setPointerCapture(event.pointerId);render();
+    };
+    button.onpointermove=event=>{
+      if(drag?.id!==event.pointerId)return;
+      const bounds=preview.getBoundingClientRect();
+      update({x:(event.clientX-bounds.left)*640/bounds.width+drag.x,
+        y:(event.clientY-bounds.top)*360/bounds.height+drag.y});
+    };
+    button.onlostpointercapture=()=>{drag=null;saveTouchSettings()};
+  }
+  $('touch-reset').onclick=()=>{
+    touchSettings={fill:true,controls:touchDefaults.map(([,x,y],i)=>limitTouchControl(i,{x,y,size:100}))};
+    saveTouchSettings();render();
+  };
+  render();
+}
+$('touchSettings').onclick=$('pauseTouchSettings').onclick=showTouchSettings;
+function touchShapeRatio(){
+  return canvas.clientHeight*640/Math.max(1,canvas.clientWidth*360);
+}
 function phonePoint(e){
 let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-return r.height>r.width?{x:y*640,y:(1-x)*360}:{x:x*640,y:y*360}}
+return matchMedia('(orientation: portrait)').matches?{x:y*640,y:(1-x)*360}:{x:x*640,y:y*360}}
 function resetPads(){for(let s of sticks){s.id=null;s.dx=s.dy=0}}
 function touchAim(){
 let a=facing,dist=103,best=.32;
@@ -3552,38 +3678,42 @@ if(score<best&&clearPath(p,z)){best=score;a=angle;dist=d}}
 mouse.x=p.x-cam.x+Math.cos(a)*dist;mouse.y=p.y-cam.y+Math.sin(a)*dist;
 return a}
 function dragStick(s,q){
-let dx=q.x-s.x,dy=q.y-s.y,d=Math.hypot(dx,dy);
-s.dx=d<6?0:dx/Math.max(31,d);s.dy=d<6?0:dy/Math.max(31,d);
+let dx=q.x-s.x,dy=q.y-s.y,d=Math.hypot(dx,dy),scale=s.size/100;
+s.dx=d<6*scale?0:dx/Math.max(31*scale,d);s.dy=d<6*scale?0:dy/Math.max(31*scale,d);
 if(s===sticks[1]){
-held=d>=6;if(held){facing=Math.atan2(dy,dx);p.a=touchAim();fire()}}}
+held=d>=6*scale;if(held){facing=Math.atan2(dy,dx);p.a=touchAim();fire()}}}
 function touchDown(e){
-e.preventDefault();mobile=true;
+e.preventDefault();mobile=true;syncTouchFit();
 if(mode==='map'){setMode('play');return}
 let q=phonePoint(e),{x,y}=q;
 if(y<36&&x>555){pause();return}
 if(y<36&&x>465){assist=!assist;profile.settings.aimAssist=assist;try{localStorage.setItem('deadshift-aim',assist?'on':'off')}catch{}saveProfile();requestCloudSave();return}
 if(!sharedActive&&x>=530&&y<111){setMode('map');return}
 if(y>=320){if(x>=171&&x<482)equip(Math.floor((x-171)/78));else if(x>=482)reload();return}
-let j=actions.findIndex(([a,b],i)=>(i<5||p.legendarySkill)&&Math.hypot(x-a,y-b)<24);
+const ratio=touchShapeRatio();
+const distance=control=>Math.hypot((x-control.x)/ratio,y-control.y);
+let j=actions.findIndex((_,i)=>(i<5||p.legendarySkill)&&distance(touchSettings.controls[i+2])<24*touchSettings.controls[i+2].size/100);
 if(j>=0){if(j===0){keys.Space=p.cd<=0}else if(j===1){touchAim();toss()}else if(j===2)pulse();else if(j===3)reload();else if(j===4)cycleThrowable();else useLegendarySkill();return}
-let s=sticks[x<320?0:1];if(s.id!==null)return;
+let s=distance(sticks[0])<=distance(sticks[1])?sticks[0]:sticks[1];if(s.id!==null)return;
 s.id=e.pointerId;try{canvas.setPointerCapture(e.pointerId)}catch{}
 dragStick(s,q)}
 function releaseTouch(e){
 for(let s of sticks)if(s.id===e.pointerId){s.id=null;s.dx=s.dy=0;if(s===sticks[1])held=false}}
 function phoneHUD(){
 h.save();h.textAlign='center';
+const ratio=touchShapeRatio();
 for(let [i,s] of sticks.entries()){
-let active=s.id!==null,k=i?gold:'#deeeef';
-h.beginPath();h.arc(s.x,s.y,43,0,tau);h.fillStyle='#07131b66';h.fill();h.strokeStyle=k+'99';h.lineWidth=1.2;h.stroke();
-h.beginPath();h.arc(s.x+28*s.dx,s.y+28*s.dy,17,0,tau);h.fillStyle=k+(active?'aa':'38');h.fill();h.stroke();
-if(!active)text(i?'FIRE':'MOVE',s.x,s.y,k,9,'center')}
-actions.forEach(([x,y,name],i)=>{
+let active=s.id!==null,k=i?gold:'#deeeef',scale=s.size/100;
+h.beginPath();h.ellipse(s.x,s.y,43*scale*ratio,43*scale,0,0,tau);h.fillStyle='#07131b66';h.fill();h.strokeStyle=k+'99';h.lineWidth=1.2;h.stroke();
+h.beginPath();h.ellipse(s.x+28*scale*ratio*s.dx,s.y+28*scale*s.dy,17*scale*ratio,17*scale,0,0,tau);h.fillStyle=k+(active?'aa':'38');h.fill();h.stroke();
+if(!active)text(i?'FIRE':'MOVE',s.x,s.y,k,9*scale,'center')}
+actions.forEach(([, , name],i)=>{
+const {x,y,size}=touchSettings.controls[i+2],scale=size/100;
 if(i===5&&!p.legendarySkill)return;
 if(i===5&&p.legendaryUsed)name='USED';
 let cd=[p.cd,p.frag,0,p.reload,0][i],item=throwableDefinitions.find(v=>v.id===throwableSelection),label=i===1?(item?.name.toUpperCase()||'THROW')+' '+(throwableInventory[throwableSelection]||0):name,k=i===2?(p.wave?blue:'#9ba6b1'):cd?'#bac8cd':gold;
-h.beginPath();h.arc(x,y,20,0,tau);h.fillStyle='#061017bc';h.fill();h.strokeStyle=k+'c0';h.stroke();
-text(cd>0?(i===1?(item?.name.toUpperCase()||'THROW')+' '+cd.toFixed(1):cd.toFixed(1)):label,x,y,k,i===1?6.6:9,'center')});
+h.beginPath();h.ellipse(x,y,20*scale*ratio,20*scale,0,0,tau);h.fillStyle='#061017bc';h.fill();h.strokeStyle=k+'c0';h.stroke();
+text(cd>0?(i===1?(item?.name.toUpperCase()||'THROW')+' '+cd.toFixed(1):cd.toFixed(1)):label,x,y,k,(i===1?6.6:9)*scale,'center')});
 panel(423,0,217,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
 panel(158,323,482,37,'#081318');
 guns.forEach((v,i)=>{let x=171+78*i,k=i===p.gun?gold:ivory;panel(x+1,325,76,34,i===p.gun?'#433a23':'#13222a');text(i===p.gun&&powerupActive('chaingun')?'CHAIN GUN':v.name.toUpperCase()+' LV'+weaponLevel(i),x+39,338,k,8,'center');text((powerupActive('chaingun')||powerupActive('infiniteAmmo')?'∞':p.ammo[i])+' / '+(i?p.stock[i]:'∞'),x+39,350,k,8,'center')});
@@ -3592,7 +3722,7 @@ h.restore()}
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')mobile=true},true);
 addEventListener('pointermove',e=>{
 if(e.pointerType==='touch'){let s=sticks.find(a=>a.id===e.pointerId);if(s)dragStick(s,phonePoint(e))}
-else if(e.pointerType==='mouse'&&e.isTrusted&&sticks.every(s=>s.id===null)){mobile=false;aim(e)}
+else if(e.pointerType==='mouse'&&e.isTrusted&&sticks.every(s=>s.id===null)){if(mobile&&!matchMedia('(pointer:coarse)').matches){mobile=false;syncTouchFit()}aim(e)}
 else if(!mobile)aim(e)});
 addEventListener('pointerup',releaseTouch);
 addEventListener('pointercancel',releaseTouch);
@@ -3602,7 +3732,7 @@ addEventListener('resize',()=>{resetPads();held=false});
 
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
-if(!['map','play'].includes(mode))return;if(e.pointerType==='touch'){touchDown(e);return}if(!e.isPrimary)return;mobile=false;
+if(!['map','play'].includes(mode))return;if(e.pointerType==='touch'){touchDown(e);return}if(!e.isPrimary)return;mobile=false;syncTouchFit();
 e.preventDefault();aim(e);
 if(mode==='map'){setMode('play');return}
 if(!sharedActive&&e.button===0&&onMap()){setMode('map');return}
@@ -3618,7 +3748,7 @@ if(k==='Tab'&&!sharedActive&&(mode==='play'||mode==='map')){e.preventDefault();i
 if(e.repeat)return;
 if(k==='KeyL'&&mode==='setup'&&!bossRush){$('leaderboardPanel').focus();loadLeaderboard(true);return}
 if(k==='KeyM')toggleSound();if(k==='KeyF')fullscreen();
-if(k==='Escape'||k==='KeyP'){if(k==='Escape'&&mode==='character-view')$('go').click();else if(k==='Escape'&&(mode==='shared-room'||mode==='shared-lobby'))setMode('menu');else if(mode==='audio'&&k==='Escape')$('go').click();else if(mode==='map-picker')setMode('setup');else if(mode==='help'||mode==='setup')setMode('menu');else if(mode==='map')setMode('play');else pause();return}
+if(k==='Escape'||k==='KeyP'){if(k==='Escape'&&mode==='character-view')$('go').click();else if(k==='Escape'&&(mode==='shared-room'||mode==='shared-lobby'))setMode('menu');else if((mode==='audio'||mode==='touch-settings')&&k==='Escape')$('go').click();else if(mode==='map-picker')setMode('setup');else if(mode==='help'||mode==='setup')setMode('menu');else if(mode==='map')setMode('play');else pause();return}
 if(mode!=='play'){
 if(k==='Enter'&&!document.activeElement.matches('button,input,textarea,select,a[href]')){e.preventDefault();if(mode==='menu')document.querySelector(`[data-mode="${variant}"]`).click();else if(mode==='setup')$('start').click();else if(mode==='map')setMode('play');else $('go').click()}return}
 if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();keys[k]=true;
