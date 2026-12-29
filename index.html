@@ -3558,7 +3558,7 @@ function aim(e){Object.assign(mouse,phonePoint(e));if(mode==='play')p.a=aimAngle
 function onMap(){return mouse.x>=532&&mouse.x<=637&&mouse.y>=35&&mouse.y<=109}
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,assist=profile.settings.aimAssist,facing=0;
 const sticks=[{x:76,y:245,id:null,dx:0,dy:0},{x:564,y:245,id:null,dx:0,dy:0}];
-const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT'],[422,191,'SKILL']];
+const actions=[[471,265,'DASH'],[488,204,'THROW'],[550,157,'PULSE'],[606,157,'LOAD'],[498,153,'NEXT'],[422,191,'SKILL'],[616,292,'SHOOT']];
 const touchDefaults=[['MOVE',76,245,43],['FIRE',564,245,43],...actions.map(([x,y,name])=>[name,x,y,20])];
 const touchSettingsKey='deadshift-touch-layout-1';
 function readTouchSettings(){
@@ -3566,6 +3566,7 @@ function readTouchSettings(){
   try{saved=JSON.parse(localStorage.getItem(touchSettingsKey))}catch{}
   return {
     fill:saved?.fill!==false,
+    separateFire:saved?.separateFire===true,
     controls:touchDefaults.map(([,x,y],i)=>{
       const entry=saved?.controls?.[i];
       return limitTouchControl(i,{
@@ -3582,7 +3583,7 @@ function limitTouchControl(index,control){
   const top=x+radius>530?112:70;
   return {size,x,y:clamp(control.y,top+radius,320-radius)};
 }
-let touchSettings=readTouchSettings();
+let touchSettings=readTouchSettings(),shootPointer=null;
 function saveTouchSettings(){
   try{localStorage.setItem(touchSettingsKey,JSON.stringify(touchSettings))}catch{}
   applyTouchLayout();
@@ -3606,6 +3607,7 @@ function showTouchSettings(){
     '<label><span>Size</span><input id="touch-size" type="range" min="70" max="150" step="5"><output id="touch-size-value"></output></label>'+
     '<label><span>Left / right</span><input id="touch-x" type="range" min="0" max="640"><output id="touch-x-value"></output></label>'+
     '<label><span>Up / down</span><input id="touch-y" type="range" min="0" max="360"><output id="touch-y-value"></output></label>'+
+    '<label><span>Firing</span><select id="touch-firing"><option value="stick">Aim stick fires</option><option value="button">Separate shoot button</option></select></label>'+
     '<label><span>Screen fit</span><select id="touch-fit"><option value="fill">Fill screen</option><option value="original">Original proportions</option></select></label></div></div>'+
     '<button type="button" class="armory-action" id="touch-reset">Reset controls</button>',
     'Done',()=>{if(returnMode==='pause')showPausedRun();else setMode(returnMode)});
@@ -3615,12 +3617,17 @@ function showTouchSettings(){
   function render(){
     for(const button of preview.children){
       const i=Number(button.dataset.touchControl),control=touchSettings.controls[i],radius=touchDefaults[i][3]*control.size/100;
+      button.hidden=i===8&&!touchSettings.separateFire;
+      if(i===1)button.textContent=touchSettings.separateFire?'AIM':'FIRE';
       button.style.left=control.x/6.4+'%';button.style.top=control.y/3.6+'%';
       button.style.width=radius/3.2+'%';button.style.height=radius/1.8+'%';
       button.setAttribute('aria-pressed',String(i===selected));
     }
     const {x,y,size}=touchSettings.controls[selected];
+    selection.options[1].textContent=touchSettings.separateFire?'AIM':'FIRE';
+    selection.options[8].disabled=!touchSettings.separateFire;
     selection.value=selected;
+    $('touch-firing').value=touchSettings.separateFire?'button':'stick';
     $('touch-size').value=size;$('touch-size-value').value=size+'%';
     $('touch-x').value=Math.round(x);$('touch-y').value=Math.round(y);
     $('touch-x-value').value=Math.round(x/6.4)+'%';$('touch-y-value').value=Math.round(y/3.6)+'%';
@@ -3636,6 +3643,11 @@ function showTouchSettings(){
     input.oninput=()=>update({[key]:Number(input.value)});
     input.onchange=saveTouchSettings;
   }
+  $('touch-firing').onchange=event=>{
+    touchSettings.separateFire=event.target.value==='button';
+    if(selected===8&&!touchSettings.separateFire)selected=1;
+    saveTouchSettings();render();
+  };
   $('touch-fit').onchange=event=>{touchSettings.fill=event.target.value==='fill';saveTouchSettings()};
   for(const button of preview.children){
     button.onclick=()=>{selected=Number(button.dataset.touchControl);render()};
@@ -3655,7 +3667,7 @@ function showTouchSettings(){
     button.onlostpointercapture=()=>{drag=null;saveTouchSettings()};
   }
   $('touch-reset').onclick=()=>{
-    touchSettings={fill:true,controls:touchDefaults.map(([,x,y],i)=>limitTouchControl(i,{x,y,size:100}))};
+    touchSettings={fill:true,separateFire:false,controls:touchDefaults.map(([,x,y],i)=>limitTouchControl(i,{x,y,size:100}))};
     saveTouchSettings();render();
   };
   render();
@@ -3667,7 +3679,11 @@ function touchShapeRatio(){
 function phonePoint(e){
 let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
 return matchMedia('(orientation: portrait)').matches?{x:y*640,y:(1-x)*360}:{x:x*640,y:y*360}}
-function resetPads(){for(let s of sticks){s.id=null;s.dx=s.dy=0}}
+function resetPads(){
+  for(const s of sticks){s.id=null;s.dx=s.dy=0}
+  if(shootPointer!==null)held=false;
+  shootPointer=null;
+}
 function touchAim(){
 let a=facing,dist=103,best=.32;
 if(assist)for(let z of hostileTargets()){
@@ -3681,7 +3697,16 @@ function dragStick(s,q){
 let dx=q.x-s.x,dy=q.y-s.y,d=Math.hypot(dx,dy),scale=s.size/100;
 s.dx=d<6*scale?0:dx/Math.max(31*scale,d);s.dy=d<6*scale?0:dy/Math.max(31*scale,d);
 if(s===sticks[1]){
-held=d>=6*scale;if(held){facing=Math.atan2(dy,dx);p.a=touchAim();fire()}}}
+  const aiming=d>=6*scale;
+  if(aiming){facing=Math.atan2(dy,dx);p.a=touchAim()}
+  if(!touchSettings.separateFire){
+    held=aiming;
+    if(held)fire();
+  }
+}}
+function touchActionVisible(i){
+  return i===5?!!p.legendarySkill:i===6?touchSettings.separateFire:true;
+}
 function touchDown(e){
 e.preventDefault();mobile=true;syncTouchFit();
 if(mode==='map'){setMode('play');return}
@@ -3692,13 +3717,24 @@ if(!sharedActive&&x>=530&&y<111){setMode('map');return}
 if(y>=320){if(x>=171&&x<482)equip(Math.floor((x-171)/78));else if(x>=482)reload();return}
 const ratio=touchShapeRatio();
 const distance=control=>Math.hypot((x-control.x)/ratio,y-control.y);
-let j=actions.findIndex((_,i)=>(i<5||p.legendarySkill)&&distance(touchSettings.controls[i+2])<24*touchSettings.controls[i+2].size/100);
+let j=actions.findIndex((_,i)=>touchActionVisible(i)&&distance(touchSettings.controls[i+2])<24*touchSettings.controls[i+2].size/100);
+if(j===6){
+  if(shootPointer!==null)return;
+  shootPointer=e.pointerId;
+  try{canvas.setPointerCapture(e.pointerId)}catch{}
+  held=true;shotBuffer=.11;p.a=touchAim();fire();
+  return;
+}
 if(j>=0){if(j===0){keys.Space=p.cd<=0}else if(j===1){touchAim();toss()}else if(j===2)pulse();else if(j===3)reload();else if(j===4)cycleThrowable();else useLegendarySkill();return}
 let s=distance(sticks[0])<=distance(sticks[1])?sticks[0]:sticks[1];if(s.id!==null)return;
 s.id=e.pointerId;try{canvas.setPointerCapture(e.pointerId)}catch{}
 dragStick(s,q)}
 function releaseTouch(e){
-for(let s of sticks)if(s.id===e.pointerId){s.id=null;s.dx=s.dy=0;if(s===sticks[1])held=false}}
+if(shootPointer===e.pointerId){shootPointer=null;held=false}
+for(const s of sticks)if(s.id===e.pointerId){
+  s.id=null;s.dx=s.dy=0;
+  if(s===sticks[1]&&!touchSettings.separateFire)held=false;
+}}
 function phoneHUD(){
 h.save();h.textAlign='center';
 const ratio=touchShapeRatio();
@@ -3706,13 +3742,13 @@ for(let [i,s] of sticks.entries()){
 let active=s.id!==null,k=i?gold:'#deeeef',scale=s.size/100;
 h.beginPath();h.ellipse(s.x,s.y,43*scale*ratio,43*scale,0,0,tau);h.fillStyle='#07131b66';h.fill();h.strokeStyle=k+'99';h.lineWidth=1.2;h.stroke();
 h.beginPath();h.ellipse(s.x+28*scale*ratio*s.dx,s.y+28*scale*s.dy,17*scale*ratio,17*scale,0,0,tau);h.fillStyle=k+(active?'aa':'38');h.fill();h.stroke();
-if(!active)text(i?'FIRE':'MOVE',s.x,s.y,k,9*scale,'center')}
+if(!active)text(i?(touchSettings.separateFire?'AIM':'FIRE'):'MOVE',s.x,s.y,k,9*scale,'center')}
 actions.forEach(([, , name],i)=>{
 const {x,y,size}=touchSettings.controls[i+2],scale=size/100;
-if(i===5&&!p.legendarySkill)return;
+if(!touchActionVisible(i))return;
 if(i===5&&p.legendaryUsed)name='USED';
 let cd=[p.cd,p.frag,0,p.reload,0][i],item=throwableDefinitions.find(v=>v.id===throwableSelection),label=i===1?(item?.name.toUpperCase()||'THROW')+' '+(throwableInventory[throwableSelection]||0):name,k=i===2?(p.wave?blue:'#9ba6b1'):cd?'#bac8cd':gold;
-h.beginPath();h.ellipse(x,y,20*scale*ratio,20*scale,0,0,tau);h.fillStyle='#061017bc';h.fill();h.strokeStyle=k+'c0';h.stroke();
+h.beginPath();h.ellipse(x,y,20*scale*ratio,20*scale,0,0,tau);h.fillStyle=i===6&&shootPointer!==null?'#8e6829de':'#061017bc';h.fill();h.strokeStyle=k+'c0';h.stroke();
 text(cd>0?(i===1?(item?.name.toUpperCase()||'THROW')+' '+cd.toFixed(1):cd.toFixed(1)):label,x,y,k,(i===1?6.6:9)*scale,'center')});
 panel(423,0,217,31,'#081318');text(assist?'AIM ON':'AIM OFF',512,16,assist?mint:ivory,10,'center');panel(555,4,1,23,'#43575e');text('Ⅱ PAUSE',596,16,ivory,10,'center');
 panel(158,323,482,37,'#081318');
